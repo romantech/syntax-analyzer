@@ -5,9 +5,9 @@ import { useTranslation } from 'react-i18next';
 import {
   CONSTITUENT_DATA_ATTRS,
   deleteModeAtom,
-  invalidRangeIndexAtom,
   selectedTagAtom,
   selectedTokenRangeAtom,
+  taggingFeedbackAtom,
 } from '@/features/syntax-editor';
 
 interface TokenProps extends TextProps {
@@ -18,17 +18,23 @@ interface TokenProps extends TextProps {
 
 export default function Token({ token, index, isTapMode, ...textProps }: TokenProps) {
   const { t, i18n } = useTranslation();
-  const invalidIndex = useAtomValue(invalidRangeIndexAtom);
+  const feedback = useAtomValue(taggingFeedbackAtom);
   const range = useAtomValue(selectedTokenRangeAtom);
   const selectedTag = useAtomValue(selectedTagAtom);
   const isDeleteMode = useAtomValue(deleteModeAtom);
   const canSelect = isTapMode && !!selectedTag && !isDeleteMode;
   const isSelected =
     canSelect && range && index >= Math.min(...range) && index <= Math.max(...range);
+  const showFeedback = !isTapMode && !!feedback && feedback.end - 1 === index;
+  const isDuplicate =
+    !isTapMode &&
+    feedback?.reason === 'duplicate' &&
+    index >= feedback.begin &&
+    index < feedback.end;
   const dataAttrs = { [CONSTITUENT_DATA_ATTRS.INDEX]: index };
 
   return (
-    <Popover.Root open={!isTapMode && invalidIndex === index} lazyMount autoFocus={false}>
+    <Popover.Root open={showFeedback} lazyMount autoFocus={false}>
       <Popover.Anchor asChild>
         <Text
           position="relative"
@@ -41,7 +47,7 @@ export default function Token({ token, index, isTapMode, ...textProps }: TokenPr
           tabIndex={canSelect ? 0 : undefined}
           aria-label={canSelect ? t('editor.wordLabel', { index: index + 1, token }) : undefined}
           aria-pressed={canSelect ? !!isSelected : undefined}
-          bg={isSelected ? 'teal.muted' : undefined}
+          bg={isDuplicate ? 'bg.muted' : isSelected ? 'teal.muted' : undefined}
           color={isSelected ? 'teal.fg' : undefined}
           borderRadius="sm"
           onPointerDown={(event) => {
@@ -60,9 +66,19 @@ export default function Token({ token, index, isTapMode, ...textProps }: TokenPr
         </Text>
       </Popover.Anchor>
       <Portal>
-        <Popover.Positioner>
-          <Popover.Content w="fit-content" aria-label={t('editor.rangeHelp')}>
-            <Popover.Body role="alert">{t('editor.crossingRange')}</Popover.Body>
+        <Popover.Positioner pointerEvents="none">
+          <Popover.Content
+            w="fit-content"
+            bg="bg.muted"
+            borderColor="gray.500"
+            aria-label={t('editor.rangeHelp')}
+          >
+            <Popover.Body px={3} py={2} role="alert">
+              {showFeedback &&
+                (feedback.reason === 'duplicate'
+                  ? t('editor.duplicateTag')
+                  : t('editor.crossingRange'))}
+            </Popover.Body>
           </Popover.Content>
         </Popover.Positioner>
       </Portal>

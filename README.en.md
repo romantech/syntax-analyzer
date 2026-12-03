@@ -74,6 +74,8 @@ The diagram below shows how the segments for `Global warming is a significant is
 
 # Tagging Rules
 
+In manual editing, you can add each tag only once per range. On desktop, hovering over a single word that already has the tag or dragging across a range that already has it shows a blocked cursor. If you try to apply the tag again, the range is briefly highlighted. In tap mode, the picker disables tags already applied to the selected range. You can choose another tag without reselecting the words.
+
 Tagging identifies the grammatical role of a word, phrase, or clause. Tags are applied to whole words, and phrase or clause ranges cannot cross. A crossing range would require breaking apart and rebuilding existing segments.
 
 For example, when `Global warming is a significant issue` already has the `S`, `V`, and `C` tags shown below, you cannot tag `warming is` or `is a significant`. You can tag a range such as `Global warming is` that fully contains both constituents.

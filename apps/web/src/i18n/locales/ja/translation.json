@@ -51,6 +51,7 @@
     "deleteSentenceLabel": "英文を削除：{{sentence}}",
     "deleteSentenceTitle": "英文を削除",
     "deleteTag": "タグを削除",
+    "duplicateTag": "この範囲にはすでに同じタグが付いています。",
     "expandAllTags": "すべてのタグを展開",
     "generalTags": "一般",
     "generalTagsHelp": "主語・動詞・目的語など",

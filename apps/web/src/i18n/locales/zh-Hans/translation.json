@@ -51,6 +51,7 @@
     "deleteSentenceLabel": "删除句子：{{sentence}}",
     "deleteSentenceTitle": "删除句子",
     "deleteTag": "删除标签",
+    "duplicateTag": "所选范围已应用此标签。",
     "expandAllTags": "展开所有标签",
     "generalTags": "常用",
     "generalTagsHelp": "主语、动词、宾语等",

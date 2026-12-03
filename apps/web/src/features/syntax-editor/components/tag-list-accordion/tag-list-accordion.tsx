@@ -6,10 +6,12 @@ import { groupedConstituentsByType } from '@/features/syntax-editor/data';
 
 interface TagListAccordionProps extends Accordion.RootProps {
   onTagSelect?: (tag: ConstituentWithoutId) => void;
+  disabledTagLabels?: readonly string[];
 }
 
 export default function TagListAccordion({
   onTagSelect,
+  disabledTagLabels,
   ...accordionProps
 }: TagListAccordionProps) {
   const { t } = useTranslation();
@@ -53,7 +55,11 @@ export default function TagListAccordion({
               <Wrap gap={2}>
                 {category.constituents.map((constituent) => (
                   <WrapItem key={constituent.label}>
-                    <SelectableTagButton constituent={constituent} onSelect={onTagSelect} />
+                    <SelectableTagButton
+                      constituent={constituent}
+                      onSelect={onTagSelect}
+                      disabled={disabledTagLabels?.includes(constituent.label)}
+                    />
                   </WrapItem>
                 ))}
               </Wrap>

@@ -5,6 +5,8 @@ import type { NumberTuple } from '@/base';
 import { type ConstituentWithoutId, hasAddedTagAtom } from '@/features/syntax-editor';
 import { DEFAULT_TAG_INFO_MODE } from '@/features/syntax-editor/constants';
 
+import { taggingFeedbackAtom } from './analysis-store';
+
 export const selectedTagAtom = atomWithReset<ConstituentWithoutId | null>(null);
 export const deleteModeAtom = atomWithReset(false);
 export const selectedTokenRangeAtom = atomWithReset<NumberTuple | null>(null);
@@ -19,6 +21,7 @@ export const resetControlPanelAtom = atom(null, (_get, set) => {
   set(selectedTagAtom, RESET);
   set(deleteModeAtom, RESET);
   set(selectedTokenRangeAtom, RESET);
+  set(taggingFeedbackAtom, null);
 });
 
 export const isDisableDeleteButtonAtom = atom((get) => !get(hasAddedTagAtom));
@@ -35,10 +38,10 @@ export const toggleDeleteModeActionAtom = atom(
 
 export const selectedTagActionAtom = atom(
   (get) => get(selectedTagAtom),
-  (get, set, constituent: ConstituentWithoutId | null) => {
+  (get, set, constituent: ConstituentWithoutId | null, { preserveRange = false } = {}) => {
     const isDeleteMode = get(deleteModeAtom);
     if (isDeleteMode) set(deleteModeAtom, false);
     set(selectedTagAtom, constituent);
-    set(selectedTokenRangeAtom, RESET);
+    if (!preserveRange) set(selectedTokenRangeAtom, RESET);
   },
 );

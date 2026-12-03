@@ -51,6 +51,7 @@
     "deleteSentenceLabel": "Delete sentence: {{sentence}}",
     "deleteSentenceTitle": "Delete sentence",
     "deleteTag": "Delete tag",
+    "duplicateTag": "This tag is already applied to this range.",
     "expandAllTags": "Expand all tags",
     "generalTags": "General",
     "generalTagsHelp": "Subject, verb, object, and more",
