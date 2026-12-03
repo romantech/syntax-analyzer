@@ -171,10 +171,7 @@ button.constituent-label,
     }
   }
 
-  .constituent[data-entering].token-group::before {
-    animation: constituent-in 180ms ease-out;
-  }
-
+  .constituent[data-entering].token-group::before,
   .constituent[data-entering] > .constituent-labels::before,
   .constituent-label[data-entering] {
     animation: constituent-in 160ms ease-out;
