@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.8.1](https://github.com/romantech/syntax-analyzer/compare/v1.8.0...v1.8.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **web:** increase syntax tag padding ([#320](https://github.com/romantech/syntax-analyzer/issues/320)) ([9c5f96b](https://github.com/romantech/syntax-analyzer/commit/9c5f96bfc80390a30306e19cf7a2bdd033f930b3))
+* **web:** prevent duplicate tags during manual editing ([#322](https://github.com/romantech/syntax-analyzer/issues/322)) ([04fa8a4](https://github.com/romantech/syntax-analyzer/commit/04fa8a40ceee6d3032a7190a290ebf77963dde7b))
+* **web:** show syntax tags for greetings ([#318](https://github.com/romantech/syntax-analyzer/issues/318)) ([e822cf3](https://github.com/romantech/syntax-analyzer/commit/e822cf38884feb5054265942b94ac70d14f4e518)), closes [#312](https://github.com/romantech/syntax-analyzer/issues/312)
+* **web:** synchronize syntax tag reveal animations ([#321](https://github.com/romantech/syntax-analyzer/issues/321)) ([11b63c7](https://github.com/romantech/syntax-analyzer/commit/11b63c769255aff477ebd8bf12c81ed1ede8b982))
+
 ## [1.8.0](https://github.com/romantech/syntax-analyzer/compare/v1.7.3...v1.8.0) (2026-11-28)
 
 
