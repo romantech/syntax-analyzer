@@ -67,8 +67,13 @@ export default function Token({ token, index, isTapMode, ...textProps }: TokenPr
       </Popover.Anchor>
       <Portal>
         <Popover.Positioner pointerEvents="none">
-          <Popover.Content w="fit-content" aria-label={t('editor.rangeHelp')}>
-            <Popover.Body role="alert">
+          <Popover.Content
+            w="fit-content"
+            bg="bg.muted"
+            borderColor="gray.500"
+            aria-label={t('editor.rangeHelp')}
+          >
+            <Popover.Body px={3} py={2} role="alert">
               {showFeedback &&
                 (feedback.reason === 'duplicate'
                   ? t('editor.duplicateTag')
