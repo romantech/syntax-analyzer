@@ -2,6 +2,8 @@ $max-styling-count: 30; // 스타일을 계산할 최대 문장 성분 개수
 
 // 절&구
 $constituent-label-y-pos: 1.4rem; // 문장 성분 라벨의 y축 위치
+$constituent-label-padding-inline: 0.4375rem;
+$constituent-disclosure-padding-inline: 0.5rem;
 $constituent-height: 2.2rem; // 문장 성분 전체 영역 높이
 $constituent-initial-pos-factor: 0.48; // 첫번째 문장 성분과 글자 사이 간격 (낮을수록 간격 벌어짐)
 $constituent-border-width: 2px;
@@ -70,7 +72,7 @@ $token-initial-pos-factor: 1; // 첫번째 토큰과 글자 사이 간격 (낮�
   min-width: var(--constituent-label-size);
   min-height: var(--constituent-label-size);
   padding-block: var(--label-padding-start) var(--label-padding-end);
-  padding-inline: 0.375rem;
+  padding-inline: $constituent-label-padding-inline;
   border-radius: 0.375rem;
   font-size: 0.875rem;
   font-weight: 600;
@@ -122,19 +124,13 @@ $token-initial-pos-factor: 1; // 첫번째 토큰과 글자 사이 간격 (낮�
     border-radius: inherit;
 
     &:first-child {
-      padding-inline-start: 0.25rem;
+      padding-inline-start: $constituent-disclosure-padding-inline;
     }
   }
 
-  &[data-abbreviated] {
-    > button:first-child {
-      padding-inline-start: 0.5rem;
-    }
-
-    > .constituent-chevron {
-      justify-items: end;
-      padding-inline: 0.125rem 0.5rem;
-    }
+  > .constituent-chevron {
+    justify-items: end;
+    padding-inline: 0.125rem $constituent-disclosure-padding-inline;
   }
 }
 
@@ -261,6 +257,7 @@ button.constituent-label,
   > .constituent-label + .constituent-label[data-static-label] {
     --constituent-label-padding-block: 0.25rem;
     min-height: 0;
+    padding-inline: $constituent-disclosure-padding-inline;
 
     &:last-child {
       // Match the outer padding of a centered single-line label.
