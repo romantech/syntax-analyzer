@@ -150,7 +150,12 @@ function AnalysisSentence({
           />
         </Box>
       )}
-      <Sentence ref={sentenceRef} id={sentenceId} isTapMode={isTapMode}>
+      <Sentence
+        ref={sentenceRef}
+        id={sentenceId}
+        isTapMode={isTapMode}
+        animateTagColors={!!overviewDetails}
+      >
         <SegmentList
           segment={displayedSegment}
           tokenElements={TokenList({ sentence: analysis.sentence, isTapMode })}

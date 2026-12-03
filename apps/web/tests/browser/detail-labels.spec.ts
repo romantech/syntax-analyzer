@@ -567,6 +567,43 @@ function dawnAnalysis(firstWords: [string, string] = ['Before', 'dawn']): TAnaly
   };
 }
 
+test('detail disclosure blends word colors when opening and closing', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const region = await openAnalysis(page, dawnAnalysis());
+  const details = region.getByRole('button', { name: '부사어 상세 태그 (1~2 단어)' });
+  const toggleAndSampleColors = () =>
+    details.evaluate(async (button) => {
+      const word = button.closest('p')?.querySelector('[data-token-index="1"]');
+      if (!word) throw new Error('Missing word');
+      const before = getComputedStyle(word).color;
+      button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+      await new Promise(requestAnimationFrame);
+
+      const transition = word
+        .getAnimations()
+        .find(
+          (animation) =>
+            animation instanceof CSSTransition && animation.transitionProperty === 'color',
+        );
+      if (!transition) throw new Error('Missing word color transition');
+      transition.pause();
+      transition.currentTime = Number(transition.effect?.getTiming().duration) / 2;
+      const during = getComputedStyle(word).color;
+      transition.finish();
+      return { before, during, after: getComputedStyle(word).color };
+    });
+
+  const expanded = await toggleAndSampleColors();
+  const collapsed = await toggleAndSampleColors();
+  expect(expanded.after).not.toBe(expanded.before);
+  expect(collapsed.before).toBe(expanded.after);
+  expect(collapsed.after).toBe(expanded.before);
+  for (const { before, during, after } of [expanded, collapsed]) {
+    expect(during).not.toBe(before);
+    expect(during).not.toBe(after);
+  }
+});
+
 test('opening the last nested detail updates the all-tags button', async ({ page }) => {
   const region = await openAnalysis(page, dawnAnalysis());
   const expandAll = region.getByRole('button', { name: '전체 태그 펼치기' });
