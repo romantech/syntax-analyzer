@@ -131,7 +131,10 @@ function projectOverview(
     const role =
       getOverviewTag(segment) ??
       (showForms ? constituents[0] : undefined) ??
-      constituents.find(({ label }) => atClauseLevel && label === 'prepositional phrase');
+      constituents.find(
+        ({ label }) =>
+          atClauseLevel && (label === 'prepositional phrase' || label === 'noun phrase'),
+      );
     const otherTags = constituents.filter((tag) => tag !== role);
     const contextTags = otherTags.filter(({ type }) => type === 'phrase' || type === 'clause');
     const canExpand =

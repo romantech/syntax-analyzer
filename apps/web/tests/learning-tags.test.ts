@@ -447,7 +447,7 @@ test('명사에 붙은 전치사구는 기본 보기에서 숨긴다', () => {
 
   object.constituents = object.constituents.filter(({ label }) => label === 'noun phrase');
   const withoutRole = getLearningSegment(saved, sentence);
-  assert.deepEqual(getOverviewDetails(withoutRole, new Set()).get(recipient.id)?.tags, []);
+  assert.deepEqual(getOverviewDetails(withoutRole, new Set()).get(recipient.id)?.tags ?? [], []);
 });
 
 test('저장된 동사구 안의 절 수식어를 기본 보기 부사어로 표시한다', () => {

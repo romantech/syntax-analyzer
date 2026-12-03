@@ -17,16 +17,6 @@ export const NUM_WITH_COMMAS_REGEX = /(\d{1,3}(?:,\d{3})+)/g;
 export const NON_WORD_CHAR_PATTERN = /([^\w'])/g;
 export const PUNCTUATION_PATTERN = /([.,!?])/g;
 
-/**
- * 3개 이상의 단어가 연속적으로 나타나고, 각 단어 사이에 콤마나 공백이 1개 이상 있는지 확인하는 정규식
- * 예시: "apple, banana, cherry" 또는 "apple banana cherry"
- *
- * - `\b\w+\b` 단어 경계(\b) 사이에 단어 문자(\w)가 1개 이상 있는지 확인 (예: 'apple')
- * - `[,\s]+` 콤마나 공백이 1개 이상 있는지 확인 (예: ', ' 또는 ' ')
- * - `(\b\w+\b[,\s]+){2,}` 위의 두 패턴이 2번 이상 연속으로 반복 (예: 'apple, banana, ')
- * - `\b\w+\b` 마지막에 나타나는 단어 (예: 'cherry')
- */
-export const THREE_WORDS_PATTERN = /(\b\w+\b[,\s]+){2,}\b\w+\b/;
 export const TWO_WORDS_PATTERN = /(\b\w+\b[,\s]+)\b\w+\b/;
 export const ENGLISH_INPUT_PATTERN = /^[a-zA-Z0-9 .,!?'":;\-()/@#$%^&*_+=|<>{}[\]~`]*$/;
 
