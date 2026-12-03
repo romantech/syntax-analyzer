@@ -87,7 +87,7 @@ async function openAnalysis(page: Page, analysis: TAnalysis, language: 'ko' | 'e
   await page.goto('/analyzer');
   await page
     .getByPlaceholder(language === 'ko' ? '영어 문장 입력' : 'Enter an English sentence')
-    .fill(analysis.sentence.join(' ').replace(/ ([,.])/g, '$1'));
+    .fill(analysis.sentence.join(' ').replace(/ ([,.!?])/g, '$1'));
   const analyze = { name: language === 'ko' ? '분석' : 'Analyze', exact: true };
   await page.getByRole('button', analyze).click();
   await page.getByRole('alertdialog').getByRole('button', analyze).click();
@@ -97,6 +97,88 @@ async function openAnalysis(page: Page, analysis: TAnalysis, language: 'ko' | 'e
   await page.evaluate(() => document.fonts.ready);
   return region;
 }
+
+for (const { sentence, recipient, hasRelativeClause } of [
+  {
+    sentence: 'Happy Thanksgiving to all who celebrate .',
+    hasRelativeClause: true,
+    recipient: segment(
+      2,
+      6,
+      ['prepositional phrase'],
+      [
+        segment(
+          3,
+          6,
+          ['noun phrase', 'prepositional object'],
+          [
+            segment(
+              4,
+              6,
+              ['relative clause'],
+              [segment(4, 5, ['subject']), segment(5, 6, ['verb'])],
+            ),
+          ],
+        ),
+      ],
+    ),
+  },
+  {
+    sentence: 'Happy birthday to you !',
+    recipient: segment(2, 4, ['prepositional phrase'], [segment(3, 4, ['prepositional object'])]),
+  },
+  {
+    sentence: 'Merry Christmas to everyone .',
+    recipient: segment(2, 4, ['prepositional phrase'], [segment(3, 4, ['prepositional object'])]),
+  },
+  { sentence: 'Good morning !' },
+]) {
+  test(`greeting noun phrase stays visible in ${sentence}`, async ({ page }) => {
+    const tokens = sentence.split(' ');
+    const greeting = segment(0, 2, ['noun phrase']);
+    const region = await openAnalysis(page, {
+      id: 'greeting',
+      source: 'user',
+      createdAt: '2026-11-28T00:00:00.000Z',
+      sentence: tokens,
+      isAnalyzedByGPT: true,
+      rootSegment: segment(0, tokens.length, [], recipient ? [greeting, recipient] : [greeting]),
+    });
+    const tag = (begin: number, end: number, label: string) =>
+      region.locator(
+        `[data-segment-begin="${begin}"][data-segment-end="${end}"] > .constituent-labels [data-constituent-label="${label}"]`,
+      );
+    await expect(tag(0, 2, 'noun phrase')).toBeVisible();
+
+    if (hasRelativeClause) {
+      const details = region.getByRole('button', { name: /전치사구 상세 태그/ });
+      await expect(details).toHaveAttribute('aria-expanded', 'false');
+      await expect(tag(4, 6, 'relative clause')).toBeHidden();
+      await details.click();
+      await expect(tag(2, 6, 'prepositional phrase')).toBeVisible();
+      await expect(tag(3, 6, 'noun phrase')).toBeVisible();
+      await region.getByRole('button', { name: '전체 태그 펼치기' }).click();
+      await expect(tag(3, 6, 'prepositional object')).toBeVisible();
+      await expect(tag(4, 6, 'relative clause')).toBeVisible();
+      await expect(tag(4, 5, 'subject')).toBeVisible();
+      await expect(tag(5, 6, 'verb')).toBeVisible();
+      await region.getByRole('button', { name: '전체 태그 접기' }).click();
+      await expect(tag(4, 6, 'relative clause')).toBeHidden();
+      await expect(tag(0, 2, 'noun phrase')).toBeVisible();
+    }
+  });
+}
+
+test('analysis still requires two words', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.goto('/analyzer');
+  const input = page.getByPlaceholder('Enter an English sentence');
+  await input.fill('Hello!');
+  await page.getByRole('button', { name: 'Analyze', exact: true }).click();
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await expect(input).toHaveAccessibleDescription(/^Enter a sentence with at least 2 words/);
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+});
 
 function labelOverlaps(region: Locator) {
   return region.locator('.constituent-labels').evaluateAll((elements) => {
