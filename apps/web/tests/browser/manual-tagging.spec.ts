@@ -6,7 +6,7 @@ async function openSample(page: Page) {
   return page.getByRole('region', { name: 'Sentence structure' });
 }
 
-test('dragging a duplicate range leaves tags and undo history unchanged', async ({
+test('a duplicate drag shows feedback and leaves tags and undo history unchanged', async ({
   page,
   isMobile,
 }) => {
@@ -15,16 +15,37 @@ test('dragging a duplicate range leaves tags and undo history unchanged', async 
   const word = (index: number) => region.locator(`[data-token-index="${index}"]`);
   const subjects = region.locator('[data-constituent-label="subject"]');
   const undo = page.getByRole('button', { name: 'Undo', exact: true });
+  const duplicateNotice = page
+    .getByRole('alert')
+    .filter({ hasText: 'This tag is already applied' });
 
   await page
     .getByRole('region', { name: /^General/ })
     .getByRole('button', { name: 'Subject', exact: true })
     .click();
   const drag = (start: number, end: number) => word(start).dragTo(word(end));
+  await expect(subjects.first()).toBeVisible();
   const initialCount = await subjects.count();
-  await drag(0, 1);
+
+  await word(1).hover();
+  await expect(word(1)).not.toHaveCSS('cursor', 'not-allowed');
+  await page.mouse.down();
+  await word(0).hover();
+  await expect(word(0)).toHaveCSS('cursor', 'not-allowed');
+  await word(2).hover();
+  await expect(word(2)).not.toHaveCSS('cursor', 'not-allowed');
+  await word(0).hover();
+  await page.mouse.up();
+
+  await expect(duplicateNotice).toBeVisible();
+  await expect(word(0)).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(word(1)).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(word(2)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(word(0)).not.toHaveCSS('cursor', 'not-allowed');
   await expect(subjects).toHaveCount(initialCount);
   await expect(undo).toBeDisabled();
+  await expect(duplicateNotice).toBeHidden();
+  await expect(word(0)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
   await drag(0, 2);
   await expect(subjects).toHaveCount(initialCount + 1);

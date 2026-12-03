@@ -14,7 +14,7 @@ const Sentence = forwardRef<
 >(function Sentence({ children, id, isTapMode, animateTagColors }, ref) {
   const isDeleteMode = useAtomValue(deleteModeAtom);
   const setRange = useSetAtom(selectedTokenRangeAtom);
-  const handlers = useSentenceHandler(isTapMode);
+  const { isDuplicateDrag, ...handlers } = useSentenceHandler(isTapMode);
 
   return (
     <Text
@@ -29,7 +29,7 @@ const Sentence = forwardRef<
       userSelect={isTapMode ? 'none' : 'auto'}
       color="gray.700"
       _dark={{ color: 'gray.300' }}
-      cursor={isDeleteMode ? 'pointer' : 'auto'}
+      cursor={isDuplicateDrag ? 'not-allowed' : isDeleteMode ? 'pointer' : 'auto'}
       {...handlers}
       onKeyDown={(event) => {
         if (event.key === 'Escape') setRange(null);

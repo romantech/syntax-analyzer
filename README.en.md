@@ -74,7 +74,7 @@ The diagram below shows how the segments for `Global warming is a significant is
 
 # Tagging Rules
 
-In manual editing, you can add each tag only once per range. In tap mode, the picker disables tags already applied to the selected range. You can choose another tag without reselecting the words.
+In manual editing, you can add each tag only once per range. On desktop, dragging across a range that already has the tag shows a blocked cursor. When you release the mouse, the range is briefly highlighted. In tap mode, the picker disables tags already applied to the selected range. You can choose another tag without reselecting the words.
 
 Tagging identifies the grammatical role of a word, phrase, or clause. Tags are applied to whole words, and phrase or clause ranges cannot cross. A crossing range would require breaking apart and rebuilding existing segments.
 

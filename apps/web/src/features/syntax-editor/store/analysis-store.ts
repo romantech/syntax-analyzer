@@ -57,13 +57,15 @@ export const saveSelectedAnalysisSegmentAtom = atom(null, (get, set, rootSegment
   return true;
 });
 
-export const invalidRangeIndexAtom = atom<Nullable<number>>(null);
+type TaggingFeedback = { begin: number; end: number; reason: 'crossing' | 'duplicate' };
 
-const debouncedClearInvalidRange = debounce((_get: Getter, set: Setter) => {
-  set(invalidRangeIndexAtom, null);
+export const taggingFeedbackAtom = atom<TaggingFeedback | null>(null);
+
+const debouncedClearTaggingFeedback = debounce((_get: Getter, set: Setter) => {
+  set(taggingFeedbackAtom, null);
 }, INVALID_POPUP_DELAY);
 
-export const setAndClearInvalidRangeIndexAtom = atom(null, (_get, set, invalidIndex: number) => {
-  set(invalidRangeIndexAtom, invalidIndex);
-  debouncedClearInvalidRange(_get, set);
+export const showTaggingFeedbackAtom = atom(null, (get, set, feedback: TaggingFeedback) => {
+  set(taggingFeedbackAtom, feedback);
+  debouncedClearTaggingFeedback(get, set);
 });

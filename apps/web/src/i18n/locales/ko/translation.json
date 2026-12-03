@@ -51,6 +51,7 @@
     "deleteSentenceLabel": "문장 삭제: {{sentence}}",
     "deleteSentenceTitle": "문장 삭제",
     "deleteTag": "태그 삭제",
+    "duplicateTag": "이 범위에 이미 적용된 태그예요.",
     "expandAllTags": "전체 태그 펼치기",
     "generalTags": "일반",
     "generalTagsHelp": "주어/동사/목적어 등",

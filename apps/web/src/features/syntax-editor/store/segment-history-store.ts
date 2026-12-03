@@ -11,7 +11,7 @@ import {
   resetControlPanelAtom,
   saveSelectedAnalysisSegmentAtom,
   selectedAnalysisAtom,
-  setAndClearInvalidRangeIndexAtom,
+  showTaggingFeedbackAtom,
   type TSegment,
   validateSelectionBounds,
 } from '@/features/syntax-editor';
@@ -70,11 +70,14 @@ export const applySelectedTagAtom = atom(null, (get, set, begin: number, end: nu
   if (!segment || !selectedTag) return;
 
   if (!validateSelectionBounds(segment, begin, end)) {
-    set(setAndClearInvalidRangeIndexAtom, end - 1);
+    set(showTaggingFeedbackAtom, { begin, end, reason: 'crossing' });
     return;
   }
 
-  if (getTagLabelsAtRange(segment, begin, end).includes(selectedTag.label)) return;
+  if (getTagLabelsAtRange(segment, begin, end).includes(selectedTag.label)) {
+    set(showTaggingFeedbackAtom, { begin, end, reason: 'duplicate' });
+    return;
+  }
 
   const constituent = generateConstituent(selectedTag, begin, end);
   set(updateSegmentHistoryAndIndexAtom, addConstituent(segment, begin, end, constituent));

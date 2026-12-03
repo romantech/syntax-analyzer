@@ -17,11 +17,11 @@ import {
   currentSegmentFromHistoryAtom,
   deleteModeAtom,
   getTagLabelsAtRange,
-  invalidRangeIndexAtom,
   selectedAnalysisAtom,
   selectedTagActionAtom,
   selectedTokenRangeAtom,
   TagListAccordion,
+  taggingFeedbackAtom,
 } from '@/features/syntax-editor';
 import { getConstituentTranslation } from '@/features/syntax-editor/helpers/constituent-translation';
 
@@ -38,7 +38,7 @@ export default function TapSelectionControls({
   const segment = useAtomValue(currentSegmentFromHistoryAtom);
   const isDeleteMode = useAtomValue(deleteModeAtom);
   const [range, setRange] = useAtom(selectedTokenRangeAtom);
-  const invalidIndex = useAtomValue(invalidRangeIndexAtom);
+  const feedback = useAtomValue(taggingFeedbackAtom);
   const applyTag = useSetAtom(applySelectedTagAtom);
   const { open, setOpen, onClose } = useDisclosure();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -134,7 +134,7 @@ export default function TapSelectionControls({
             {t('editor.clearSelection')}
           </Button>
         </HStack>
-        {range && invalidIndex === end - 1 && (
+        {range && feedback?.reason === 'crossing' && feedback.end === end && (
           <Text role="alert" color="fg.muted" fontSize="sm">
             {t('editor.crossingRange')}
           </Text>
