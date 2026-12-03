@@ -10,8 +10,8 @@ import {
 
 const Sentence = forwardRef<
   HTMLParagraphElement,
-  PropsWithChildren<{ id: string; isTapMode: boolean }>
->(function Sentence({ children, id, isTapMode }, ref) {
+  PropsWithChildren<{ id: string; isTapMode: boolean; animateTagColors: boolean }>
+>(function Sentence({ children, id, isTapMode, animateTagColors }, ref) {
   const isDeleteMode = useAtomValue(deleteModeAtom);
   const setRange = useSetAtom(selectedTokenRangeAtom);
   const handlers = useSentenceHandler(isTapMode);
@@ -35,7 +35,13 @@ const Sentence = forwardRef<
         if (event.key === 'Escape') setRange(null);
       }}
     >
-      <p id={id} lang="en" translate="no" className="notranslate">
+      <p
+        id={id}
+        lang="en"
+        translate="no"
+        className="notranslate"
+        data-animate-tag-colors={animateTagColors || undefined}
+      >
         {children}
       </p>
     </Text>

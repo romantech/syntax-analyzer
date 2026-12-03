@@ -30,13 +30,11 @@ export default function SegmentList({
   previouslyVisibleTags,
   descriptionMode,
 }: SegmentListProps) {
-  const { id, begin, end } = segment;
+  const { id, begin, end, children, constituents } = segment;
   const details = overview?.details.get(id);
   const baseline = overviewBaseline?.get(id);
-  const tags = details?.tags ?? segment.constituents;
-  const children = overview
-    ? segment.children.filter((child) => overview.details.has(child.id))
-    : segment.children;
+  // Keep words mounted so they can transition between inherited tag colors.
+  const tags = overview ? (details?.tags ?? []) : constituents;
 
   const content: ReactNode[] = [];
   for (let index = begin; index < end; index++) {
@@ -59,7 +57,7 @@ export default function SegmentList({
     index = child.end - 1;
   }
 
-  if (!segment.constituents.length) return <Fragment>{content}</Fragment>;
+  if (!constituents.length) return <Fragment>{content}</Fragment>;
   return (
     <Constituent
       begin={begin}

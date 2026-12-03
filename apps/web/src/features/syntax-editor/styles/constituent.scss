@@ -162,7 +162,19 @@ button.constituent-label,
     transition: transform 160ms ease-out;
   }
 
-  .constituent[data-entering].token-group::before,
+  [data-animate-tag-colors] {
+    [data-token-index],
+    .constituent-label,
+    .constituent.token-group::before,
+    .constituent-labels::before {
+      transition: color 160ms ease-out;
+    }
+  }
+
+  .constituent[data-entering].token-group::before {
+    animation: constituent-in 180ms ease-out;
+  }
+
   .constituent[data-entering] > .constituent-labels::before,
   .constituent-label[data-entering] {
     animation: constituent-in 160ms ease-out;
