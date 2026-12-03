@@ -655,6 +655,7 @@ test('a wrapped detail fits the widest line without extra side padding', async (
   const detail = await measurePadding(region.getByText('전치사 목적어', { exact: true }));
   const auxiliary = await measurePadding(region.getByText('수동 조동사', { exact: true }));
   expect(detail.lineCount).toBe(2);
+  expect(detail.inlinePadding).toBeGreaterThanOrEqual(13.5);
   expect(Math.abs(detail.inlinePadding - auxiliary.inlinePadding)).toBeLessThanOrEqual(1);
 });
 
@@ -810,13 +811,24 @@ test('syntax labels keep balanced padding without moving words', async ({ page, 
       '[data-segment-begin="6"][data-stacked-labels] > .constituent-labels',
     );
     await expect(objectCard).toBeVisible();
-    const [top, bottom] = await objectCard.evaluate((frame) => {
+    const [top, bottom, left, right] = await objectCard.evaluate((frame) => {
       const [first, last] = frame.querySelectorAll('.constituent-label');
       const lineHeight = parseFloat(getComputedStyle(first).lineHeight);
       const top = (first.getBoundingClientRect().height - lineHeight) / 2;
-      return [top, parseFloat(getComputedStyle(last).paddingBlockEnd)];
+      const range = document.createRange();
+      range.selectNodeContents(last);
+      const text = range.getBoundingClientRect();
+      const border = frame.getBoundingClientRect();
+      return [
+        top,
+        parseFloat(getComputedStyle(last).paddingBlockEnd),
+        text.left - border.left,
+        border.right - text.right,
+      ];
     });
     expect(bottom).toBeCloseTo(top);
+    expect(left).toBeGreaterThanOrEqual(7.5);
+    expect(right).toBeGreaterThanOrEqual(7.5);
   }
 
   await page.getByRole('switch', { name: '약칭' }).press('Space');
