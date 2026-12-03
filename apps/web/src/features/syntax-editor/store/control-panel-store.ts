@@ -35,10 +35,10 @@ export const toggleDeleteModeActionAtom = atom(
 
 export const selectedTagActionAtom = atom(
   (get) => get(selectedTagAtom),
-  (get, set, constituent: ConstituentWithoutId | null) => {
+  (get, set, constituent: ConstituentWithoutId | null, { preserveRange = false } = {}) => {
     const isDeleteMode = get(deleteModeAtom);
     if (isDeleteMode) set(deleteModeAtom, false);
     set(selectedTagAtom, constituent);
-    set(selectedTokenRangeAtom, RESET);
+    if (!preserveRange) set(selectedTokenRangeAtom, RESET);
   },
 );

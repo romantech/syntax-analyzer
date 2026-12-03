@@ -23,6 +23,16 @@ const isSegmentMatchingRange = (segment: TSegment, begin: number, end: number) =
 const isRangeWithinSegment = (segment: TSegment, begin: number, end: number) =>
   segment.begin <= begin && segment.end >= end;
 
+export const getTagLabelsAtRange = (segment: TSegment, begin: number, end: number): string[] => {
+  if (!isRangeWithinSegment(segment, begin, end)) return [];
+
+  // Saved analyses may use older element IDs for the same label.
+  const labels = isSegmentMatchingRange(segment, begin, end)
+    ? segment.constituents.map(({ label }) => label)
+    : [];
+  return labels.concat(segment.children.flatMap((child) => getTagLabelsAtRange(child, begin, end)));
+};
+
 const isSegmentWithinRange = (segment: TSegment, begin: number, end: number) =>
   segment.begin >= begin && segment.end <= end;
 

@@ -14,7 +14,9 @@ import { useTranslation } from 'react-i18next';
 import { FiChevronUp } from 'react-icons/fi';
 import {
   applySelectedTagAtom,
+  currentSegmentFromHistoryAtom,
   deleteModeAtom,
+  getTagLabelsAtRange,
   invalidRangeIndexAtom,
   selectedAnalysisAtom,
   selectedTagActionAtom,
@@ -33,6 +35,7 @@ export default function TapSelectionControls({
   const { t } = useTranslation();
   const [selectedTag, setSelectedTag] = useAtom(selectedTagActionAtom);
   const sentence = useAtomValue(selectedAnalysisAtom)?.sentence;
+  const segment = useAtomValue(currentSegmentFromHistoryAtom);
   const isDeleteMode = useAtomValue(deleteModeAtom);
   const [range, setRange] = useAtom(selectedTokenRangeAtom);
   const invalidIndex = useAtomValue(invalidRangeIndexAtom);
@@ -43,6 +46,7 @@ export default function TapSelectionControls({
 
   const begin = range ? Math.min(...range) : 0;
   const end = range ? Math.max(...range) + 1 : 0;
+  const appliedTags = range && segment ? getTagLabelsAtRange(segment, begin, end) : [];
   const tagName = selectedTag && getConstituentTranslation(t, selectedTag).name;
   const focusSentence = () => sentenceRegionRef.current?.focus({ preventScroll: true });
   const cancelRange = () => {
@@ -118,7 +122,7 @@ export default function TapSelectionControls({
           <Button
             minH="44px"
             px={3}
-            disabled={!range}
+            disabled={!range || !selectedTag || appliedTags.includes(selectedTag.label)}
             onClick={() => {
               applyTag(begin, end);
               focusSentence();
@@ -160,8 +164,11 @@ export default function TapSelectionControls({
             </Drawer.CloseTrigger>
             <Drawer.Body px={{ base: 3, sm: 6 }} overscrollBehavior="contain">
               <TagListAccordion
+                disabledTagLabels={appliedTags}
                 onTagSelect={(tag) => {
-                  if (selectedTag?.elementId !== tag.elementId) setSelectedTag(tag);
+                  if (selectedTag?.elementId !== tag.elementId) {
+                    setSelectedTag(tag, { preserveRange: true });
+                  }
                   returnToSentence.current = true;
                   onClose();
                 }}

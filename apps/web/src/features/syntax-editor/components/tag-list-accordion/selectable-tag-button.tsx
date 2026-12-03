@@ -13,9 +13,10 @@ import { getConstituentTranslation } from '@/features/syntax-editor/helpers/cons
 interface TagButtonProps {
   constituent: ConstituentWithoutId;
   onSelect?: (tag: ConstituentWithoutId) => void;
+  disabled?: boolean;
 }
 
-export default function SelectableTagButton({ constituent, onSelect }: TagButtonProps) {
+export default function SelectableTagButton({ constituent, onSelect, disabled }: TagButtonProps) {
   const { t } = useTranslation();
   const [isInfoOpen, setInfoOpen] = useState(false);
   const isTagInfoMode = useAtomValue(tagInfoModeAtom);
@@ -37,6 +38,7 @@ export default function SelectableTagButton({ constituent, onSelect }: TagButton
         size="sm"
         minH={onSelect ? '44px' : { base: '44px', lg: 8 }}
         aria-pressed={isSelected}
+        disabled={disabled}
         onMouseEnter={() => setInfoOpen(true)}
         onMouseLeave={() => setInfoOpen(false)}
         onFocus={() => setInfoOpen(true)}

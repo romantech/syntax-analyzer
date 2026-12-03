@@ -6,6 +6,7 @@ import {
   addConstituent,
   fillSegment,
   generateConstituent,
+  getTagLabelsAtRange,
   removeEmptySegment,
   resetControlPanelAtom,
   saveSelectedAnalysisSegmentAtom,
@@ -72,6 +73,8 @@ export const applySelectedTagAtom = atom(null, (get, set, begin: number, end: nu
     set(setAndClearInvalidRangeIndexAtom, end - 1);
     return;
   }
+
+  if (getTagLabelsAtRange(segment, begin, end).includes(selectedTag.label)) return;
 
   const constituent = generateConstituent(selectedTag, begin, end);
   set(updateSegmentHistoryAndIndexAtom, addConstituent(segment, begin, end, constituent));
