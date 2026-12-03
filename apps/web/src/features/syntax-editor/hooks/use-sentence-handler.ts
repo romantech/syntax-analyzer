@@ -24,12 +24,18 @@ const getTokenIndex = (target: EventTarget) => {
   return token ? Number(token.getAttribute(CONSTITUENT_DATA_ATTRS.INDEX)) : null;
 };
 
+// 실제 누른 단어를 경계로 삼아 브라우저 캐럿이 가리키는 인접 요소를 피한다.
+const getTokenRange = (start: number | null, end: number | null) => {
+  if (start === null || end === null) return null;
+  return [Math.min(start, end), Math.max(start, end) + 1] as const;
+};
+
 export const useSentenceHandler = (isTapMode: boolean) => {
   const { onMouseOver, onMouseLeave } = useSegmentMouseEvent();
   const pointerStart = useRef<{ id: number; x: number; y: number } | null>(null);
   const wasTap = useRef(false);
   const mouseStartIndex = useRef<number | null>(null);
-  const [isDuplicateDrag, setDuplicateDrag] = useState(false);
+  const [pointerRange, setPointerRange] = useState<ReturnType<typeof getTokenRange>>(null);
 
   const isDeleteMode = useAtomValue(deleteModeAtom);
   const selectedTag = useAtomValue(selectedTagAtom);
@@ -39,43 +45,49 @@ export const useSentenceHandler = (isTapMode: boolean) => {
   const setTaggingFeedback = useSetAtom(taggingFeedbackAtom);
 
   const [segment, updateSegment] = useAtom(updateSegmentHistoryAndIndexAtom);
+  const showDuplicateCursor =
+    !isTapMode &&
+    !!selectedTag &&
+    !!segment &&
+    !!pointerRange &&
+    getTagLabelsAtRange(segment, ...pointerRange).includes(selectedTag.label);
 
   useEffect(() => {
     if (isTapMode) return;
     const endDrag = () => {
       mouseStartIndex.current = null;
-      setDuplicateDrag(false);
+    };
+    const clearPointer = () => {
+      endDrag();
+      setPointerRange(null);
     };
     window.addEventListener('mouseup', endDrag);
-    window.addEventListener('blur', endDrag);
+    window.addEventListener('blur', clearPointer);
     return () => {
       window.removeEventListener('mouseup', endDrag);
-      window.removeEventListener('blur', endDrag);
+      window.removeEventListener('blur', clearPointer);
     };
   }, [isTapMode]);
 
-  // 실제 누른 단어를 경계로 삼아 브라우저 캐럿이 가리키는 인접 요소를 피한다.
-  const getMouseRange = (target: EventTarget) => {
-    const start = mouseStartIndex.current;
-    const end = getTokenIndex(target);
-    if (start === null || end === null) return null;
-    return [Math.min(start, end), Math.max(start, end) + 1] as const;
-  };
-
   /** 문장 성분 추가 */
   const onMouseUp = (e: MouseEvent) => {
-    if (isTapMode || !selectedTag || !segment || isDoubleClicked(e) || e.button !== 0) return;
+    if (isTapMode || !selectedTag || !segment || e.button !== 0) return;
 
-    const range = getMouseRange(e.target);
-    if (!range) return;
+    const index = getTokenIndex(e.target);
+    setPointerRange(getTokenRange(index, index));
+    const range = getTokenRange(mouseStartIndex.current, index);
+    if (!range || isDoubleClicked(e)) return;
     applySelectedTag(...range);
     clearSelection();
   };
 
   const onMouseMove = (e: MouseEvent) => {
-    if (isTapMode || !selectedTag || !segment || (e.buttons & 1) === 0) return;
-    const range = getMouseRange(e.target);
-    setDuplicateDrag(!!range && getTagLabelsAtRange(segment, ...range).includes(selectedTag.label));
+    if (isTapMode || !selectedTag || !segment) return;
+    const index = getTokenIndex(e.target);
+    const range = getTokenRange((e.buttons & 1) !== 0 ? mouseStartIndex.current : index, index);
+    setPointerRange((previous) =>
+      previous?.[0] === range?.[0] && previous?.[1] === range?.[1] ? previous : range,
+    );
   };
 
   /** 문장 요소 삭제 */
@@ -131,16 +143,16 @@ export const useSentenceHandler = (isTapMode: boolean) => {
     pointerStart.current = null;
     wasTap.current = false;
     mouseStartIndex.current = null;
-    setDuplicateDrag(false);
+    setPointerRange(null);
   };
 
   return {
-    isDuplicateDrag: !isTapMode && !!selectedTag && isDuplicateDrag,
+    showDuplicateCursor,
     onClick,
     onMouseOver,
     onMouseLeave: () => {
       onMouseLeave();
-      setDuplicateDrag(false);
+      setPointerRange(null);
     },
     onMouseMove,
     onMouseUp,

@@ -19,11 +19,9 @@ test('a duplicate drag shows feedback and leaves tags and undo history unchanged
     .getByRole('alert')
     .filter({ hasText: 'This tag is already applied' });
 
-  await page
-    .getByRole('region', { name: /^General/ })
-    .getByRole('button', { name: 'Subject', exact: true })
-    .click();
-  const drag = (start: number, end: number) => word(start).dragTo(word(end));
+  const tags = page.getByRole('region', { name: /^General/ });
+  const subject = tags.getByRole('button', { name: 'Subject', exact: true });
+  await subject.click();
   await expect(subjects.first()).toBeVisible();
   const initialCount = await subjects.count();
 
@@ -47,13 +45,27 @@ test('a duplicate drag shows feedback and leaves tags and undo history unchanged
   await expect(duplicateNotice).toBeHidden();
   await expect(word(0)).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
-  await drag(0, 2);
+  await word(0).click();
   await expect(subjects).toHaveCount(initialCount + 1);
+  await tags.getByRole('button', { name: 'Verb', exact: true }).click();
+  await word(0).hover();
+  await expect(word(0)).not.toHaveCSS('cursor', 'not-allowed');
+  await subject.click();
+  await word(1).hover();
+  await expect(word(1)).not.toHaveCSS('cursor', 'not-allowed');
+  await word(0).hover();
+  await expect(word(0)).toHaveCSS('cursor', 'not-allowed');
+
+  await page.mouse.down();
+  await word(2).hover();
+  await expect(word(2)).not.toHaveCSS('cursor', 'not-allowed');
+  await page.mouse.up();
+  await expect(subjects).toHaveCount(initialCount + 2);
   await expect(undo).toBeEnabled();
 
-  await drag(1, 2);
+  await word(1).dragTo(word(2));
   await expect(page.getByRole('alert')).toHaveText('Phrases and clauses cannot cross');
-  await expect(subjects).toHaveCount(initialCount + 1);
+  await expect(subjects).toHaveCount(initialCount + 2);
 });
 
 test('tap picker disables tags on the current range and re-enables them after deletion', async ({
