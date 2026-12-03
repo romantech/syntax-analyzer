@@ -398,17 +398,96 @@ test('returns full prepositional objects and preserves the surrounding analysis'
       ],
     },
   ];
+  await assertAnalysisSpans(
+    context,
+    cases.map(({ shortObject, ...fixture }) => ({
+      ...fixture,
+      modelSpans: shortObject
+        ? [
+            ...fixture.spans.slice(0, -1),
+            { ...fixture.spans.at(-1), tags: ['noun phrase'] },
+            shortObject,
+          ]
+        : fixture.modelSpans,
+    })),
+  );
+});
+
+test('keeps the subject outside inverted verb groups and preserves contiguous verb groups', async (context) => {
+  const museumSpans = [
+    { begin: 0, end: 1, tags: ['do-support auxiliary'] },
+    { begin: 1, end: 3, tags: ['subject', 'noun phrase'] },
+    { begin: 3, end: 4, tags: ['verb'] },
+    { begin: 4, end: 5, tags: ['adverbial', 'adverb'] },
+    { begin: 5, end: 9, tags: ['adverbial', 'prepositional phrase'] },
+    { begin: 6, end: 9, tags: ['noun phrase', 'prepositional object'] },
+  ];
+  const whereSpans = [
+    { begin: 0, end: 1, tags: ['adverbial', 'adverb'] },
+    { begin: 1, end: 2, tags: ['do-support auxiliary'] },
+    { begin: 2, end: 3, tags: ['subject'] },
+    { begin: 3, end: 4, tags: ['verb'] },
+  ];
+  await assertAnalysisSpans(context, [
+    {
+      sentence: 'Does the museum close early on quiet winter evenings ?',
+      spans: museumSpans,
+      modelSpans: [
+        { begin: 0, end: 5, tags: ['verb phrase'] },
+        { begin: 0, end: 4, tags: ['verb'] },
+        ...museumSpans,
+      ],
+    },
+    ...[
+      ['Do you work here ?', 'do-support auxiliary'],
+      ['Can she swim ?', 'modal verb'],
+      ['Has he finished ?', 'perfect auxiliary'],
+    ].map(([sentence, auxiliary]) => {
+      const spans = [
+        { begin: 0, end: 1, tags: [auxiliary] },
+        { begin: 1, end: 2, tags: ['subject'] },
+        { begin: 2, end: 3, tags: ['verb'] },
+      ];
+      return {
+        sentence,
+        spans,
+        modelSpans: [{ begin: 0, end: 3, tags: ['verb'] }, ...spans],
+      };
+    }),
+    {
+      sentence: 'Where did you go ?',
+      spans: whereSpans,
+      modelSpans: [{ begin: 1, end: 4, tags: ['verb'] }, ...whereSpans],
+    },
+    {
+      sentence: 'She has finished .',
+      spans: [
+        { begin: 0, end: 1, tags: ['subject'] },
+        { begin: 1, end: 3, tags: ['verb'] },
+        { begin: 1, end: 2, tags: ['perfect auxiliary'] },
+        { begin: 2, end: 3, tags: ['verb'] },
+      ],
+    },
+    {
+      sentence: 'She can tell who called .',
+      spans: [
+        { begin: 0, end: 1, tags: ['subject'] },
+        { begin: 1, end: 5, tags: ['verb phrase'] },
+        { begin: 1, end: 2, tags: ['modal verb'] },
+        { begin: 2, end: 3, tags: ['verb'] },
+        { begin: 3, end: 5, tags: ['noun clause'] },
+        { begin: 3, end: 4, tags: ['subject'] },
+        { begin: 4, end: 5, tags: ['verb'] },
+      ],
+    },
+  ]);
+});
+
+async function assertAnalysisSpans(context, cases) {
   const outputs = new Map(
-    cases.map(({ sentence, spans, modelSpans, shortObject }) => [
+    cases.map(({ sentence, spans, modelSpans }) => [
       sentence,
-      modelSpans ??
-        (shortObject
-          ? [
-              ...spans.slice(0, -1),
-              { ...spans.at(-1), tags: ['noun phrase'] },
-              shortObject,
-            ]
-          : spans),
+      modelSpans ?? spans,
     ]),
   );
   const baseURL = await startApp(context, {
@@ -444,4 +523,4 @@ test('returns full prepositional objects and preserves the surrounding analysis'
       sentence,
     );
   }
-});
+}
