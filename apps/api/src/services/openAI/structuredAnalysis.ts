@@ -44,6 +44,15 @@ type Segment = {
 const catalog = new Map(
   SYNTAX_CONSTITUENTS.map((entry) => [entry.label, entry]),
 );
+const auxiliaryTags = new Set<CatalogEntry['label']>([
+  'modal verb',
+  'perfect auxiliary',
+  'progressive auxiliary',
+  'passive auxiliary',
+  'do-support auxiliary',
+]);
+const isVerbGroupTag = ({ label }: Constituent) =>
+  label === 'verb' || label === 'verb phrase';
 const syntaxTagInstructions = `Use these tag rules when they differ from earlier directions:
 - Tag the sole object of a verb as "object". For a double-object construction, use "indirect object" and "direct object" on their respective spans. In "I gave a book to Mina", use "object" for "a book", "prepositional phrase" for "to Mina", and "prepositional object" for "Mina".
 - Include prepositional phrases that identify a recipient or addressee. In "She said to staff that the plan had changed", tag "to staff" as "prepositional phrase" and "staff" as "prepositional object". Do not tag "to staff" as an "indirect object".
@@ -54,7 +63,8 @@ const syntaxTagInstructions = `Use these tag rules when they differ from earlier
 - Tag optional clause-level modifiers of time, place, manner, reason, or purpose as "adverbial", and add their form on the same span. "At dawn" can have both "adverbial" and "prepositional phrase". In "She left to catch the bus", tag "to catch the bus" as "adverbial" and "infinitive phrase"; an infinitive selected by a verb, as in "She wants to leave", is not a purpose modifier. A prepositional phrase inside a noun phrase is not automatically an adverbial.
 - Use "locative complement" for a place or direction required by the verb in that construction, as in "on the table" in "She put the book on the table". Also tag its form and any nested prepositional object. Do not add "adverbial" to that complement.
 - Tag modal auxiliaries as "modal verb", auxiliary HAVE forming the perfect as "perfect auxiliary", BE forming the progressive as "progressive auxiliary", BE forming the passive as "passive auxiliary", and auxiliary DO in questions, negation, or emphasis as "do-support auxiliary". Each auxiliary gets its own tag.
-- In a verb group with auxiliaries, always tag the overt main verb separately as "verb". Also tag the whole group as "verb" when it can be covered by a contiguous span without crossing other constituents. In "would worry", tag "would worry" as "verb", "would" as "modal verb", and "worry" as "verb". In "has finished", tag "has finished" as "verb", "has" as "perfect auxiliary", and "finished" as "verb". Use "verb" for lexical and copular uses of BE, DO, and HAVE. Do not create a main-verb tag for a verb omitted by ellipsis.`;
+- In a verb group with auxiliaries, always tag the overt main verb separately as "verb". Also tag the whole group as "verb" when it can be covered by a contiguous span without crossing other constituents. In "would worry", tag "would worry" as "verb", "would" as "modal verb", and "worry" as "verb". In "has finished", tag "has finished" as "verb", "has" as "perfect auxiliary", and "finished" as "verb". Use "verb" for lexical and copular uses of BE, DO, and HAVE. Do not create a main-verb tag for a verb omitted by ellipsis.
+- In an inverted question, tag the auxiliary and the main verb on separate spans. In "Does the museum close early?", tag "Does" as "do-support auxiliary", "the museum" as "subject" and "noun phrase", and "close" as "verb". Never use "verb" or "verb phrase" for a span that joins the fronted auxiliary to the rest of the verb group across the subject. Keep contiguous verb groups after the subject, such as "have stayed" in "Could she have stayed?".`;
 
 const invalidOutput = () =>
   throwCustomError('Invalid sentence analysis.', 502, 'invalid-model-output');
@@ -178,28 +188,46 @@ const buildAnalysis = (sentence: string[], spans: Spans) => {
   };
 
   let hasUsableTags = false;
-  const fillGaps = (segment: Segment) => {
+  const finalizeSegment = (segment: Segment): Segment[] => {
     completePrepositionalObject(segment);
+    if (segment.children.length) {
+      const children: Segment[] = [];
+      let begin = segment.begin;
+      for (const child of segment.children) {
+        if (begin < child.begin) children.push(makeSegment(begin, child.begin));
+        children.push(...finalizeSegment(child));
+        begin = child.end;
+      }
+      if (begin < segment.end) children.push(makeSegment(begin, segment.end));
+      segment.children = children;
+    }
+
+    // Inspect siblings after dropping inner wrappers so an enclosing verb group is corrected too.
+    const { children, constituents } = segment;
+    const auxiliary = constituents.some(isVerbGroupTag)
+      ? children.find((child) =>
+          child.constituents.some(({ label }) => auxiliaryTags.has(label)),
+        )
+      : undefined;
+    const crossesSubject =
+      auxiliary !== undefined &&
+      children.some(
+        (child) => child.begin >= auxiliary.end && hasTag(child, 'subject'),
+      );
     segment.constituents = filterRedundantSyntaxTags(
-      segment.constituents,
+      crossesSubject
+        ? constituents.filter((tag) => !isVerbGroupTag(tag))
+        : constituents,
       sentence,
       segment.begin,
       segment.end,
     );
     hasUsableTags ||= segment.constituents.length > 0;
-    if (!segment.children.length) return;
-    const children: Segment[] = [];
-    let begin = segment.begin;
-    for (const child of segment.children) {
-      if (begin < child.begin) children.push(makeSegment(begin, child.begin));
-      fillGaps(child);
-      children.push(child);
-      begin = child.end;
-    }
-    if (begin < segment.end) children.push(makeSegment(begin, segment.end));
-    segment.children = children;
+    return crossesSubject && segment.constituents.length === 0
+      ? children
+      : [segment];
   };
-  fillGaps(rootSegment);
+  finalizeSegment(rootSegment);
   if (!hasUsableTags) return null;
 
   return {
