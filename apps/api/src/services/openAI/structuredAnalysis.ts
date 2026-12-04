@@ -63,7 +63,8 @@ const syntaxTagInstructions = `Use these tag rules when they differ from earlier
 - Tag optional clause-level modifiers of time, place, manner, reason, or purpose as "adverbial", and add their form on the same span. "At dawn" can have both "adverbial" and "prepositional phrase". In "She left to catch the bus", tag "to catch the bus" as "adverbial" and "infinitive phrase"; an infinitive selected by a verb, as in "She wants to leave", is not a purpose modifier. A prepositional phrase inside a noun phrase is not automatically an adverbial.
 - Use "locative complement" for a place or direction required by the verb in that construction, as in "on the table" in "She put the book on the table". Also tag its form and any nested prepositional object. Do not add "adverbial" to that complement.
 - Tag modal auxiliaries as "modal verb", auxiliary HAVE forming the perfect as "perfect auxiliary", BE forming the progressive as "progressive auxiliary", BE forming the passive as "passive auxiliary", and auxiliary DO in questions, negation, or emphasis as "do-support auxiliary". Each auxiliary gets its own tag.
-- In a verb group with auxiliaries, always tag the overt main verb separately as "verb". Also tag the whole group as "verb" when it can be covered by a contiguous span without crossing other constituents. In "would worry", tag "would worry" as "verb", "would" as "modal verb", and "worry" as "verb". In "has finished", tag "has finished" as "verb", "has" as "perfect auxiliary", and "finished" as "verb". Use "verb" for lexical and copular uses of BE, DO, and HAVE. Do not create a main-verb tag for a verb omitted by ellipsis.
+- In a verb group with auxiliaries, always tag the overt main verb separately as "verb". Also tag the whole group as "verb" when it can be covered by a contiguous span without crossing other constituents. In "would worry", tag "would worry" as "verb", "would" as "modal verb", and "worry" as "verb". Use "verb" for lexical and copular uses of BE, DO, and HAVE. Do not create a main-verb tag for a verb omitted by ellipsis.
+- When the main verb is the past participle selected by perfect HAVE, add "past participle" alongside "verb" on that token, even if an adverb or an inverted subject intervenes. In "has finished", keep "verb" on the whole group, tag "has" as "perfect auxiliary", and give "finished" both "verb" and "past participle". Use the specific form tag in place of the generic "participle". In "She finished early", "finished" is a finite past-tense verb. In "She has been studying", "studying" is the main verb in the -ing form. Neither of those main verbs takes the "past participle" tag.
 - In an inverted question, tag the auxiliary and the main verb on separate spans. In "Does the museum close early?", tag "Does" as "do-support auxiliary", "the museum" as "subject" and "noun phrase", and "close" as "verb". Never use "verb" or "verb phrase" for a span that joins the fronted auxiliary to the rest of the verb group across the subject. Keep contiguous verb groups after the subject, such as "have stayed" in "Could she have stayed?".`;
 
 const invalidOutput = () =>
@@ -190,6 +191,21 @@ const buildAnalysis = (sentence: string[], spans: Spans) => {
   let hasUsableTags = false;
   const finalizeSegment = (segment: Segment): Segment[] => {
     completePrepositionalObject(segment);
+    if (segment.constituents.some(isVerbGroupTag)) {
+      const perfectIndex = segment.children.findIndex((child) =>
+        hasTag(child, 'perfect auxiliary'),
+      );
+      const mainVerb = segment.children[perfectIndex + 1];
+      // shortcut: infer adjacent pairs only, extend when interrupted groups can be matched safely.
+      if (
+        perfectIndex >= 0 &&
+        mainVerb?.begin === segment.children[perfectIndex].end &&
+        mainVerb.end - mainVerb.begin === 1 &&
+        hasTag(mainVerb, 'verb')
+      ) {
+        addTag(mainVerb, 'past participle');
+      }
+    }
     if (segment.children.length) {
       const children: Segment[] = [];
       let begin = segment.begin;
