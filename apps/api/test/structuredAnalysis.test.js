@@ -413,6 +413,73 @@ test('returns full prepositional objects and preserves the surrounding analysis'
   );
 });
 
+test('separates linking verbs from complements and preserves comparative spans', async (context) => {
+  const trailSpans = [
+    { begin: 0, end: 5, tags: ['adverbial clause'] },
+    { begin: 0, end: 1, tags: ['conjunction'] },
+    { begin: 1, end: 3, tags: ['subject', 'noun phrase'] },
+    { begin: 3, end: 5, tags: ['verb phrase'] },
+    { begin: 3, end: 4, tags: ['verb'] },
+    { begin: 4, end: 5, tags: ['subject complement'] },
+    { begin: 6, end: 11, tags: ['independent clause'] },
+    { begin: 6, end: 7, tags: ['subject'] },
+    { begin: 7, end: 8, tags: ['verb'] },
+    { begin: 8, end: 11, tags: ['noun phrase', 'object'] },
+    { begin: 9, end: 10, tags: ['comparative adjective'] },
+  ];
+  const perfectSpans = [
+    { begin: 0, end: 2, tags: ['subject', 'noun phrase'] },
+    { begin: 2, end: 6, tags: ['verb phrase'] },
+    { begin: 2, end: 4, tags: ['verb'] },
+    { begin: 2, end: 3, tags: ['perfect auxiliary'] },
+    { begin: 3, end: 4, tags: ['verb', 'past participle'] },
+    {
+      begin: 4,
+      end: 6,
+      tags: [
+        'subject complement',
+        'adjectival phrase',
+        'comparative adjective',
+      ],
+    },
+  ];
+  await assertAnalysisSpans(context, [
+    {
+      sentence: 'Because the trail was steep , Maya chose the slower route .',
+      spans: trailSpans,
+      modelSpans: [
+        ...trailSpans.slice(0, 3),
+        { begin: 3, end: 5, tags: ['verb'] },
+        ...trailSpans.slice(5, -1),
+        {
+          begin: 9,
+          end: 10,
+          tags: ['adjectival phrase', 'comparative adjective'],
+        },
+      ],
+    },
+    {
+      sentence: 'The path has become more dangerous .',
+      spans: perfectSpans,
+      modelSpans: [
+        perfectSpans[0],
+        { begin: 2, end: 6, tags: ['verb phrase', 'verb'] },
+        ...perfectSpans.slice(2),
+      ],
+    },
+    {
+      sentence: 'She runs faster and takes the better route .',
+      spans: [
+        { begin: 1, end: 2, tags: ['verb'] },
+        { begin: 2, end: 3, tags: ['adverb'] },
+        { begin: 4, end: 5, tags: ['verb'] },
+        { begin: 5, end: 8, tags: ['noun phrase', 'object'] },
+        { begin: 6, end: 7, tags: ['comparative adjective'] },
+      ],
+    },
+  ]);
+});
+
 test('distinguishes a perfect participle from the same verb in the simple past', async (context) => {
   const subject = { begin: 0, end: 3, tags: ['subject', 'noun phrase'] };
   const inTheKitchen = [

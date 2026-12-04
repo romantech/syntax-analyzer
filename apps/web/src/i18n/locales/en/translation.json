@@ -265,6 +265,10 @@
       "description": "A word or phrase affected by the action of a verb",
       "name": "Object"
     },
+    "tag40": {
+      "description": "An adjective form that compares a quality or degree, as in slower or more dangerous",
+      "name": "Comparative adjective"
+    },
     "tag5": {
       "description": "A word or phrase that identifies the recipient or beneficiary of an action",
       "name": "Indirect object"

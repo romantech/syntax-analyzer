@@ -29,6 +29,8 @@ export function filterRedundantSyntaxTags(tags, sentence, begin, end) {
     seen.add(label);
     if (redundantWith.get(label)?.some((other) => labels.has(other))) return false;
     if (label === 'noun phrase' && end - begin === 1) return false;
+    if (label === 'adjectival phrase' && end - begin === 1 && labels.has('comparative adjective'))
+      return false;
     if (
       label === 'independent clause' &&
       sentence.slice(0, begin).every(isPunctuationToken) &&

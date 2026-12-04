@@ -64,6 +64,8 @@ const syntaxTagInstructions = `Use these tag rules when they differ from earlier
 - Use "locative complement" for a place or direction required by the verb in that construction, as in "on the table" in "She put the book on the table". Also tag its form and any nested prepositional object. Do not add "adverbial" to that complement.
 - Tag modal auxiliaries as "modal verb", auxiliary HAVE forming the perfect as "perfect auxiliary", BE forming the progressive as "progressive auxiliary", BE forming the passive as "passive auxiliary", and auxiliary DO in questions, negation, or emphasis as "do-support auxiliary". Each auxiliary gets its own tag.
 - In a verb group with auxiliaries, always tag the overt main verb separately as "verb". Also tag the whole group as "verb" when it can be covered by a contiguous span without crossing other constituents. In "would worry", tag "would worry" as "verb", "would" as "modal verb", and "worry" as "verb". Use "verb" for lexical and copular uses of BE, DO, and HAVE. Do not create a main-verb tag for a verb omitted by ellipsis.
+- Tag a linking verb as "verb" on its own token and put "subject complement" on the full complement. When the linking verb and complement form a contiguous predicate, tag it "verb phrase" only; the "verb" span excludes the complement. In "Because the trail was steep, Maya chose the slower route", tag "was steep" as "verb phrase", "was" as "verb", and "steep" as "subject complement". Keep the fronted "adverbial clause" separate from the following "independent clause", excluding the separating comma and sentence-ending punctuation.
+- Tag comparative adjectives such as "slower" and "better" on their own tokens and periphrastic forms such as "more dangerous" or "less steep" on the span including the degree word as "comparative adjective". Keep any larger modifier or complement spans and their tags. For "the slower route", keep "noun phrase" and "object" on the whole object and use "comparative adjective" for "slower" instead of "adjectival phrase". Tag comparative subject complements too. Do not use "comparative adjective" for comparative adverbs (as in "runs faster"), ordinary adjectives, or superlatives.
 - When the main verb is the past participle selected by perfect HAVE, add "past participle" alongside "verb" on that token, even if an adverb or an inverted subject intervenes. In "has finished", keep "verb" on the whole group, tag "has" as "perfect auxiliary", and give "finished" both "verb" and "past participle". Use the specific form tag in place of the generic "participle". In "She finished early", "finished" is a finite past-tense verb. In "She has been studying", "studying" is the main verb in the -ing form. Neither of those main verbs takes the "past participle" tag.
 - In an inverted question, tag the auxiliary and the main verb on separate spans. In "Does the museum close early?", tag "Does" as "do-support auxiliary", "the museum" as "subject" and "noun phrase", and "close" as "verb". Never use "verb" or "verb phrase" for a span that joins the fronted auxiliary to the rest of the verb group across the subject. Keep contiguous verb groups after the subject, such as "have stayed" in "Could she have stayed?".`;
 
@@ -191,6 +193,26 @@ const buildAnalysis = (sentence: string[], spans: Spans) => {
   let hasUsableTags = false;
   const finalizeSegment = (segment: Segment): Segment[] => {
     completePrepositionalObject(segment);
+    if (
+      hasTag(segment, 'verb') &&
+      segment.children.some((child) => hasTag(child, 'subject complement'))
+    ) {
+      const first = segment.children[0];
+      // The model marked the whole predicate; an untagged one-token prefix is the linking verb.
+      if (
+        first.begin === segment.begin + 1 &&
+        hasTag(first, 'subject complement') &&
+        !isPunctuationToken(sentence[segment.begin])
+      ) {
+        const verb = makeSegment(segment.begin, first.begin);
+        addTag(verb, 'verb');
+        segment.children.unshift(verb);
+      }
+      segment.constituents = segment.constituents.filter(
+        ({ label }) => label !== 'verb',
+      );
+      addTag(segment, 'verb phrase');
+    }
     if (segment.constituents.some(isVerbGroupTag)) {
       const perfectIndex = segment.children.findIndex((child) =>
         hasTag(child, 'perfect auxiliary'),

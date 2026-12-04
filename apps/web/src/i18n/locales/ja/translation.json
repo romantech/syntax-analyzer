@@ -265,6 +265,10 @@
       "description": "動詞が表す動作の対象となる語や句",
       "name": "目的語"
     },
+    "tag40": {
+      "description": "slower や more dangerous のように、性質や状態の程度を比べる形容詞の形",
+      "name": "比較級の形容詞"
+    },
     "tag5": {
       "description": "動作の受け手や恩恵を受ける人などを表す語や句",
       "name": "間接目的語"
