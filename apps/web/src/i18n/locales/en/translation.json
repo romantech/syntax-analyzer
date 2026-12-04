@@ -257,6 +257,10 @@
       "description": "Do used to form questions, negation, or emphasis",
       "name": "do-support auxiliary"
     },
+    "tag39": {
+      "description": "A verb form used in constructions such as the perfect and the passive",
+      "name": "Past participle"
+    },
     "tag4": {
       "description": "A word or phrase affected by the action of a verb",
       "name": "Object"

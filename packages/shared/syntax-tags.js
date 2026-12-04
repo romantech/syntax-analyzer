@@ -6,6 +6,7 @@ const redundantWith = new Map([
   ['parallel clause', ['coordinating clause']],
   ['adverbial', ['locative complement']],
   ['adverbial phrase', ['locative complement']],
+  ['participle', ['past participle']],
 ]);
 
 /** @param {string} token */

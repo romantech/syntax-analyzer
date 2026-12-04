@@ -9,6 +9,8 @@ In the default view of an AI analysis, a clause-level prepositional phrase appea
 In `She said that he left`, the default view labels `that` as a conjunction introducing the noun clause.
 In `She has been studying`, the perfect auxiliary on `has` and the progressive auxiliary on `been` stay visible when the verb tag is collapsed.
 
+The full span `has lingered` keeps its verb tag. Choose **Expand all tags** to see the perfect auxiliary on `has` and both the verb and past participle tags on `lingered`. Present-tense `has` plus the past participle identifies the present perfect. In `A fresh scent lingered`, `lingered` has only the verb tag.
+
 The default view shows one button for identical details, giving priority to a clause introducer such as `that`. Labels with different details keep their own buttons.
 
 | Label                 | Abbreviation | Type   | Description                                                                            |
@@ -32,6 +34,7 @@ The default view shows one button for identical details, giving priority to a cl
 | To-infinitive         | to-inf       | token  | The base form of a verb used with to                                                   |
 | Gerund                | g            | token  | The -ing form of a verb used as a noun                                                 |
 | Participle            | pt           | token  | The present or past participle form of a verb                                          |
+| Past participle       | p.p.         | token  | A verb form used in constructions such as the perfect and the passive                  |
 | Conjunction           | conj         | token  | A word that connects grammatical elements                                              |
 | Adverb                | adv          | token  | A word that modifies a verb, adjective, or adverb                                      |
 | Participle phrase     | pt.phr       | phrase | A phrase made up of a participle and its related elements                              |

@@ -903,6 +903,50 @@ test('syntax labels keep balanced padding without moving words', async ({ page, 
   }
 });
 
+test('past participle appears as a detail while the perfect verb group keeps its role', async ({
+  page,
+}) => {
+  const sentence = 'A fresh scent has lingered in the kitchen since breakfast .'.split(' ');
+  const region = await openAnalysis(page, {
+    id: 'perfect-participle',
+    source: 'user',
+    createdAt: '2026-11-27T00:00:00.000Z',
+    sentence,
+    isAnalyzedByGPT: true,
+    rootSegment: segment(
+      0,
+      sentence.length,
+      [],
+      [
+        segment(0, 3, ['subject', 'noun phrase']),
+        segment(
+          3,
+          5,
+          ['verb'],
+          [segment(3, 4, ['perfect auxiliary']), segment(4, 5, ['verb', 'past participle'])],
+        ),
+        segment(5, 8, ['adverbial', 'prepositional phrase']),
+        segment(8, 10, ['adverbial', 'prepositional phrase']),
+      ],
+    ),
+  });
+
+  const verbGroup = region.getByRole('button', { name: '동사 상세 태그 (4~5 단어)' });
+  const participle = region.getByText('과거분사', { exact: true });
+  await expect(verbGroup).toHaveAttribute('aria-expanded', 'false');
+  await expect(region.getByText('완료 조동사', { exact: true })).toBeVisible();
+  await expect(participle).toBeHidden();
+  await region.getByRole('button', { name: '전체 태그 펼치기' }).click();
+  await expect(verbGroup).toHaveAttribute('aria-expanded', 'true');
+  await expect(
+    region.locator(
+      '[data-segment-begin="4"][data-segment-end="5"] > .constituent-labels .constituent-label',
+    ),
+  ).toHaveText(['동사', '과거분사']);
+  await expect(participle).toBeVisible();
+  await expectCardLayout(region);
+});
+
 test('shared clause details hide redundant buttons and keep individual details available', async ({
   page,
   isMobile,

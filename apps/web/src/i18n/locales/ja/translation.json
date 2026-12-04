@@ -257,6 +257,10 @@
       "description": "疑問文・否定文・強調に用いる do",
       "name": "do の助動詞"
     },
+    "tag39": {
+      "description": "完了形や受動態などに使う動詞の形",
+      "name": "過去分詞"
+    },
     "tag4": {
       "description": "動詞が表す動作の対象となる語や句",
       "name": "目的語"

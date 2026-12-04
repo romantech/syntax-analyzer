@@ -231,4 +231,10 @@ export const SYNTAX_CONSTITUENTS = /** @type {const} */ ([
     abbreviation: 'do.aux',
     type: 'token',
   },
+  {
+    elementId: 39,
+    label: 'past participle',
+    abbreviation: 'p.p.',
+    type: 'token',
+  },
 ]);
