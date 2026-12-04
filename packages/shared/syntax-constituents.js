@@ -237,4 +237,10 @@ export const SYNTAX_CONSTITUENTS = /** @type {const} */ ([
     abbreviation: 'p.p.',
     type: 'token',
   },
+  {
+    elementId: 40,
+    label: 'comparative adjective',
+    abbreviation: 'comp.adj',
+    type: 'token',
+  },
 ]);

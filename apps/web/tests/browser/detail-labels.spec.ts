@@ -903,6 +903,67 @@ test('syntax labels keep balanced padding without moving words', async ({ page, 
   }
 });
 
+test('expanded linking predicates distinguish the verb, complement, and comparative modifier', async ({
+  page,
+}) => {
+  const sentence = 'Because the trail was steep , Maya chose the slower route .'.split(' ');
+  const region = await openAnalysis(page, {
+    id: 'linking-verb',
+    source: 'user',
+    createdAt: '2026-11-27T00:00:00.000Z',
+    sentence,
+    isAnalyzedByGPT: true,
+    rootSegment: segment(
+      0,
+      sentence.length,
+      [],
+      [
+        segment(
+          0,
+          5,
+          ['adverbial clause'],
+          [
+            segment(0, 1, ['conjunction']),
+            segment(1, 3, ['subject', 'noun phrase']),
+            segment(
+              3,
+              5,
+              ['verb phrase'],
+              [segment(3, 4, ['verb']), segment(4, 5, ['subject complement'])],
+            ),
+          ],
+        ),
+        segment(
+          6,
+          11,
+          ['independent clause'],
+          [
+            segment(6, 7, ['subject']),
+            segment(7, 8, ['verb']),
+            segment(8, 11, ['noun phrase', 'object'], [segment(9, 10, ['comparative adjective'])]),
+          ],
+        ),
+      ],
+    ),
+  });
+  const labels = (begin: number, end: number) =>
+    region.locator(
+      `[data-segment-begin="${begin}"][data-segment-end="${end}"] > .constituent-labels .constituent-label`,
+    );
+  await expect(labels(9, 10)).toBeHidden();
+  await region.getByRole('button', { name: '전체 태그 펼치기' }).click();
+  await expect(labels(0, 5)).toHaveText(['부사어', '부사절']);
+  await expect(labels(3, 5)).toHaveText('동사구');
+  await expect(labels(3, 4)).toHaveText('동사');
+  await expect(labels(4, 5)).toHaveText('주격 보어');
+  await expect(labels(6, 11)).toHaveText('독립절');
+  await expect(labels(8, 11)).toHaveText(['목적어', '명사구']);
+  await expect(labels(9, 10)).toHaveText('비교급 형용사');
+  await expectCardLayout(region);
+  await page.getByRole('switch', { name: '약칭' }).press('Space');
+  await expect(labels(9, 10)).toHaveText('comp.adj');
+});
+
 test('past participle appears as a detail while the perfect verb group keeps its role', async ({
   page,
 }) => {

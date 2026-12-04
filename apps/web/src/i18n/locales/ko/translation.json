@@ -265,6 +265,10 @@
       "description": "동사의 동작이나 상태에 영향을 받는 단어나 구",
       "name": "목적어"
     },
+    "tag40": {
+      "description": "slower나 more dangerous처럼 성질이나 상태의 정도를 비교하는 형용사 형태",
+      "name": "비교급 형용사"
+    },
     "tag5": {
       "description": "동사의 동작이 미치는 대상을 나타내는 단어나 구",
       "name": "간접 목적어"

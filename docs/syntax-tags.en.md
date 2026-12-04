@@ -13,6 +13,8 @@ The full span `has lingered` keeps its verb tag. Choose **Expand all tags** to s
 
 The default view shows one button for identical details, giving priority to a clause introducer such as `that`. Labels with different details keep their own buttons.
 
+In `was steep`, `was` is the verb, `steep` is the subject complement, and the full span is a verb phrase. Choose **Expand all tags** to see the noun phrase and object on `the slower route` and the comparative adjective on `slower`. In forms such as `more dangerous`, the comparative tag includes `more` or `less`.
+
 | Label                 | Abbreviation | Type   | Description                                                                            |
 | --------------------- | ------------ | ------ | -------------------------------------------------------------------------------------- |
 | Subject               | s            | token  | A word or phrase that tells who or what the sentence is about                          |
@@ -37,6 +39,7 @@ The default view shows one button for identical details, giving priority to a cl
 | Past participle       | p.p.         | token  | A verb form used in constructions such as the perfect and the passive                  |
 | Conjunction           | conj         | token  | A word that connects grammatical elements                                              |
 | Adverb                | adv          | token  | A word that modifies a verb, adjective, or adverb                                      |
+| Comparative adjective | comp.adj     | token  | An adjective form that compares a quality or degree                                    |
 | Participle phrase     | pt.phr       | phrase | A phrase made up of a participle and its related elements                              |
 | Prepositional phrase  | prp.phr      | phrase | A phrase consisting of a preposition and its object                                    |
 | Noun phrase           | n.phr        | phrase | A phrase consisting of a noun and its modifiers                                        |

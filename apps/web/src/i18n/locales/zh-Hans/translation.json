@@ -265,6 +265,10 @@
       "description": "表示动词动作所涉及的人或事物的单词或短语",
       "name": "宾语"
     },
+    "tag40": {
+      "description": "表示性质或状态程度比较的形容词形式，例如 slower 或 more dangerous",
+      "name": "比较级形容词"
+    },
     "tag5": {
       "description": "表示动作的接受者或受益者的单词或短语",
       "name": "间接宾语"
