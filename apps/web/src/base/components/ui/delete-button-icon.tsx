@@ -1,4 +1,4 @@
-import { chakra, type HTMLChakraProps, Icon } from '@chakra-ui/react';
+import { Center, chakra, type HTMLChakraProps, Icon } from '@chakra-ui/react';
 import { forwardRef } from 'react';
 import { CgClose } from 'react-icons/cg';
 
@@ -10,17 +10,20 @@ const DeleteButtonIcon = forwardRef<HTMLButtonElement, HTMLChakraProps<'button'>
         display="inline-flex"
         alignItems="center"
         justifyContent="center"
+        boxSize={11}
         color="fg.muted"
         cursor={{ base: 'pointer', _disabled: 'not-allowed' }}
-        _hover={{ color: 'fg', bg: 'bg.subtle' }}
-        transition="all 0.3s"
+        _hover={{ color: 'fg', '& > span': { bg: 'bg.subtle' } }}
+        transition="color 0.3s"
         rounded="full"
         p={1}
         fontSize="xs"
         ref={ref}
         {...buttonProps}
       >
-        <Icon as={CgClose} />
+        <Center as="span" boxSize={8} rounded="full" transition="background-color 0.3s">
+          <Icon as={CgClose} />
+        </Center>
       </chakra.button>
     );
   },

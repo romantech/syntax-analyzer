@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { BsGithub } from 'react-icons/bs';
 import { FiCoffee, FiMoreHorizontal } from 'react-icons/fi';
 import { MdModeNight, MdOutlineLightMode } from 'react-icons/md';
-import { NavLink, useLocation } from 'react-router';
+import { NavLink, useLocation, useMatch } from 'react-router';
 
 import { SITE_URLS } from '@/routes/paths';
 
@@ -22,10 +22,11 @@ import { LanguageMenu } from './language-menu';
 
 export function Header() {
   const { t } = useTranslation();
+  const editorRoute = useMatch(SITE_URLS.EDITOR.EDIT);
   const navLinks = [
     { label: t('nav.home'), path: SITE_URLS.ROOT },
     { label: t('nav.analyzer'), path: SITE_URLS.ANALYZER.ROOT },
-    { label: t('nav.editor'), path: SITE_URLS.EDITOR.ROOT },
+    { label: t('nav.editor'), path: editorRoute?.pathname ?? SITE_URLS.EDITOR.ROOT },
   ] as const;
 
   const externalLinks = [
@@ -102,7 +103,7 @@ export function Header() {
                   justifyContent="center"
                   minW={{ base: '44px', lg: 'auto' }}
                   h={{ base: 10, lg: 'auto' }}
-                  px={{ base: 'clamp(6px, calc(8vw - 20px), 12px)', sm: 4, lg: 0 }}
+                  px={{ base: 'clamp(4px, calc(8vw - 22px), 12px)', sm: 4, lg: 0 }}
                   borderRadius="xl"
                 >
                   {label}

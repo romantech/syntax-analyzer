@@ -1,11 +1,12 @@
-import { HStack, Input, Stack, type StackProps } from '@chakra-ui/react';
+import { HStack, Input, Stack, type StackProps, Text } from '@chakra-ui/react';
 import { Suspense } from 'react';
 import { FormProvider, useWatch } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 
 import {
   AddTopicForm,
   GenerateButton,
-  RandomSentenceInstructions,
+  MAX_TOPIC_ADDITION,
   RandomSentenceList,
   SentenceCountPicker,
   TopicTagList,
@@ -13,35 +14,50 @@ import {
 } from '@/features/syntax-analyzer';
 
 interface RandomSentenceFormProps extends StackProps {
-  showInstructions?: boolean;
+  sentence: string;
+  onUseSentence: (sentence: string) => void;
 }
 
 export default function RandomSentenceForm({
-  showInstructions = true,
+  sentence,
+  onUseSentence,
   ...stackProps
 }: RandomSentenceFormProps) {
-  const { methods, isFetching, data, generateSentences } = useRandomSentenceForm();
-
+  const { t } = useTranslation();
+  const { methods, isFetching, data, sentenceCount, generateSentences } = useRandomSentenceForm();
   const { control, register } = methods;
   const topics = useWatch({ control, name: 'topics' });
 
   return (
-    <Stack gap={4} {...stackProps}>
-      <RandomSentenceInstructions hidden={!showInstructions} />
+    <Stack gap={3} {...stackProps}>
       <FormProvider {...methods}>
-        <HStack flexWrap="wrap" align="start" columnGap={4} rowGap={3}>
-          <AddTopicForm flex="1 1 320px" minW={0} />
-          <HStack align="start" flexWrap="wrap" maxW="full">
+        <HStack flexWrap="wrap" align="start" gap={2}>
+          <AddTopicForm flex="1 1 14rem" minW={0} />
+          <HStack flexWrap="wrap" align="start" maxW="full">
             <SentenceCountPicker />
             <Suspense fallback={<GenerateButton.Skeleton />}>
-              <GenerateButton onClick={generateSentences} loading={isFetching} />
+              <GenerateButton
+                sentenceCount={sentenceCount}
+                onClick={generateSentences}
+                loading={isFetching}
+              />
             </Suspense>
           </HStack>
           <Input {...register('topics')} hidden />
         </HStack>
-        <TopicTagList mt={-2} maxW={590} />
+        {topics.length > 0 && <TopicTagList maxW="full" />}
+        <Text color="fg.muted" fontSize="sm">
+          {t('generator.maxTopics', { limit: MAX_TOPIC_ADDITION })} {t('generator.randomTopics')}
+        </Text>
       </FormProvider>
-      <RandomSentenceList data={data} query={topics} />
+      {data && !isFetching && (
+        <RandomSentenceList
+          data={data}
+          query={topics}
+          sentence={sentence}
+          onUseSentence={onUseSentence}
+        />
+      )}
     </Stack>
   );
 }

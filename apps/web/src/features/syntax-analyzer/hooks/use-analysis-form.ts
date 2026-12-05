@@ -1,8 +1,8 @@
-import { useDisclosure } from '@chakra-ui/react';
 import { yupResolver } from '@hookform/resolvers/yup';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router';
-import type { InferType } from 'yup';
+import { type InferType, ValidationError } from 'yup';
 
 import {
   createAnalysisFormSchema,
@@ -10,7 +10,10 @@ import {
   useCreateAnalysisMutation,
   useRemainingCountQuery,
 } from '@/features/syntax-analyzer';
-import { updateAnalysisMetaData } from '@/features/syntax-editor/helpers/analysis';
+import {
+  generateAnalysis,
+  updateAnalysisMetaData,
+} from '@/features/syntax-editor/helpers/analysis';
 import {
   addUserAnalysisActionAtom,
   analysisStore,
@@ -19,28 +22,25 @@ import i18n from '@/i18n';
 import { showToast } from '@/lib';
 import { getSyntaxEditorPath } from '@/routes';
 import { tokenizeAnalysisSentence } from '../helpers/tokenize-analysis-sentence';
+import { addSentenceFormSchema } from '../schemes/analysis-form-schema';
 
 export type AnalysisFormValues = InferType<typeof createAnalysisFormSchema>;
 
-export const useAnalysisForm = () => {
+type Confirmation = { action: 'analyze' | 'add' | 'replace'; sentence: string };
+
+export const useAnalysisForm = (onSentenceAdded: () => void) => {
   const navigate = useNavigate();
-
-  const { open: isModalOpen, onClose: closeModal, onOpen: openModal } = useDisclosure();
-
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const { data: remainingCount = 0 } = useRemainingCountQuery({
     select: ({ analysis }) => analysis,
-    // useSuspenseQuery는 placeholderData 미지원
-    // 참고로 placeholderData는 observer 레벨에서 동작하는 가짜 데이터로 캐시에 저장 안됨
-    // placeholderData: { analysis: 0, random_sentence: 0 },
   });
 
-  const formResults = useForm({
+  const form = useForm({
     resolver: yupResolver(createAnalysisFormSchema),
     defaultValues: createAnalysisFormSchema.cast({}),
   });
 
-  const mutationResults = useCreateAnalysisMutation({
-    onMutate: closeModal,
+  const { mutate, isPending } = useCreateAnalysisMutation({
     onSuccess: (data) => {
       const analysis = updateAnalysisMetaData(data);
       analysisStore.set(addUserAnalysisActionAtom, analysis);
@@ -51,23 +51,68 @@ export const useAnalysisForm = () => {
     meta: { invalidateQueries: REMAINING_COUNT_BASE_KEY },
   });
 
-  const { getValues, handleSubmit } = formResults;
-  const { mutate } = mutationResults;
+  const { clearErrors, getValues, handleSubmit, resetField, setError, setFocus, setValue } = form;
 
-  const onSubmitConfirm = () => {
-    const { sentence } = getValues();
-    mutate({ sentence: tokenizeAnalysisSentence(sentence) });
+  const onSubmit = handleSubmit(({ sentence }) => {
+    if (remainingCount > 0) setConfirmation({ action: 'analyze', sentence });
+  });
+
+  const onAddSentence = () => {
+    try {
+      const { sentence } = addSentenceFormSchema.validateSync(getValues());
+      setConfirmation({ action: 'add', sentence });
+    } catch (error) {
+      if (!(error instanceof ValidationError)) throw error;
+      setError('sentence', { type: 'manual', message: error.message }, { shouldFocus: true });
+    }
   };
 
-  const onSubmit = handleSubmit(openModal);
+  const fillSentence = (sentence: string) => {
+    setValue('sentence', sentence, { shouldDirty: true });
+    clearErrors('sentence');
+    setFocus('sentence');
+  };
+
+  const onUseSentence = (sentence: string) => {
+    const current = getValues('sentence').trim();
+    if (current && current !== sentence) {
+      setConfirmation({ action: 'replace', sentence });
+      return;
+    }
+    fillSentence(sentence);
+  };
+
+  const closeConfirmation = () => setConfirmation(null);
+  const onConfirm = () => {
+    if (!confirmation) return;
+    closeConfirmation();
+
+    const { action, sentence } = confirmation;
+    switch (action) {
+      case 'analyze':
+        mutate({ sentence: tokenizeAnalysisSentence(sentence) });
+        break;
+      case 'add':
+        analysisStore.set(addUserAnalysisActionAtom, generateAnalysis(sentence, 'user'));
+        resetField('sentence');
+        onSentenceAdded();
+        showToast({ title: i18n.t('analyzer.added'), status: 'success' });
+        break;
+      case 'replace':
+        fillSentence(sentence);
+        break;
+    }
+  };
 
   return {
-    onSubmitConfirm,
+    ...form,
+    closeConfirmation,
+    confirmation,
+    isPending,
+    onAddSentence,
+    onConfirm,
     onSubmit,
-    isModalOpen,
-    closeModal,
+    onUseSentence,
     remainingCount,
-    ...formResults,
-    ...mutationResults,
   };
 };

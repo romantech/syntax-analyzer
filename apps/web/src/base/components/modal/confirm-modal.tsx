@@ -68,7 +68,7 @@ export default function ConfirmModal({
               <Button
                 variant="outline"
                 colorPalette={destructive ? 'red' : 'teal'}
-                _light={{ color: destructive ? 'red.700' : 'teal.700' }}
+                _light={{ color: destructive ? 'red.700' : 'teal.fg' }}
                 onClick={onConfirm}
               >
                 {confirmLabel}

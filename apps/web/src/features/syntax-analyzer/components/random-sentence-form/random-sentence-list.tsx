@@ -1,19 +1,33 @@
-import { Button, Highlight, Presence, StackSeparator, VStack } from '@chakra-ui/react';
-import { useIsFetching } from '@tanstack/react-query';
+import {
+  Button,
+  Highlight,
+  HStack,
+  IconButton,
+  StackSeparator,
+  Text,
+  VStack,
+} from '@chakra-ui/react';
 import { useTranslation } from 'react-i18next';
+import { FiCheck, FiCopy } from 'react-icons/fi';
 
-import { RANDOM_SENTENCE_BASE_KEY } from '@/features/syntax-analyzer';
 import { COPY_SENTENCE_SUCCESS_TOAST_DURATION } from '@/features/syntax-editor/constants/settings';
 import { showToast } from '@/lib';
 
 interface RandomSentenceListProps {
-  data?: string[];
+  data: string[];
   query: string[];
+  sentence: string;
+  onUseSentence: (sentence: string) => void;
 }
 
-export default function RandomSentenceList({ data, query }: RandomSentenceListProps) {
+export default function RandomSentenceList({
+  data,
+  query,
+  sentence,
+  onUseSentence,
+}: RandomSentenceListProps) {
   const { t } = useTranslation();
-  const isFetching = useIsFetching({ queryKey: RANDOM_SENTENCE_BASE_KEY });
+
   const copySentence = async (sentence: string) => {
     try {
       await navigator.clipboard.writeText(sentence);
@@ -28,53 +42,55 @@ export default function RandomSentenceList({ data, query }: RandomSentenceListPr
   };
 
   return (
-    <Presence
-      present={Boolean(data) && !isFetching}
-      animationName={{ _open: 'fade-in, slide-from-bottom', _closed: 'fade-out, slide-to-bottom' }}
-      animationDuration="moderate"
-      css={{ '--slide-from-bottom-distance': '20px', '--slide-to-bottom-distance': '20px' }}
-      _motionReduce={{ animationName: 'none' }}
+    <VStack
+      as="ul"
+      align="stretch"
+      gap={0}
+      listStyle="none"
+      borderTopWidth={1}
+      separator={<StackSeparator />}
     >
-      <VStack
-        align="stretch"
-        gap={0}
-        maxH="190px"
-        overflowY="auto"
-        separator={<StackSeparator _dark={{ opacity: 0.8 }} />}
-      >
-        {data?.map((sentence) => (
-          <Button
-            key={sentence}
-            aria-label={t('generator.copySentence', { sentence })}
-            variant="plain"
-            borderRadius="none"
-            display="block"
-            flexShrink={0}
-            h="auto"
-            minH={11}
-            px={2}
-            py={{ base: 2.5, lg: 1 }}
-            textAlign="start"
-            whiteSpace="normal"
+      {data.map((result) => (
+        <HStack
+          as="li"
+          key={result}
+          align={{ base: 'stretch', md: 'center' }}
+          flexDir={{ base: 'column', md: 'row' }}
+          gap={{ base: 1, md: 2 }}
+          py={2}
+        >
+          <Text
+            lang="en"
+            flex={1}
             overflowWrap="anywhere"
-            fontWeight="normal"
-            fontStyle="italic"
-            lineHeight="tall"
-            _hover={{ color: 'teal.fg' }}
-            focusRingOffset="-2px"
-            css={{
-              '& mark': { color: 'teal.fg', fontWeight: 'bold' },
-            }}
-            onClick={() => copySentence(sentence)}
+            css={{ '& mark': { color: 'teal.fg', fontWeight: 'bold' } }}
           >
-            <span lang="en">
-              <Highlight query={query} ignoreCase>
-                {sentence}
-              </Highlight>
-            </span>
-          </Button>
-        ))}
-      </VStack>
-    </Presence>
+            <Highlight query={query} ignoreCase>
+              {result}
+            </Highlight>
+          </Text>
+          <HStack alignSelf={{ base: 'end', md: 'center' }} flexShrink={0}>
+            {result === sentence.trim() ? (
+              <HStack minH={11} color="teal.fg" fontSize="sm">
+                <FiCheck aria-hidden />
+                <Text>{t('generator.sentenceInInput')}</Text>
+              </HStack>
+            ) : (
+              <Button minH={11} size="sm" variant="outline" onClick={() => onUseSentence(result)}>
+                {t('generator.useSentence')}
+              </Button>
+            )}
+            <IconButton
+              boxSize={11}
+              variant="ghost"
+              aria-label={t('generator.copySentence', { sentence: result })}
+              onClick={() => copySentence(result)}
+            >
+              <FiCopy />
+            </IconButton>
+          </HStack>
+        </HStack>
+      ))}
+    </VStack>
   );
 }

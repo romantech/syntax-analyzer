@@ -50,6 +50,9 @@ const config = defineConfig({
         gray: { focusRing: { value: { _light: '{colors.gray.500}' } } },
         teal: {
           accent: { value: { _light: '{colors.teal.600}', _dark: '{colors.teal.300}' } },
+          action: {
+            value: { _light: 'color-mix(in srgb, {colors.teal.600} 70%, {colors.teal.700})' },
+          },
           focusRing: { value: '{colors.gray.focusRing}' },
           fg: {
             value: { _light: 'color-mix(in srgb, {colors.teal.600} 38%, {colors.teal.700})' },
