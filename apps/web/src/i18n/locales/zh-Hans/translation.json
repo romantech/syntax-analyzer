@@ -2,11 +2,12 @@
   "analyzer": {
     "added": "已将句子添加到列表",
     "addToList": "添加到列表",
+    "allowedCharacters": "可输入英文字母、数字、空格和常用标点符号",
     "analyze": "分析",
     "confirmBody": "要分析输入的英语句子吗？",
     "confirmTitle": "分析句子",
     "contractions": "分析前会展开部分缩写形式（I'll → I will）",
-    "enterSentence": "输入英语句子",
+    "enterSentence": "请输入要分析的英语句子",
     "exhausted": "今日额度已用完，请明天再试。",
     "exhaustedToday": "今日已用完",
     "loading": "正在分析句子",

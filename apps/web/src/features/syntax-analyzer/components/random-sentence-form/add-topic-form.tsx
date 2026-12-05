@@ -50,6 +50,7 @@ export default function AddTopicForm(stackProps: StackProps) {
           maxLength={MAX_TOPIC_LENGTH}
           aria-label={t('generator.keywordOptional')}
           placeholder={t('generator.keywordOptional')}
+          _placeholder={{ fontSize: { base: 'sm', md: 'md' } }}
           enterKeyHint="done"
         />
         <Field.ErrorText aria-live="polite">

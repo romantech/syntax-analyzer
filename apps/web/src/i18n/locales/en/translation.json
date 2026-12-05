@@ -2,11 +2,12 @@
   "analyzer": {
     "added": "Sentence added to your list.",
     "addToList": "Add to list",
+    "allowedCharacters": "You can use English letters, numbers, spaces, and common punctuation",
     "analyze": "Analyze",
     "confirmBody": "Analyze the English sentence you entered?",
     "confirmTitle": "Analyze sentence",
     "contractions": "Some contractions expand automatically (I'll → I will)",
-    "enterSentence": "Enter an English sentence",
+    "enterSentence": "Enter the English sentence you want to analyze",
     "exhausted": "You've reached the daily limit. Please try again tomorrow.",
     "exhaustedToday": "Used up today",
     "loading": "Analyzing the sentence",

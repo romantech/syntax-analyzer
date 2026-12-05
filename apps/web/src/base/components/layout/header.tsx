@@ -85,8 +85,8 @@ export function Header() {
               _hover={{
                 '&:not([aria-current=page])': {
                   color: 'fg',
-                  bg: { lg: 'gray.subtle' },
-                  '& > span': { bg: { base: 'gray.subtle', lg: 'transparent' } },
+                  bg: { lg: 'bg.muted' },
+                  '& > span': { bg: { base: 'bg.muted', lg: 'transparent' } },
                 },
               }}
               _currentPage={{
@@ -113,7 +113,12 @@ export function Header() {
           ))}
         </HStack>
         <Spacer />
-        <Flex align="center" gap={0} flexShrink={0}>
+        <Flex
+          align="center"
+          gap={0}
+          flexShrink={0}
+          css={{ _dark: { '& :is(a, button)': { _hover: { bg: 'bg.muted' } } } }}
+        >
           <Flex display={{ base: 'none', sm: 'flex' }}>
             {externalLinks.map(({ label, href, icon }) => (
               <Button key={href} asChild variant="ghost">

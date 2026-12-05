@@ -5,6 +5,7 @@ import {
   Field,
   Flex,
   HStack,
+  List,
   Skeleton,
   Stack,
   Text,
@@ -68,7 +69,6 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
     <Collapsible.Root defaultOpen={defaultGeneratorOpen} lazyMount>
       <Stack as="form" onSubmit={onSubmit} gap={4}>
         <Field.Root invalid={!!errors.sentence} disabled={isPending}>
-          <Field.Label>{t('analyzer.sentence')}</Field.Label>
           <Box w="full" position="relative">
             <Textarea
               {...sentenceField}
@@ -77,25 +77,29 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
                 void sentenceField.onChange(event);
               }}
               lang="en"
+              display="block"
               minH="8rem"
               resize="none"
               bg="bg.subtle"
               px={4}
               pt={3}
-              pb={10}
+              pb={11}
               fontSize={{ base: 'md', md: 'lg' }}
+              _placeholder={{ fontSize: { base: 'sm', md: 'md' } }}
               lineHeight="base"
+              aria-label={t('analyzer.sentence')}
               placeholder={t('analyzer.enterSentence')}
             />
             <Text
               as="span"
               position="absolute"
               insetEnd={3}
-              bottom={2}
+              insetBlockEnd={3}
               pointerEvents="none"
               color={sentence.length > MAX_SENTENCE_LENGTH ? 'fg.error' : 'fg.muted'}
               fontVariantNumeric="tabular-nums"
               fontSize="sm"
+              lineHeight="1"
               aria-hidden
             >
               {sentence.length} / {MAX_SENTENCE_LENGTH}
@@ -104,10 +108,15 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
           <Field.ErrorText aria-live="polite">
             {errors.sentence?.message && translateValidationMessage(t, errors.sentence.message)}
           </Field.ErrorText>
-          <Field.HelperText>{t('analyzer.contractions')}</Field.HelperText>
+          <Field.HelperText asChild>
+            <List.Root ps={4} gap={1} textStyle="sm">
+              <List.Item>{t('analyzer.contractions')}</List.Item>
+              <List.Item>{t('analyzer.allowedCharacters')}</List.Item>
+            </List.Root>
+          </Field.HelperText>
         </Field.Root>
         {remainingCount === 0 && <UsageLimitMessage />}
-        <Flex gap={3} flexWrap="wrap" align="center" justify="space-between">
+        <Flex mt={2} gap={3} flexWrap="wrap" align="center" justify="space-between">
           <Collapsible.Trigger asChild>
             <Button type="button" minH={11} variant="outline">
               <Collapsible.Indicator aria-hidden _open={{ rotate: '180deg' }}>

@@ -53,6 +53,17 @@ const config = defineConfig({
           action: {
             value: { _light: 'color-mix(in srgb, {colors.teal.600} 70%, {colors.teal.700})' },
           },
+          border: { value: { _light: '{colors.teal.action}' } },
+          solid: { value: { _light: '{colors.teal.action}' } },
+          subtle: {
+            value: { _light: 'color-mix(in srgb, {colors.teal.action} 8%, {colors.white})' },
+          },
+          muted: {
+            value: { _light: 'color-mix(in srgb, {colors.teal.action} 14%, {colors.white})' },
+          },
+          emphasized: {
+            value: { _light: 'color-mix(in srgb, {colors.teal.action} 17%, {colors.white})' },
+          },
           focusRing: { value: '{colors.gray.focusRing}' },
           fg: {
             value: { _light: 'color-mix(in srgb, {colors.teal.600} 38%, {colors.teal.700})' },

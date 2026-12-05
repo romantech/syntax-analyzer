@@ -24,7 +24,6 @@ export default function GenerateButton({
         h={SENTENCE_CONTROL_HEIGHT}
         px={5}
         fontVariantNumeric="tabular-nums"
-        _light={{ borderColor: 'teal.action' }}
         disabled={count === 0}
         {...buttonProps}
       >

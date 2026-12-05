@@ -1,17 +1,30 @@
-import { Badge, HStack, IconButton, Stack, Text, useDisclosure } from '@chakra-ui/react';
+import {
+  Badge,
+  HStack,
+  IconButton,
+  type IconButtonProps,
+  Stack,
+  Text,
+  useDisclosure,
+} from '@chakra-ui/react';
 import { useTranslation } from 'react-i18next';
-import { LuSquarePen } from 'react-icons/lu';
+import { LuSquarePen, LuTrash2 } from 'react-icons/lu';
 import { Link } from 'react-router';
 
-import {
-  ConfirmModal,
-  DateChip,
-  DeleteButtonIcon,
-  isLessThanAgo,
-  Tooltip,
-  tokenJoiner,
-} from '@/base';
+import { ConfirmModal, DateChip, isLessThanAgo, Tooltip, tokenJoiner } from '@/base';
 import { CONTROL_OPEN_POPUP_DELAY, NEW_BADGE_DISPLAY_DURATION } from '@/features/syntax-editor';
+
+const actionButtonProps = {
+  variant: 'ghost',
+  colorPalette: 'gray',
+  boxSize: 11,
+  minW: 0,
+  flexShrink: 0,
+  focusRingOffset: '-2px',
+  _hover: { bg: 'bg.muted' },
+  _icon: { boxSize: 4 },
+  css: { '@media (hover: hover) and (pointer: fine)': { w: 10 } },
+} satisfies IconButtonProps;
 
 interface DeletableSentenceProps {
   editorPath: string;
@@ -49,15 +62,7 @@ export default function DeletableSentence({
         </HStack>
       </Stack>
       <Tooltip label={t('common.edit')} openDelay={CONTROL_OPEN_POPUP_DELAY}>
-        <IconButton
-          asChild
-          variant="ghost"
-          colorPalette="teal"
-          boxSize={11}
-          flexShrink={0}
-          focusRingOffset="-2px"
-          _icon={{ boxSize: 4 }}
-        >
+        <IconButton {...actionButtonProps} asChild>
           <Link
             to={editorPath}
             aria-label={t('editor.editSentenceLabel', { sentence: sentenceText })}
@@ -67,12 +72,14 @@ export default function DeletableSentence({
         </IconButton>
       </Tooltip>
       {!hideDeleteButton && (
-        <DeleteButtonIcon
+        <IconButton
+          {...actionButtonProps}
+          type="button"
           aria-label={t('editor.deleteSentenceLabel', { sentence: sentenceText })}
           onClick={onOpen}
-          flexShrink={0}
-          focusRingOffset="-2px"
-        />
+        >
+          <LuTrash2 aria-hidden />
+        </IconButton>
       )}
       <ConfirmModal
         isOpen={open}

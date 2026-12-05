@@ -86,7 +86,10 @@ async function openAnalysis(page: Page, analysis: TAnalysis, language: 'ko' | 'e
   await page.route('**/api/analyzer', (route) => route.fulfill({ json: analysis }));
   await page.goto('/analyzer');
   await page
-    .getByPlaceholder(language === 'ko' ? '영어 문장 입력' : 'Enter an English sentence')
+    .getByRole('textbox', {
+      name: language === 'ko' ? '영어 문장' : 'English sentence',
+      exact: true,
+    })
     .fill(analysis.sentence.join(' ').replace(/ ([,.!?])/g, '$1'));
   const analyze = { name: language === 'ko' ? '분석' : 'Analyze', exact: true };
   await page.getByRole('button', analyze).click();
@@ -172,7 +175,7 @@ for (const { sentence, recipient, hasRelativeClause } of [
 test('analysis still requires two words', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
   await page.goto('/analyzer');
-  const input = page.getByPlaceholder('Enter an English sentence');
+  const input = page.getByRole('textbox', { name: 'English sentence', exact: true });
   await input.fill('Hello!');
   await page.getByRole('button', { name: 'Analyze', exact: true }).click();
   await expect(input).toHaveAttribute('aria-invalid', 'true');

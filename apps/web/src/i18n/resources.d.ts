@@ -4,11 +4,12 @@ export default interface Resources {
     "analyzer": {
       "addToList": "목록에 추가",
       "added": "문장을 목록에 추가했어요",
+      "allowedCharacters": "영문자, 숫자, 공백과 일반 문장 부호를 사용할 수 있어요",
       "analyze": "분석",
       "confirmBody": "입력한 영어 문장을 분석하시겠습니까?",
       "confirmTitle": "문장 분석 요청",
       "contractions": "일부 축약 표현은 풀어서 분석해요 (I'll → I will)",
-      "enterSentence": "영어 문장 입력",
+      "enterSentence": "분석하고 싶은 영어 문장을 입력해 보세요",
       "exhausted": "사용량을 모두 소진했어요. 내일 다시 시도해 주세요.",
       "exhaustedToday": "오늘 소진",
       "loading": "문장 분석 중",

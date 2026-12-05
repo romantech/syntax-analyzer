@@ -1,17 +1,28 @@
 import {
-  Button,
   Highlight,
   HStack,
   IconButton,
+  type IconButtonProps,
   StackSeparator,
   Text,
   VStack,
 } from '@chakra-ui/react';
 import { useTranslation } from 'react-i18next';
-import { FiCheck, FiCopy } from 'react-icons/fi';
+import { FiCopy, FiCornerLeftUp } from 'react-icons/fi';
 
+import { Tooltip } from '@/base';
 import { COPY_SENTENCE_SUCCESS_TOAST_DURATION } from '@/features/syntax-editor/constants/settings';
 import { showToast } from '@/lib';
+
+const resultActionProps = {
+  type: 'button',
+  variant: 'ghost',
+  boxSize: 11,
+  minW: 0,
+  _hover: { bg: 'bg.muted' },
+  _icon: { boxSize: 4 },
+  css: { '@media (hover: hover) and (pointer: fine)': { w: 10 } },
+} satisfies IconButtonProps;
 
 interface RandomSentenceListProps {
   data: string[];
@@ -69,24 +80,28 @@ export default function RandomSentenceList({
               {result}
             </Highlight>
           </Text>
-          <HStack alignSelf={{ base: 'end', md: 'center' }} flexShrink={0}>
+          <HStack alignSelf={{ base: 'end', md: 'center' }} flexShrink={0} gap={0}>
             {result === sentence.trim() ? (
-              <HStack minH={11} color="teal.fg" fontSize="sm">
-                <FiCheck aria-hidden />
-                <Text>{t('generator.sentenceInInput')}</Text>
-              </HStack>
+              <Text me={2} color="teal.fg" fontSize="sm">
+                {t('generator.sentenceInInput')}
+              </Text>
             ) : (
-              <Button minH={11} size="sm" variant="outline" onClick={() => onUseSentence(result)}>
-                {t('generator.useSentence')}
-              </Button>
+              <Tooltip label={t('generator.useSentence')}>
+                <IconButton
+                  {...resultActionProps}
+                  aria-label={t('generator.useSentence')}
+                  onClick={() => onUseSentence(result)}
+                >
+                  <FiCornerLeftUp aria-hidden />
+                </IconButton>
+              </Tooltip>
             )}
             <IconButton
-              boxSize={11}
-              variant="ghost"
+              {...resultActionProps}
               aria-label={t('generator.copySentence', { sentence: result })}
               onClick={() => copySentence(result)}
             >
-              <FiCopy />
+              <FiCopy aria-hidden />
             </IconButton>
           </HStack>
         </HStack>

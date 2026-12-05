@@ -1,4 +1,4 @@
-import { HStack, Input, Stack, type StackProps, Text } from '@chakra-ui/react';
+import { HStack, Input, List, Stack, type StackProps } from '@chakra-ui/react';
 import { Suspense } from 'react';
 import { FormProvider, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -46,9 +46,10 @@ export default function RandomSentenceForm({
           <Input {...register('topics')} hidden />
         </HStack>
         {topics.length > 0 && <TopicTagList maxW="full" />}
-        <Text color="fg.muted" fontSize="sm">
-          {t('generator.maxTopics', { limit: MAX_TOPIC_ADDITION })} {t('generator.randomTopics')}
-        </Text>
+        <List.Root ps={4} gap={1} color="fg.muted" textStyle="sm">
+          <List.Item>{t('generator.maxTopics', { limit: MAX_TOPIC_ADDITION })}</List.Item>
+          <List.Item>{t('generator.randomTopics')}</List.Item>
+        </List.Root>
       </FormProvider>
       {data && !isFetching && (
         <RandomSentenceList
