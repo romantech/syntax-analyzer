@@ -1,4 +1,5 @@
 import { Accordion, Heading, HStack, Text, Wrap, WrapItem } from '@chakra-ui/react';
+import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { type ConstituentWithoutId, SelectableTagButton } from '@/features/syntax-editor';
@@ -47,7 +48,9 @@ export default function TagListAccordion({
               </Heading>
               <Text>{category.desc}</Text>
             </HStack>
-            <Accordion.ItemIndicator />
+            <Accordion.ItemIndicator>
+              <ChevronDown size={16} />
+            </Accordion.ItemIndicator>
           </Accordion.ItemTrigger>
 
           <Accordion.ItemContent>

@@ -7,8 +7,8 @@ import {
   Text,
   useDisclosure,
 } from '@chakra-ui/react';
+import { SquarePen, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { LuSquarePen, LuTrash2 } from 'react-icons/lu';
 import { Link } from 'react-router';
 
 import { ConfirmModal, DateChip, isLessThanAgo, Tooltip, tokenJoiner } from '@/base';
@@ -67,7 +67,7 @@ export default function DeletableSentence({
             to={editorPath}
             aria-label={t('editor.editSentenceLabel', { sentence: sentenceText })}
           >
-            <LuSquarePen aria-hidden />
+            <SquarePen aria-hidden />
           </Link>
         </IconButton>
       </Tooltip>
@@ -78,7 +78,7 @@ export default function DeletableSentence({
           aria-label={t('editor.deleteSentenceLabel', { sentence: sentenceText })}
           onClick={onOpen}
         >
-          <LuTrash2 aria-hidden />
+          <Trash2 aria-hidden />
         </IconButton>
       )}
       <ConfirmModal

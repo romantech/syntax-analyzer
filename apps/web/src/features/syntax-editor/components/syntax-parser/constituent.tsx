@@ -1,9 +1,9 @@
 import { chakra, Text } from '@chakra-ui/react';
 import { clsx } from 'clsx';
 import { useAtomValue } from 'jotai';
+import { ChevronDown } from 'lucide-react';
 import type { MouseEvent, PropsWithChildren, ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuChevronDown } from 'react-icons/lu';
 import {
   CONSTITUENT_CLASSES,
   CONSTITUENT_COLORS,
@@ -158,7 +158,7 @@ function ConstituentLabel({
       'aria-expanded': disclosure.expanded,
       onClick: (event: MouseEvent) => disclosure.toggle(event.detail > 0),
     };
-    const chevron = <LuChevronDown aria-hidden strokeWidth={2.25} />;
+    const chevron = <ChevronDown aria-hidden strokeWidth={2.25} />;
     if (descriptionMode === 'tap') {
       return (
         <chakra.span {...attrs} data-split-disclosure>

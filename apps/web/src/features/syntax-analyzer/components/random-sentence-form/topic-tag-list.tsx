@@ -1,5 +1,6 @@
 import { HStack, type StackProps, Tag } from '@chakra-ui/react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
+import { X } from 'lucide-react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -48,7 +49,9 @@ export default function TopicTagList(stackProps: StackProps) {
             cursor="pointer"
             _icon={{ boxSize: 3.5 }}
             onClick={() => onTagClick(topic)}
-          />
+          >
+            <X />
+          </Tag.CloseTrigger>
         </Tag.Root>
       ))}
     </HStack>

@@ -1,6 +1,6 @@
 import { IconButton, Menu, Portal } from '@chakra-ui/react';
+import { Check, Languages } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { LuCheck, LuLanguages } from 'react-icons/lu';
 
 import { changeLanguage, getActiveLanguage } from '@/i18n';
 import { LANGUAGES } from '@/i18n/languages';
@@ -20,7 +20,7 @@ export function LanguageMenu() {
           boxSize={{ base: '44px', lg: 10 }}
           minW={{ base: '44px', lg: 10 }}
         >
-          <LuLanguages />
+          <Languages />
         </IconButton>
       </Menu.Trigger>
       <Portal>
@@ -44,7 +44,7 @@ export function LanguageMenu() {
                 <Menu.RadioItem key={value} value={value} valueText={name} lang={value} minH="44px">
                   <Menu.ItemText flex={1}>{name}</Menu.ItemText>
                   <Menu.ItemIndicator>
-                    <LuCheck />
+                    <Check size={16} />
                   </Menu.ItemIndicator>
                 </Menu.RadioItem>
               ))}

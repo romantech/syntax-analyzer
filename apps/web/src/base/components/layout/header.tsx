@@ -9,11 +9,10 @@ import {
   Portal,
   Spacer,
 } from '@chakra-ui/react';
+import { Coffee, Ellipsis, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useTranslation } from 'react-i18next';
 import { BsGithub } from 'react-icons/bs';
-import { FiCoffee, FiMoreHorizontal } from 'react-icons/fi';
-import { MdModeNight, MdOutlineLightMode } from 'react-icons/md';
 import { NavLink, useLocation, useMatch } from 'react-router';
 
 import { SITE_URLS } from '@/routes/paths';
@@ -33,7 +32,7 @@ export function Header() {
     {
       label: t('nav.donate'),
       href: 'https://www.buymeacoffee.com/colorfilter',
-      icon: FiCoffee,
+      icon: Coffee,
     },
     {
       label: t('nav.github'),
@@ -44,7 +43,7 @@ export function Header() {
   const { pathname } = useLocation();
   const { theme, setTheme } = useTheme();
 
-  const ToggleIcon = theme === 'light' ? MdModeNight : MdOutlineLightMode;
+  const ToggleIcon = theme === 'light' ? Moon : Sun;
 
   return (
     <Box
@@ -123,7 +122,7 @@ export function Header() {
             {externalLinks.map(({ label, href, icon }) => (
               <Button key={href} asChild variant="ghost">
                 <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
-                  <Icon as={icon} boxSize="1.2rem" />
+                  <Icon as={icon} boxSize="1.2rem" aria-hidden />
                 </a>
               </Button>
             ))}
@@ -137,7 +136,7 @@ export function Header() {
             minH={{ base: '44px', lg: 10 }}
             px={{ base: 0, sm: 4 }}
           >
-            <Icon as={ToggleIcon} boxSize="1.2rem" />
+            <ToggleIcon />
           </Button>
           <Menu.Root positioning={{ placement: 'bottom-end' }} lazyMount>
             <Menu.Trigger asChild>
@@ -147,7 +146,7 @@ export function Header() {
                 variant="ghost"
                 boxSize="44px"
               >
-                <FiMoreHorizontal />
+                <Ellipsis />
               </IconButton>
             </Menu.Trigger>
             <Portal>
@@ -164,7 +163,7 @@ export function Header() {
                   {externalLinks.map(({ label, href, icon: LinkIcon }) => (
                     <Menu.Item key={href} value={href} asChild minH="44px">
                       <a href={href} target="_blank" rel="noopener noreferrer">
-                        <LinkIcon />
+                        <Icon as={LinkIcon} boxSize={4} aria-hidden />
                         {label}
                       </a>
                     </Menu.Item>
