@@ -1,8 +1,8 @@
 import { IconButton } from '@chakra-ui/react';
 import { useAtomValue, useSetAtom } from 'jotai';
+import { Save } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { IoSaveSharp } from 'react-icons/io5';
 
 import { ConfirmPopover } from '@/base';
 import {
@@ -52,7 +52,7 @@ export default function SaveButton() {
         disabled={!isTouched}
         loading={isLoading}
       >
-        <IoSaveSharp />
+        <Save />
       </IconButton>
     </ConfirmPopover>
   );

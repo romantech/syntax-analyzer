@@ -1,7 +1,7 @@
 import { IconButton } from '@chakra-ui/react';
 import { useAtom, useAtomValue } from 'jotai';
+import { Eraser } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { BsFillEraserFill } from 'react-icons/bs';
 
 import { Tooltip } from '@/base';
 import {
@@ -25,7 +25,7 @@ export default function DeleteButton() {
         onClick={toggleDeleteMode}
         disabled={isDisableDeleteButton}
       >
-        <BsFillEraserFill />
+        <Eraser />
       </IconButton>
     </Tooltip>
   );

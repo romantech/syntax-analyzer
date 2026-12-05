@@ -1,8 +1,8 @@
 import { Box } from '@chakra-ui/react';
 import { useAtomValue } from 'jotai';
+import { Meh } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TbMoodEmpty } from 'react-icons/tb';
 
 import { TextPlaceholder, ThreeDotsWave, useTransitionLoading } from '@/base';
 import {
@@ -42,7 +42,7 @@ export default function SyntaxParser({ isTapMode = false }: { isTapMode?: boolea
         fontWeight="bold"
         pl={4}
         text={t('editor.noSelectedSentence')}
-        endIcon={TbMoodEmpty}
+        endIcon={Meh}
       />
     );
   }

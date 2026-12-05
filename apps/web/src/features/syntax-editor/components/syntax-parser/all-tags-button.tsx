@@ -1,7 +1,7 @@
 import { Box, Button, Icon } from '@chakra-ui/react';
+import { ChevronsDown } from 'lucide-react';
 import type { MouseEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuChevronsDown } from 'react-icons/lu';
 import { useLabelWidth } from './use-label-width';
 
 interface AllTagsButtonProps {
@@ -46,7 +46,7 @@ export default function AllTagsButton({
       onClick={onClick}
     >
       <Icon
-        as={LuChevronsDown}
+        as={ChevronsDown}
         aria-hidden
         transform={expanded ? 'rotate(180deg)' : 'rotate(0deg)'}
         transition="transform 160ms ease-out"

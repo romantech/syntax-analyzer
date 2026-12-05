@@ -1,4 +1,5 @@
 import { Button, CloseButton, Dialog, Portal } from '@chakra-ui/react';
+import { X } from 'lucide-react';
 import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -51,7 +52,9 @@ export default function ConfirmModal({
                 insetEnd={3}
                 aria-label={t('common.close')}
                 _icon={{ boxSize: 5 }}
-              />
+              >
+                <X />
+              </CloseButton>
             </Dialog.CloseTrigger>
             <Dialog.Body pb={2} wordBreak="keep-all">
               {bodyContent}

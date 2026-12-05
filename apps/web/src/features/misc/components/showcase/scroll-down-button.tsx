@@ -1,7 +1,7 @@
 import { IconButton, type IconButtonProps } from '@chakra-ui/react';
 import { motion, type Variants } from 'framer-motion';
+import { ChevronsDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FaAnglesDown } from 'react-icons/fa6';
 
 import { usePrefersReducedMotion } from '@/base';
 
@@ -45,7 +45,7 @@ export default function ScrollDownButton(buttonProps: ScrollDownButtonProps) {
       animate={prefersReducedMotion ? 'initial' : 'bounce'}
       {...buttonProps}
     >
-      <FaAnglesDown />
+      <ChevronsDown />
     </MotionIconButton>
   );
 }
