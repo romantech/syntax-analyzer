@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.9.0](https://github.com/romantech/syntax-analyzer/compare/v1.8.1...v1.9.0) (2026-12-05)
+
+
+### Features
+
+* **analyzer:** tag past participles in perfect constructions ([#324](https://github.com/romantech/syntax-analyzer/issues/324)) ([6b91518](https://github.com/romantech/syntax-analyzer/commit/6b91518f74a6993885ccefb567b4f2071df61fa7)), closes [#291](https://github.com/romantech/syntax-analyzer/issues/291)
+* **analyzer:** unify the sentence workspace ([#329](https://github.com/romantech/syntax-analyzer/issues/329)) ([86c9923](https://github.com/romantech/syntax-analyzer/commit/86c99238ec60d1c6334695a41f7d530b4946f14a)), closes [#252](https://github.com/romantech/syntax-analyzer/issues/252)
+
+
+### Bug Fixes
+
+* **analyzer:** distinguish linking verbs and comparative adjectives ([#326](https://github.com/romantech/syntax-analyzer/issues/326)) ([df84c45](https://github.com/romantech/syntax-analyzer/commit/df84c45da15a2a90de70560de06de05a35e72e29)), closes [#297](https://github.com/romantech/syntax-analyzer/issues/297)
+
 ## [1.8.1](https://github.com/romantech/syntax-analyzer/compare/v1.8.0...v1.8.1) (2026-12-03)
 
 
