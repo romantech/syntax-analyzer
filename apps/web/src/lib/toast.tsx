@@ -39,7 +39,8 @@ export function AppToaster() {
             boxShadow="lg"
             css={{
               '&[data-type=success]': {
-                bg: 'green.600',
+                bg: 'green.100',
+                color: 'green.700',
                 _dark: { bg: 'green.200', color: 'gray.900' },
               },
               '&[data-type=error]': {

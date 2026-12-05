@@ -1,162 +1,173 @@
 import {
   Box,
   Button,
-  type ButtonProps,
+  Collapsible,
   Field,
-  Icon,
+  Flex,
+  HStack,
   List,
   Skeleton,
   Stack,
-  type StackProps,
+  Text,
+  Textarea,
 } from '@chakra-ui/react';
-import type { PropsWithChildren } from 'react';
+import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { BsMagic } from 'react-icons/bs';
-import { GiMagicLamp } from 'react-icons/gi';
-import { PiNotePencil } from 'react-icons/pi';
-import { RiEnglishInput } from 'react-icons/ri';
-import { TbArrowAutofitWidth } from 'react-icons/tb';
+import { FiChevronDown } from 'react-icons/fi';
 
 import { ConfirmModal } from '@/base';
 import {
-  FieldGroupHeader,
   MAX_SENTENCE_LENGTH,
-  MIN_SENTENCE_WORDS,
-  SENTENCE_CONTROL_HEIGHT,
-  SentenceInput,
+  RandomSentenceForm,
   UsageLimitMessage,
   useAnalysisForm,
 } from '@/features/syntax-analyzer';
+import { translateValidationMessage } from '@/features/syntax-analyzer/schemes/validation-messages';
 
-export default function AnalysisForm({ ...stackProps }: StackProps) {
+interface AnalysisFormProps {
+  defaultGeneratorOpen: boolean;
+  onSentenceAdded: () => void;
+}
+
+export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: AnalysisFormProps) {
   const { t } = useTranslation();
   const {
+    clearErrors,
+    closeConfirmation,
+    confirmation,
+    control,
+    isPending,
+    onAddSentence,
+    onConfirm,
+    onSubmit,
+    onUseSentence,
     register,
     remainingCount,
-    isPending,
-    onSubmit,
-    isModalOpen,
-    onSubmitConfirm,
-    closeModal,
     formState: { errors },
-  } = useAnalysisForm();
-  const canAnalyze = remainingCount > 0;
+  } = useAnalysisForm(onSentenceAdded);
+  const sentence = useWatch({ control, name: 'sentence' });
+  const sentenceField = register('sentence');
+  const confirmCopy = {
+    analyze: {
+      header: t('analyzer.confirmTitle'),
+      body: t('analyzer.confirmBody'),
+      label: t('analyzer.analyze'),
+    },
+    add: {
+      header: t('editor.addTitle'),
+      body: t('editor.addConfirm'),
+      label: t('editor.add'),
+    },
+    replace: {
+      header: t('analyzer.replaceTitle'),
+      body: t('analyzer.replaceBody'),
+      label: t('generator.useSentence'),
+    },
+  }[confirmation?.action ?? 'analyze'];
 
   return (
-    <AnalysisFormBox as="form" onSubmit={onSubmit} {...stackProps}>
-      <Field.Root invalid={!!errors.sentence} gap={0}>
-        <FieldGroupHeader>{t('analyzer.enterSentence')}</FieldGroupHeader>
-        <SentenceInputRow>
-          <SentenceInput
-            {...register('sentence')}
-            errorMessage={errors.sentence?.message}
-            disabled={isPending}
-          />
-          <AnalysisButton disabled={!canAnalyze || isPending} />
-        </SentenceInputRow>
-        {remainingCount === 0 && (
-          <Box mt={{ smDown: 2 }}>
-            <UsageLimitMessage />
+    <Collapsible.Root defaultOpen={defaultGeneratorOpen} lazyMount>
+      <Stack as="form" onSubmit={onSubmit} gap={4}>
+        <Field.Root invalid={!!errors.sentence} disabled={isPending}>
+          <Box w="full" position="relative">
+            <Textarea
+              {...sentenceField}
+              onChange={(event) => {
+                if (errors.sentence?.type === 'manual') clearErrors('sentence');
+                void sentenceField.onChange(event);
+              }}
+              lang="en"
+              display="block"
+              minH="8rem"
+              resize="none"
+              bg="bg.subtle"
+              px={4}
+              pt={3}
+              pb={11}
+              fontSize={{ base: 'md', md: 'lg' }}
+              _placeholder={{ fontSize: { base: 'sm', md: 'md' } }}
+              lineHeight="base"
+              aria-label={t('analyzer.sentence')}
+              placeholder={t('analyzer.enterSentence')}
+            />
+            <Text
+              as="span"
+              position="absolute"
+              insetEnd={3}
+              insetBlockEnd={3}
+              pointerEvents="none"
+              color={sentence.length > MAX_SENTENCE_LENGTH ? 'fg.error' : 'fg.muted'}
+              fontVariantNumeric="tabular-nums"
+              fontSize="sm"
+              lineHeight="1"
+              aria-hidden
+            >
+              {sentence.length} / {MAX_SENTENCE_LENGTH}
+            </Text>
           </Box>
-        )}
-        <SentenceInputHelp />
-      </Field.Root>
+          <Field.ErrorText aria-live="polite">
+            {errors.sentence?.message && translateValidationMessage(t, errors.sentence.message)}
+          </Field.ErrorText>
+          <Field.HelperText asChild>
+            <List.Root ps={4} gap={1} textStyle="sm">
+              <List.Item>{t('analyzer.contractions')}</List.Item>
+              <List.Item>{t('analyzer.allowedCharacters')}</List.Item>
+            </List.Root>
+          </Field.HelperText>
+        </Field.Root>
+        {remainingCount === 0 && <UsageLimitMessage />}
+        <Flex mt={2} gap={3} flexWrap="wrap" align="center" justify="space-between">
+          <Collapsible.Trigger asChild>
+            <Button type="button" minH={11} variant="outline">
+              <Collapsible.Indicator aria-hidden _open={{ rotate: '180deg' }}>
+                <FiChevronDown />
+              </Collapsible.Indicator>
+              {t('generator.heading')}
+            </Button>
+          </Collapsible.Trigger>
+          <HStack flexWrap="wrap" justify="end" ms="auto">
+            <Button type="button" minH={11} variant="outline" onClick={onAddSentence}>
+              {t('analyzer.addToList')}
+            </Button>
+            <Button
+              type="submit"
+              minH={11}
+              variant="solid"
+              colorPalette="teal"
+              px={6}
+              _light={{
+                bg: 'teal.action',
+                color: 'white',
+                _hover: { bg: 'color-mix(in srgb, {colors.teal.action} 80%, {colors.teal.700})' },
+              }}
+              _dark={{ bg: 'teal.accent', color: 'teal.950', _hover: { bg: 'teal.400' } }}
+              disabled={remainingCount === 0 || isPending}
+            >
+              {t('analyzer.analyze')}
+            </Button>
+          </HStack>
+        </Flex>
+      </Stack>
+      <Collapsible.Content>
+        <RandomSentenceForm
+          mt={4}
+          p={{ base: 3, md: 5 }}
+          bg="bg.subtle"
+          borderRadius="md"
+          sentence={sentence}
+          onUseSentence={onUseSentence}
+        />
+      </Collapsible.Content>
       <ConfirmModal
-        isOpen={isModalOpen}
-        onClose={closeModal}
-        onConfirm={onSubmitConfirm}
-        confirmLabel={t('analyzer.analyze')}
-        headerContent={t('analyzer.confirmTitle')}
-        bodyContent={t('analyzer.confirmBody')}
+        isOpen={confirmation !== null}
+        onClose={closeConfirmation}
+        onConfirm={onConfirm}
+        headerContent={confirmCopy.header}
+        bodyContent={confirmCopy.body}
+        confirmLabel={confirmCopy.label}
       />
-    </AnalysisFormBox>
+    </Collapsible.Root>
   );
 }
 
-const AnalysisFormBox = ({ children, ...stackProps }: PropsWithChildren<StackProps>) => {
-  return (
-    <Stack w="full" maxW={660} gap={{ base: 12, lg: 10 }} {...stackProps}>
-      {children}
-    </Stack>
-  );
-};
-
-const SentenceInputRow = ({ children }: PropsWithChildren) => (
-  <Stack
-    w="full"
-    direction={{ base: 'column', sm: 'row' }}
-    align={{ base: 'stretch', sm: 'start' }}
-    gap={3}
-  >
-    {children}
-  </Stack>
-);
-
-const AnalysisButton = (props: ButtonProps) => {
-  const { t } = useTranslation();
-  return (
-    <Button
-      type="submit"
-      variant="outline"
-      colorPalette="teal"
-      borderColor="currentColor"
-      flexShrink={0}
-      alignSelf="start"
-      size="lg"
-      px={{ smDown: 5 }}
-      h={SENTENCE_CONTROL_HEIGHT}
-      fontSize="md"
-      {...props}
-    >
-      <Icon as={GiMagicLamp} boxSize={5} />
-      {t('analyzer.analyze')}
-    </Button>
-  );
-};
-
-const SentenceInputHelp = () => {
-  const { t } = useTranslation();
-  const helperTexts = [
-    { icon: BsMagic, text: t('analyzer.contractions') },
-    { icon: RiEnglishInput, text: t('validation.englishOnly') },
-    {
-      icon: TbArrowAutofitWidth,
-      text: t('validation.sentenceMax', { limit: MAX_SENTENCE_LENGTH }),
-    },
-    { icon: PiNotePencil, text: t('validation.sentenceMin', { limit: MIN_SENTENCE_WORDS }) },
-  ];
-  return (
-    <Field.HelperText color="fg.muted" mt={4} asChild>
-      <List.Root variant="plain" alignSelf="stretch" fontSize="sm" gap={1.5}>
-        {helperTexts.map(({ icon, text }) => (
-          <List.Item key={text}>
-            <List.Indicator asChild>
-              <Icon as={icon} aria-hidden />
-            </List.Indicator>
-            {text}
-          </List.Item>
-        ))}
-      </List.Root>
-    </Field.HelperText>
-  );
-};
-
-const AnalysisFormSkeleton = (stackProps: StackProps) => {
-  const { t } = useTranslation();
-  return (
-    <AnalysisFormBox {...stackProps}>
-      <Field.Root gap={0}>
-        <FieldGroupHeader>{t('analyzer.enterSentence')}</FieldGroupHeader>
-        <SentenceInputRow>
-          <Skeleton aria-hidden flexGrow={1} h={SENTENCE_CONTROL_HEIGHT} borderRadius="md" />
-          <Skeleton asChild>
-            <AnalysisButton aria-hidden inert />
-          </Skeleton>
-        </SentenceInputRow>
-        <SentenceInputHelp />
-      </Field.Root>
-    </AnalysisFormBox>
-  );
-};
-
-AnalysisForm.Skeleton = AnalysisFormSkeleton;
+AnalysisForm.Skeleton = () => <Skeleton h="13rem" borderRadius="md" />;

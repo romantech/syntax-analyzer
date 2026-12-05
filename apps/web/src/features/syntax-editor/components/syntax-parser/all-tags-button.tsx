@@ -29,11 +29,11 @@ export default function AllTagsButton({
       variant="outline"
       colorPalette="teal"
       css={{
-        '--tag-toggle-background': { base: 'colors.teal.100', _dark: 'colors.teal.800' },
+        '--tag-toggle-background': { base: 'colors.teal.muted', _dark: 'colors.teal.800' },
       }}
       bg="color-mix(in srgb, var(--tag-toggle-background) 25%, transparent)"
-      color={{ base: 'teal.700', _dark: '#80ecd9' }}
-      borderColor={{ base: 'teal.600', _dark: '#52bbad' }}
+      color={{ base: 'teal.fg', _dark: '#80ecd9' }}
+      borderColor={{ base: 'teal.action', _dark: '#52bbad' }}
       _hover={{ bg: 'color-mix(in srgb, var(--tag-toggle-background) 60%, transparent)' }}
       _expanded={{
         bg: 'color-mix(in srgb, var(--tag-toggle-background) 75%, transparent)',

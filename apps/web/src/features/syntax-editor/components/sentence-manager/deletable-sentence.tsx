@@ -1,12 +1,33 @@
-import { Badge, Button, HStack, Stack, type StackProps, useDisclosure } from '@chakra-ui/react';
-import { useId } from 'react';
+import {
+  Badge,
+  HStack,
+  IconButton,
+  type IconButtonProps,
+  Stack,
+  Text,
+  useDisclosure,
+} from '@chakra-ui/react';
 import { useTranslation } from 'react-i18next';
+import { LuSquarePen, LuTrash2 } from 'react-icons/lu';
+import { Link } from 'react-router';
 
-import { ConfirmModal, DateChip, DeleteButtonIcon, isLessThanAgo, tokenJoiner } from '@/base';
-import { NEW_BADGE_DISPLAY_DURATION } from '@/features/syntax-editor';
+import { ConfirmModal, DateChip, isLessThanAgo, Tooltip, tokenJoiner } from '@/base';
+import { CONTROL_OPEN_POPUP_DELAY, NEW_BADGE_DISPLAY_DURATION } from '@/features/syntax-editor';
 
-interface DeletableSentenceProps extends StackProps {
-  onClick: () => void;
+const actionButtonProps = {
+  variant: 'ghost',
+  colorPalette: 'gray',
+  boxSize: 11,
+  minW: 0,
+  flexShrink: 0,
+  focusRingOffset: '-2px',
+  _hover: { bg: 'bg.muted' },
+  _icon: { boxSize: 4 },
+  css: { '@media (hover: hover) and (pointer: fine)': { w: 10 } },
+} satisfies IconButtonProps;
+
+interface DeletableSentenceProps {
+  editorPath: string;
   onDelete: () => void;
   hideDeleteButton?: boolean;
   sentence: string[] | string;
@@ -15,57 +36,50 @@ interface DeletableSentenceProps extends StackProps {
 }
 
 export default function DeletableSentence({
-  onClick,
+  editorPath,
   sentence,
   createdAt,
   onDelete,
   showGPTBadge,
   hideDeleteButton = false,
-  ...stackProps
 }: DeletableSentenceProps) {
   const { t } = useTranslation();
   const { open, onOpen, onClose } = useDisclosure();
-  const metadataId = useId();
   const sentenceText = typeof sentence === 'string' ? sentence : tokenJoiner(sentence);
 
   return (
-    <HStack align="start" gap={0} {...stackProps}>
-      <Stack flex={1} align="start" gap={0.5} minW={0} px={1.5} py={3.5}>
-        <HStack as="span" id={metadataId} gap={1.5}>
+    <HStack align="center" gap={0} py={2}>
+      <Stack flex={1} align="start" gap={0.5} minW={0}>
+        <Text lang="en" overflowWrap="anywhere">
+          {sentenceText}
+        </Text>
+        <HStack as="span" gap={1.5} flexWrap="wrap">
           <DateChip date={createdAt} h={5} />
           {isLessThanAgo(createdAt, NEW_BADGE_DISPLAY_DURATION) && (
             <Badge colorPalette="teal">{t('editor.newBadge')}</Badge>
           )}
-          {showGPTBadge && <Badge colorPalette="orange">GPT</Badge>}
+          {showGPTBadge && <Badge colorPalette="orange">AI</Badge>}
         </HStack>
-        <Button
-          lang="en"
-          aria-label={sentenceText}
-          aria-describedby={metadataId}
-          variant="plain"
-          borderRadius="none"
-          display="block"
-          maxW="full"
-          truncate
-          textAlign="start"
-          fontWeight="normal"
-          lineHeight="base"
-          cursor="pointer"
-          _hover={{ color: 'teal.fg' }}
-          onClick={onClick}
-        >
-          {sentenceText}
-        </Button>
       </Stack>
+      <Tooltip label={t('common.edit')} openDelay={CONTROL_OPEN_POPUP_DELAY}>
+        <IconButton {...actionButtonProps} asChild>
+          <Link
+            to={editorPath}
+            aria-label={t('editor.editSentenceLabel', { sentence: sentenceText })}
+          >
+            <LuSquarePen aria-hidden />
+          </Link>
+        </IconButton>
+      </Tooltip>
       {!hideDeleteButton && (
-        <DeleteButtonIcon
+        <IconButton
+          {...actionButtonProps}
+          type="button"
           aria-label={t('editor.deleteSentenceLabel', { sentence: sentenceText })}
           onClick={onOpen}
-          boxSize={{ base: '2.75rem', lg: 8 }}
-          flexShrink={0}
-          mt={3.5}
-          me={1.5}
-        />
+        >
+          <LuTrash2 aria-hidden />
+        </IconButton>
       )}
       <ConfirmModal
         isOpen={open}

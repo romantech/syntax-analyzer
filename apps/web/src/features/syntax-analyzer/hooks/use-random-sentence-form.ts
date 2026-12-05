@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
 import {
   DEFAULT_PICKER_COUNT,
@@ -18,11 +18,19 @@ const defaultValues = randomSentenceFormSchema.cast({});
 const { topics, sent_count } = defaultValues;
 const defaultParams = { topics, sent_count, timeStamp: Date.now() };
 
+const normalizeSentenceCount = (count: number) =>
+  Number.isFinite(count)
+    ? Math.min(MAX_PICKER_SENTENCE, Math.max(MIN_PICKER_SENTENCE, Math.trunc(count)))
+    : DEFAULT_PICKER_COUNT;
+
 export const useRandomSentenceForm = () => {
   const [readyToFetch, setReadyToFetch] = useState(false);
   const [params, setParams] = useState(defaultParams);
 
   const methods = useForm({ defaultValues });
+  const sentenceCount = normalizeSentenceCount(
+    useWatch({ control: methods.control, name: 'sent_count' }),
+  );
 
   const { data, isFetching } = useRandomSentenceQuery(params, {
     enabled: readyToFetch,
@@ -33,14 +41,12 @@ export const useRandomSentenceForm = () => {
 
   const generateSentences = () => {
     const [topics, inputCount] = methods.getValues(['topics', 'sent_count']);
-    const count = Number.isFinite(inputCount)
-      ? Math.min(MAX_PICKER_SENTENCE, Math.max(MIN_PICKER_SENTENCE, Math.trunc(inputCount)))
-      : DEFAULT_PICKER_COUNT;
+    const count = normalizeSentenceCount(inputCount);
     methods.setValue('sent_count', count);
     setReadyToFetch(true);
     // timeStamp 값이 바뀌면서 이전 쿼리키가 비활성화 되고 캐시 데이터에서 삭제됨 (gcTime 0이므로)
     setParams({ topics, sent_count: count, timeStamp: Date.now() });
   };
 
-  return { methods, data, isFetching, generateSentences };
+  return { methods, data, isFetching, sentenceCount, generateSentences };
 };

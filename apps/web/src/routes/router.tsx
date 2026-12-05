@@ -1,9 +1,9 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 
 import { lazyImport } from '@/base';
 import ErrorComponent from '@/features/misc/pages/error-component';
 
-import { SITE_URLS } from './paths';
+import { getSyntaxEditorPath, SITE_URLS } from './paths';
 
 const { App } = lazyImport(() => import('@/app'));
 
@@ -11,9 +11,7 @@ const { Home } = lazyImport(() => import('@/features/misc'));
 
 const { SyntaxAnalyzer } = lazyImport(() => import('@/features/syntax-analyzer'));
 
-const { SentenceManager, SyntaxEditor, SyntaxEditorRoot } = lazyImport(
-  () => import('@/features/syntax-editor'),
-);
+const { SyntaxEditor, SyntaxEditorRoot } = lazyImport(() => import('@/features/syntax-editor'));
 
 export const router = createBrowserRouter([
   {
@@ -35,7 +33,7 @@ export const router = createBrowserRouter([
         children: [
           {
             index: true,
-            element: <SentenceManager />,
+            element: <Navigate to={getSyntaxEditorPath('sample', 0)} replace />,
           },
           {
             path: SITE_URLS.EDITOR.EDIT,

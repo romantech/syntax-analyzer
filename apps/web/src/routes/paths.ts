@@ -4,6 +4,7 @@ export const SITE_URLS = {
   ROOT: '/',
   ANALYZER: {
     ROOT: '/analyzer',
+    GENERATOR: '/analyzer?generate=1',
   },
   EDITOR: {
     ROOT: '/editor',

@@ -1,7 +1,6 @@
 export { domAnimation } from 'framer-motion';
 export { default as CenteredDivider } from './centered-divider';
 export { default as DateChip } from './date-chip';
-export { default as DeleteButtonIcon } from './delete-button-icon';
 export { default as LazyImage, type LazyImageProps } from './lazy-image';
 export { default as LinkParticles } from './link-particles';
 export { default as Notice } from './notice';

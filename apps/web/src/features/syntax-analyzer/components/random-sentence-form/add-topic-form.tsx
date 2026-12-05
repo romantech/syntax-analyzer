@@ -1,8 +1,7 @@
-import { Button, Field, HStack, Input, InputGroup, type StackProps } from '@chakra-ui/react';
+import { Button, Field, HStack, Input, type StackProps } from '@chakra-ui/react';
 import type { SubmitEventHandler } from 'react';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { CiShoppingTag } from 'react-icons/ci';
 import { ValidationError } from 'yup';
 import {
   addTopicSchema,
@@ -40,24 +39,20 @@ export default function AddTopicForm(stackProps: StackProps) {
   return (
     <HStack as="form" align="start" onSubmit={onAddTopic} {...stackProps}>
       <Field.Root minW={0} invalid={!!errors.keyword}>
-        <InputGroup
-          startElement={<CiShoppingTag size={20} />}
-          startElementProps={{ boxSize: SENTENCE_CONTROL_HEIGHT, p: 0, color: 'fg' }}
-        >
-          <Input
-            {...keywordField}
-            onChange={async (event) => {
-              await keywordField.onChange(event);
-              if (errors.keyword) clearErrors('keyword');
-            }}
-            h={SENTENCE_CONTROL_HEIGHT}
-            ps={SENTENCE_CONTROL_HEIGHT}
-            maxLength={MAX_TOPIC_LENGTH}
-            aria-label={t('generator.keyword')}
-            placeholder={t('generator.keyword')}
-            enterKeyHint="done"
-          />
-        </InputGroup>
+        <Input
+          {...keywordField}
+          onChange={async (event) => {
+            await keywordField.onChange(event);
+            if (errors.keyword) clearErrors('keyword');
+          }}
+          h={SENTENCE_CONTROL_HEIGHT}
+          px={3}
+          maxLength={MAX_TOPIC_LENGTH}
+          aria-label={t('generator.keywordOptional')}
+          placeholder={t('generator.keywordOptional')}
+          _placeholder={{ fontSize: { base: 'sm', md: 'md' } }}
+          enterKeyHint="done"
+        />
         <Field.ErrorText aria-live="polite">
           {errors.keyword?.message && translateValidationMessage(t, errors.keyword.message)}
         </Field.ErrorText>

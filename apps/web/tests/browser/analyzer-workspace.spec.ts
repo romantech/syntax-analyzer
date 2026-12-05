@@ -1,0 +1,145 @@
+import { expect, test } from '@playwright/test';
+
+test('generated sentences can be reviewed, saved without analysis, and reopened for tagging', async ({
+  isMobile,
+  page,
+}) => {
+  const draft = 'We kept the original draft.';
+  const example = 'The train had left before we reached the station.';
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({ json: { analysis: 7, random_sentence: 19 } }),
+  );
+  await page.route('**/api/analyzer/random-sentences?*', (route) =>
+    route.fulfill({ json: [example] }),
+  );
+
+  const analysisRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/analyzer') {
+      analysisRequests.push(request.url());
+    }
+  });
+  await page.goto('/analyzer');
+
+  const input = page.getByRole('textbox', { name: 'English sentence', exact: true });
+  const generator = page.getByRole('button', { name: 'Random sentence generator', exact: true });
+  const generate = page.getByRole('button', { name: /^Generate \d+ sentences?$/ });
+  await expect(generate).toBeHidden();
+  await input.fill(draft);
+  await generator.click();
+  await expect(generate).toHaveText('Generate 3 sentences');
+  const decrease = page.getByRole('button', { name: 'Decrease sentence count' });
+  await decrease.click();
+  await expect(generate).toHaveText('Generate 2 sentences');
+  await decrease.click();
+  await expect(generate).toHaveText('Generate 1 sentence');
+  const generationRequest = page.waitForRequest(
+    (request) => new URL(request.url()).pathname === '/api/analyzer/random-sentences',
+  );
+  await generate.click();
+  expect(new URL((await generationRequest).url()).searchParams.get('sent_count')).toBe('1');
+
+  const useSentence = page.getByRole('button', { name: 'Use sentence', exact: true });
+  const dialog = page.getByRole('alertdialog');
+  await useSentence.click();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(input).toHaveValue(draft);
+  await useSentence.click();
+  await dialog.getByRole('button', { name: 'Use sentence' }).click();
+  await expect(input).toHaveValue(example);
+  await expect(input).toBeFocused();
+  await expect(page.getByText('In the input', { exact: true })).toBeVisible();
+
+  await generator.click();
+  await expect(generate).toBeHidden();
+  await generator.click();
+  await expect(page.getByText('In the input', { exact: true })).toBeVisible();
+  const hasHorizontalOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  expect(hasHorizontalOverflow).toBe(false);
+
+  await page.getByRole('tab', { name: 'Sample sentences' }).click();
+  await page.getByRole('button', { name: 'Add to list' }).click();
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'My sentences' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  const editSentence = page.getByRole('link', { name: `Edit sentence: ${example}` });
+  await expect(editSentence).toBeVisible();
+  await expect(editSentence).toHaveText('');
+  expect(analysisRequests).toHaveLength(0);
+
+  const deleteSentence = page.getByRole('button', { name: `Delete sentence: ${example}` });
+  if (!isMobile) {
+    await editSentence.hover();
+    const tooltip = page.getByRole('tooltip', { name: 'Edit', exact: true });
+    await expect(tooltip).toBeVisible();
+    await page.mouse.move(0, 0);
+    await expect(tooltip).toBeHidden();
+    await deleteSentence.focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(editSentence).toBeFocused();
+    await expect(tooltip).toBeVisible();
+  }
+  await deleteSentence.click({ position: { x: 4, y: 22 } });
+  await expect(dialog.getByRole('heading', { name: 'Delete sentence' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+  await page.reload();
+  await editSentence.click();
+  await expect(page).toHaveURL(/\/editor\/user\/0$/);
+  await expect(page.getByRole('link', { name: 'Editor', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.getByRole('region', { name: 'Sentence structure' })).toHaveText(
+    example.replaceAll(' ', ''),
+  );
+});
+
+test('the editor entry opens a sample and the generator link expands the unified composer', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.goto('/editor');
+  await expect(page).toHaveURL(/\/editor\/sample\/0$/);
+  await expect(page.getByRole('link', { name: 'Editor', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await page.goto('/analyzer?generate=1');
+  await expect(
+    page.getByRole('button', { name: 'Generate 3 sentences', exact: true }),
+  ).toBeVisible();
+});
+
+test('both quotas stay visible and generation updates its own remaining count', async ({
+  page,
+}) => {
+  let generationsRemaining = 1;
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({ json: { analysis: 0, random_sentence: generationsRemaining } }),
+  );
+  await page.route('**/api/analyzer/random-sentences?*', (route) => {
+    generationsRemaining--;
+    return route.fulfill({ json: ['The train had left before we reached the station.'] });
+  });
+  await page.goto('/analyzer');
+  const generate = page.getByRole('button', { name: 'Generate 3 sentences', exact: true });
+  await expect(generate).toBeHidden();
+  await expect(page.getByText('0 of 10', { exact: true })).toBeVisible();
+  await expect(page.getByText('1 of 20', { exact: true })).toBeVisible();
+  await expect(page.getByText('Used up today', { exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Analyze', exact: true })).toBeDisabled();
+
+  await page.getByRole('button', { name: 'Random sentence generator', exact: true }).click();
+  await generate.click();
+  await expect(page.getByText('0 of 20', { exact: true })).toBeVisible();
+  await expect(page.getByText('0 of 10', { exact: true })).toBeVisible();
+  await expect(page.getByText('Used up today', { exact: true })).toHaveCount(2);
+  await expect(generate).toBeDisabled();
+});

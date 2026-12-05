@@ -51,7 +51,6 @@ export default function ConfirmPopover({
                 <Button
                   variant="outline"
                   colorPalette="teal"
-                  _light={{ color: 'teal.700' }}
                   onClick={() => {
                     onConfirm();
                     setOpen(false);
