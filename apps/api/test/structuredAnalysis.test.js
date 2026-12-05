@@ -413,6 +413,56 @@ test('returns full prepositional objects and preserves the surrounding analysis'
   );
 });
 
+test('preserves prepositional phrase spans for clear and unresolved attachments', async (context) => {
+  const frontedObject = { begin: 0, end: 3, tags: ['object', 'noun phrase'] };
+  const restOfQuestion = [
+    { begin: 3, end: 4, tags: ['do-support auxiliary'] },
+    { begin: 4, end: 5, tags: ['subject'] },
+    { begin: 5, end: 6, tags: ['adverbial', 'adverb'] },
+    { begin: 6, end: 7, tags: ['verb'] },
+    { begin: 7, end: 10, tags: ['prepositional phrase'] },
+    { begin: 8, end: 10, tags: ['noun phrase', 'prepositional object'] },
+  ];
+  await assertAnalysisSpans(context, [
+    {
+      sentence: 'Which tiny label do shoppers often overlook on tea tins ?',
+      spans: [frontedObject, ...restOfQuestion],
+      invalidSpans: [{ ...frontedObject, end: 10 }, ...restOfQuestion],
+    },
+    {
+      sentence: 'Which label on the tin is missing ?',
+      spans: [
+        { begin: 0, end: 5, tags: ['subject', 'noun phrase'] },
+        { begin: 2, end: 5, tags: ['prepositional phrase'] },
+        { begin: 3, end: 5, tags: ['noun phrase', 'prepositional object'] },
+        { begin: 5, end: 7, tags: ['verb phrase'] },
+        { begin: 5, end: 6, tags: ['verb'] },
+        { begin: 6, end: 7, tags: ['subject complement'] },
+      ],
+    },
+    {
+      sentence: 'Shoppers waited outside the store .',
+      spans: [
+        { begin: 0, end: 1, tags: ['subject'] },
+        { begin: 1, end: 2, tags: ['verb'] },
+        { begin: 2, end: 5, tags: ['adverbial', 'prepositional phrase'] },
+        { begin: 3, end: 5, tags: ['noun phrase', 'prepositional object'] },
+      ],
+    },
+    {
+      sentence: 'Which label on the tin did shoppers overlook ?',
+      spans: [
+        { begin: 0, end: 5, tags: ['object', 'noun phrase'] },
+        { begin: 2, end: 5, tags: ['prepositional phrase'] },
+        { begin: 3, end: 5, tags: ['noun phrase', 'prepositional object'] },
+        { begin: 5, end: 6, tags: ['do-support auxiliary'] },
+        { begin: 6, end: 7, tags: ['subject'] },
+        { begin: 7, end: 8, tags: ['verb'] },
+      ],
+    },
+  ]);
+});
+
 test('separates linking verbs from complements and preserves comparative spans', async (context) => {
   const trailSpans = [
     { begin: 0, end: 5, tags: ['adverbial clause'] },
@@ -600,9 +650,9 @@ test('keeps the subject outside inverted verb groups and preserves contiguous ve
 
 async function assertAnalysisSpans(context, cases) {
   const outputs = new Map(
-    cases.map(({ sentence, spans, modelSpans }) => [
+    cases.map(({ sentence, spans, modelSpans, invalidSpans }) => [
       sentence,
-      modelSpans ?? spans,
+      invalidSpans ? [invalidSpans, spans] : [modelSpans ?? spans],
     ]),
   );
   const baseURL = await startApp(context, {
@@ -611,7 +661,7 @@ async function assertAnalysisSpans(context, cases) {
       invoke: async ([, input]) => ({
         response_metadata: { finish_reason: 'stop' },
         text: JSON.stringify({
-          spans: outputs.get(JSON.parse(input.text).join(' ')),
+          spans: outputs.get(JSON.parse(input.text).join(' ')).shift(),
         }),
       }),
     }),

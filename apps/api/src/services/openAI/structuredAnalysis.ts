@@ -60,7 +60,8 @@ const syntaxTagInstructions = `Use these tag rules when they differ from earlier
 - Tag "that" introducing a content clause as "conjunction" on its own token. Include it in the span tagged "noun clause", as in "She said [that he left]". This rule applies to clause introducers; a demonstrative in "that book" is part of the noun phrase.
 - Use "subject complement" for a complement that describes or identifies the subject, and "object complement" for one that describes or identifies the object. In "They made him happy", "him" is an "object" and "happy" is an "object complement". Do not also tag either kind of complement as "complement".
 - Use a single specific clause label on a span. Prefer "relative clause" to "adjectival clause" and "dependent clause" for a relative clause. Use "coordinating clause" for coordinated clauses and omit "parallel clause". Omit "noun phrase" on a single token and "independent clause" on a span that covers the whole sentence.
-- Tag optional clause-level modifiers of time, place, manner, reason, or purpose as "adverbial", and add their form on the same span. "At dawn" can have both "adverbial" and "prepositional phrase". In "She left to catch the bus", tag "to catch the bus" as "adverbial" and "infinitive phrase"; an infinitive selected by a verb, as in "She wants to leave", is not a purpose modifier. A prepositional phrase inside a noun phrase is not automatically an adverbial.
+- Tag optional clause-level modifiers of time, place, manner, reason, or purpose as "adverbial", and add their form on the same span. In "Shoppers waited outside the store", give "outside the store" both "adverbial" and "prepositional phrase". In "She left to catch the bus", tag "to catch the bus" as "adverbial" and "infinitive phrase"; an infinitive selected by a verb, as in "She wants to leave", is not a purpose modifier.
+- Nest a clear noun-modifying prepositional phrase inside the full contiguous noun phrase. In "Which label on the tin is missing?", give all of "Which label on the tin" the "subject" and "noun phrase" tags, nest "on the tin" as "prepositional phrase" alone, and tag "the tin" as "noun phrase" and "prepositional object". If noun and clause attachment are both plausible in context, leave the attachment unresolved: tag the prepositional phrase and its object on their own ranges, without "adverbial" or an enclosing span that implies either attachment. Never join a fronted noun phrase and a trailing prepositional phrase across the intervening clause. In "Which tiny label do shoppers often overlook on tea tins?", keep "Which tiny label" as "object" and "noun phrase", "do" as "do-support auxiliary", "shoppers" as "subject", "often" as "adverbial" and "adverb", "overlook" as "verb", "on tea tins" as "prepositional phrase" alone, and "tea tins" as "noun phrase" and "prepositional object".
 - Use "locative complement" for a place or direction required by the verb in that construction, as in "on the table" in "She put the book on the table". Also tag its form and any nested prepositional object. Do not add "adverbial" to that complement.
 - Tag modal auxiliaries as "modal verb", auxiliary HAVE forming the perfect as "perfect auxiliary", BE forming the progressive as "progressive auxiliary", BE forming the passive as "passive auxiliary", and auxiliary DO in questions, negation, or emphasis as "do-support auxiliary". Each auxiliary gets its own tag.
 - In a verb group with auxiliaries, always tag the overt main verb separately as "verb". Also tag the whole group as "verb" when it can be covered by a contiguous span without crossing other constituents. In "would worry", tag "would worry" as "verb", "would" as "modal verb", and "worry" as "verb". Use "verb" for lexical and copular uses of BE, DO, and HAVE. Do not create a main-verb tag for a verb omitted by ellipsis.
@@ -191,6 +192,7 @@ const buildAnalysis = (sentence: string[], spans: Spans) => {
   };
 
   let hasUsableTags = false;
+  let hasInvalidQuestionObject = false;
   const finalizeSegment = (segment: Segment): Segment[] => {
     completePrepositionalObject(segment);
     if (
@@ -242,16 +244,24 @@ const buildAnalysis = (sentence: string[], spans: Spans) => {
 
     // Inspect siblings after dropping inner wrappers so an enclosing verb group is corrected too.
     const { children, constituents } = segment;
-    const auxiliary = constituents.some(isVerbGroupTag)
-      ? children.find((child) =>
-          child.constituents.some(({ label }) => auxiliaryTags.has(label)),
-        )
-      : undefined;
+    const wholeQuestionObject =
+      segment.begin === 0 &&
+      segment.end >= sentence.length - 1 &&
+      sentence.at(-1) === '?' &&
+      hasTag(segment, 'object') &&
+      hasTag(segment, 'noun phrase');
+    const auxiliary =
+      wholeQuestionObject || constituents.some(isVerbGroupTag)
+        ? children.find((child) =>
+            child.constituents.some(({ label }) => auxiliaryTags.has(label)),
+          )
+        : undefined;
     const crossesSubject =
       auxiliary !== undefined &&
       children.some(
         (child) => child.begin >= auxiliary.end && hasTag(child, 'subject'),
       );
+    hasInvalidQuestionObject ||= wholeQuestionObject && crossesSubject;
     segment.constituents = filterRedundantSyntaxTags(
       crossesSubject
         ? constituents.filter((tag) => !isVerbGroupTag(tag))
@@ -266,7 +276,7 @@ const buildAnalysis = (sentence: string[], spans: Spans) => {
       : [segment];
   };
   finalizeSegment(rootSegment);
-  if (!hasUsableTags) return null;
+  if (hasInvalidQuestionObject || !hasUsableTags) return null;
 
   return {
     id: randomUUID(),
