@@ -7,7 +7,7 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react';
-import { Copy, CornerUpLeft } from 'lucide-react';
+import { ArrowUpToLine, Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { Tooltip } from '@/base';
@@ -92,7 +92,7 @@ export default function RandomSentenceList({
                   aria-label={t('generator.useSentence')}
                   onClick={() => onUseSentence(result)}
                 >
-                  <CornerUpLeft aria-hidden />
+                  <ArrowUpToLine aria-hidden />
                 </IconButton>
               </Tooltip>
             )}

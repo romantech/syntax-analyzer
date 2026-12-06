@@ -40,7 +40,7 @@ export default function SentenceList({ activeTab, onTabChange }: SentenceListPro
         ))}
       </Tabs.List>
       {tabs.map(({ source }) => (
-        <Tabs.Content value={source} p={0} key={source}>
+        <Tabs.Content value={source} p={0} pt={{ mdDown: 2 }} key={source}>
           <Stack
             gap={0}
             separator={<StackSeparator />}
