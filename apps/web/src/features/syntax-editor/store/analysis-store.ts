@@ -36,6 +36,10 @@ export const removeUserAnalysisActionAtom = atom(null, (_, set, sentenceId: stri
   set(userAnalysisListAtom, (prev) => prev.filter((analysis) => analysis.id !== sentenceId));
 });
 
+export const clearUserAnalysesActionAtom = atom(null, (_, set) => {
+  set(userAnalysisListAtom, []);
+});
+
 export const saveSelectedAnalysisSegmentAtom = atom(null, (get, set, rootSegment: TSegment) => {
   const selectedAnalysis = get(selectedAnalysisAtom);
   if (!selectedAnalysis) return false;

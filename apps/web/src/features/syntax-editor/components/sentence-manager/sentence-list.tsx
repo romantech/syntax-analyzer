@@ -1,14 +1,15 @@
-import { Box, Flex, Stack, StackSeparator, Tabs } from '@chakra-ui/react';
+import { Box, Button, Flex, Stack, StackSeparator, Tabs, useDisclosure } from '@chakra-ui/react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { Meh } from 'lucide-react';
-import { type ReactNode, useCallback, useState } from 'react';
+import { type ReactNode, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { TextPlaceholder, tokenJoiner } from '@/base';
+import { ConfirmModal, TextPlaceholder, tokenJoiner } from '@/base';
 import { type AnalysisSource, DeletableSentence, type TAnalysis } from '@/features/syntax-editor';
 import {
   analysisListBySourceAtom,
+  clearUserAnalysesActionAtom,
   removeUserAnalysisActionAtom,
 } from '@/features/syntax-editor/store';
 import { getSyntaxEditorPath } from '@/routes';
@@ -27,6 +28,10 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
   ];
   const combinedAnalysisList = useAtomValue(analysisListBySourceAtom);
   const removeUserAnalysis = useSetAtom(removeUserAnalysisActionAtom);
+  const clearUserAnalyses = useSetAtom(clearUserAnalysesActionAtom);
+  const clearConfirmation = useDisclosure();
+  const userTabRef = useRef<HTMLButtonElement>(null);
+  const clearButtonRef = useRef<HTMLButtonElement>(null);
   const [parent] = useAutoAnimate();
   const closeButton = editor?.closeButton;
   const maxListHeight = closeButton ? '18.5rem' : '23.5rem';
@@ -52,13 +57,39 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
       flexDirection="column"
       minH={0}
     >
-      <Flex align="center" gap={2} flexShrink={0}>
-        <Tabs.List aria-label={t('editor.sentenceList')} flex={1} flexWrap="wrap">
+      <Flex
+        align="center"
+        gap={2}
+        flexShrink={0}
+        flexWrap={editor ? undefined : 'wrap'}
+        containerType={editor ? undefined : 'inline-size'}
+      >
+        <Tabs.List
+          aria-label={t('editor.sentenceList')}
+          flex={editor ? 1 : '1 0 max-content'}
+          maxW={editor ? undefined : 'full'}
+          flexWrap="wrap"
+          _before={
+            editor
+              ? undefined
+              : {
+                  content: '""',
+                  position: 'absolute',
+                  insetInlineStart: 0,
+                  insetBlockStart: '100%',
+                  inlineSize: '100cqi',
+                  blockSize: '2px',
+                  bg: 'border',
+                  pointerEvents: 'none',
+                }
+          }
+        >
           {tabs.map(({ label, source }) => (
             <Tabs.Trigger
               minH={11}
-              px={editor ? 2 : undefined}
+              px={editor ? 2 : { base: 3, sm: 4 }}
               fontSize={editor ? 'sm' : undefined}
+              ref={source === 'user' ? userTabRef : undefined}
               value={source}
               key={source}
             >
@@ -67,6 +98,54 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
           ))}
         </Tabs.List>
         {closeButton}
+        {!editor && activeTab === 'user' && (
+          <>
+            <Button
+              ref={clearButtonRef}
+              type="button"
+              variant="ghost"
+              colorPalette="gray"
+              size="sm"
+              minH={11}
+              ms="auto"
+              alignSelf="start"
+              flexShrink={0}
+              position="relative"
+              isolation="isolate"
+              _hover={{
+                bg: 'transparent',
+                _before: {
+                  content: '""',
+                  position: 'absolute',
+                  inset: '3px',
+                  borderRadius: 'md',
+                  bg: 'bg.muted',
+                  pointerEvents: 'none',
+                  zIndex: -1,
+                },
+              }}
+              disabled={!combinedAnalysisList.user.length}
+              onClick={clearConfirmation.onOpen}
+            >
+              {t('editor.deleteAllSentences')}
+            </Button>
+            <ConfirmModal
+              isOpen={clearConfirmation.open}
+              onClose={clearConfirmation.onClose}
+              onConfirm={() => {
+                clearUserAnalyses();
+                clearConfirmation.onClose();
+              }}
+              finalFocusEl={() =>
+                clearButtonRef.current?.disabled ? userTabRef.current : clearButtonRef.current
+              }
+              headerContent={t('editor.deleteAllSentencesTitle')}
+              bodyContent={t('editor.deleteAllSentencesConfirm')}
+              confirmLabel={t('editor.deleteAllSentences')}
+              destructive
+            />
+          </>
+        )}
       </Flex>
       <Tabs.ContentGroup
         h={editor && listHeight ? `min(${listHeight}px, ${maxListHeight})` : undefined}
@@ -150,7 +229,7 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                   <DeletableSentence
                     key={analysis.id}
                     editorPath={path}
-                    createdAt={analysis.createdAt}
+                    createdAt={source === 'user' ? analysis.createdAt : undefined}
                     sentence={analysis.sentence}
                     hideDeleteButton={source === 'sample'}
                     onDelete={() => removeUserAnalysis(analysis.id)}
