@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.11.0](https://github.com/romantech/syntax-analyzer/compare/v1.10.0...v1.11.0) (2026-12-06)
+
+
+### Features
+
+* **web:** add editor sentence list ([#339](https://github.com/romantech/syntax-analyzer/issues/339)) ([11f65cc](https://github.com/romantech/syntax-analyzer/commit/11f65ccafe0d69ed4f459627516c95725bb8d887)), closes [#335](https://github.com/romantech/syntax-analyzer/issues/335)
+
+
+### Bug Fixes
+
+* **web:** compact mobile sentence actions ([#337](https://github.com/romantech/syntax-analyzer/issues/337)) ([0c52eb8](https://github.com/romantech/syntax-analyzer/commit/0c52eb81f26c8b0f929abcfcfb29594e2b020fd4))
+
 ## [1.10.0](https://github.com/romantech/syntax-analyzer/compare/v1.9.0...v1.10.0) (2026-12-06)
 
 
