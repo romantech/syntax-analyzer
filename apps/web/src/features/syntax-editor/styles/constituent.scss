@@ -293,9 +293,9 @@ button.constituent-label,
   .constituent-label-content
     > .constituent-label[data-static-label]:only-child:not([data-measure-baseline]) {
     &:not([data-abbreviated]):is(
-        [data-constituent-label="perfect auxiliary"],
-        [data-constituent-label="verb"]
-      ) {
+      [data-constituent-label="perfect auxiliary"],
+      [data-constituent-label="verb"]
+    ) {
       padding-inline: 0.625rem;
     }
 
