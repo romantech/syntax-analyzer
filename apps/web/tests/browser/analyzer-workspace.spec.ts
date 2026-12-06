@@ -17,9 +17,10 @@ async function expectCompactTouchActions(first: Locator, second: Locator) {
   expect(firstTarget).toMatchObject({ width: 44, height: 44 });
   expect(secondTarget).toMatchObject({ width: 44, height: 44 });
   expect(secondTarget.x).toBeGreaterThanOrEqual(firstTarget.x + firstTarget.width);
+  expect(firstIcon.x + firstIcon.width).toBeLessThanOrEqual(firstTarget.x + firstTarget.width);
   expect(secondIcon.x - (firstIcon.x + firstIcon.width)).toBeCloseTo(20, 0);
   const rightInset = secondTarget.x + secondTarget.width - (secondIcon.x + secondIcon.width);
-  expect(rightInset).toBeCloseTo(14, 0);
+  expect(rightInset).toBeCloseTo(8, 0);
 }
 
 test('generated sentences can be reviewed, saved without analysis, and reopened for tagging', async ({
