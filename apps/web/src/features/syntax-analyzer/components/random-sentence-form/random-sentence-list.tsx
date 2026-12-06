@@ -83,7 +83,6 @@ export default function RandomSentenceList({
               <Tooltip label={t('generator.useSentence')}>
                 <IconButton
                   {...resultActionProps}
-                  ps={{ mdDown: 7 }}
                   aria-label={t('generator.useSentence')}
                   onClick={() => onUseSentence(result)}
                 >
@@ -93,7 +92,6 @@ export default function RandomSentenceList({
             )}
             <IconButton
               {...resultActionProps}
-              ps={{ mdDown: 3 }}
               aria-label={t('generator.copySentence', { sentence: result })}
               onClick={() => copySentence(result)}
             >

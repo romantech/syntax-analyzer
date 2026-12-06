@@ -62,7 +62,7 @@ export default function DeletableSentence({
         </HStack>
       </Stack>
       <Tooltip label={t('common.edit')} openDelay={CONTROL_OPEN_POPUP_DELAY}>
-        <IconButton {...actionButtonProps} ps={{ mdDown: hideDeleteButton ? 3 : 7 }} asChild>
+        <IconButton {...actionButtonProps} asChild>
           <Link
             to={editorPath}
             aria-label={t('editor.editSentenceLabel', { sentence: sentenceText })}
@@ -74,7 +74,6 @@ export default function DeletableSentence({
       {!hideDeleteButton && (
         <IconButton
           {...actionButtonProps}
-          ps={{ mdDown: 3 }}
           type="button"
           aria-label={t('editor.deleteSentenceLabel', { sentence: sentenceText })}
           onClick={onOpen}
