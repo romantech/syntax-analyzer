@@ -13,6 +13,7 @@
     "loading": "正在分析句子",
     "loadingTime": "通常在 <time>5 秒</time>内完成",
     "quota": "<count>{{remaining}}</count> / {{limit}} 次",
+    "quotaError": "无法加载剩余次数。",
     "remainingLabel": "剩余分析次数",
     "replaceBody": "要用选中的例句替换已输入的句子吗？",
     "replaceTitle": "替换已输入的句子",

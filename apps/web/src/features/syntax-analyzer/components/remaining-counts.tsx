@@ -1,4 +1,4 @@
-import { Box, Grid, Skeleton, Stack, Text } from '@chakra-ui/react';
+import { Box, Button, Flex, Grid, Skeleton, Stack, Text } from '@chakra-ui/react';
 import { Trans, useTranslation } from 'react-i18next';
 
 import {
@@ -9,56 +9,90 @@ import {
 
 export default function RemainingCounts() {
   const { t } = useTranslation();
-  const { data } = useRemainingCountQuery();
+  const { data, isPending, isLoadingError, refetch } = useRemainingCountQuery();
   const quotas = [
-    { label: t('analyzer.remainingLabel'), remaining: data.analysis, limit: DAILY_ANALYSIS_LIMIT },
+    { label: t('analyzer.remainingLabel'), remaining: data?.analysis, limit: DAILY_ANALYSIS_LIMIT },
     {
       label: t('generator.remainingLabel'),
-      remaining: data.random_sentence,
+      remaining: data?.random_sentence,
       limit: DAILY_SENTENCE_LIMIT,
     },
   ];
 
   return (
-    <Grid
-      as="dl"
-      templateColumns="repeat(2, minmax(0, 1fr))"
-      bg="bg.subtle"
-      borderWidth={1}
-      borderRadius="lg"
-      aria-live="polite"
-    >
-      {quotas.map(({ label, remaining, limit }) => {
-        const exhausted = remaining === 0;
-        const countColor = exhausted ? 'red.fg' : remaining <= 2 ? 'orange.fg' : 'fg';
+    <>
+      <Grid
+        as="dl"
+        templateColumns="repeat(2, minmax(0, 1fr))"
+        bg="bg.subtle"
+        borderWidth={1}
+        borderRadius="lg"
+        aria-live="polite"
+        aria-busy={isPending}
+      >
+        {quotas.map(({ label, remaining, limit }) => {
+          const exhausted = remaining === 0;
+          const low = remaining !== undefined && remaining <= 2;
+          const countColor = exhausted ? 'red.fg' : low ? 'orange.fg' : 'fg';
 
-        return (
-          <Stack key={label} gap={1} px={{ base: 3, md: 4 }} py={3} _last={{ borderStartWidth: 1 }}>
-            <Text as="dt" fontSize="sm" color="fg.muted">
-              {label}
-            </Text>
-            <Box as="dd" m={0} fontSize="sm" color="fg.muted" fontVariantNumeric="tabular-nums">
-              <Text as="span" whiteSpace="nowrap">
-                <Trans
-                  t={t}
-                  i18nKey="analyzer.quota"
-                  values={{ remaining, limit }}
-                  components={{
-                    count: <Text as="span" fontSize="2xl" fontWeight="bold" color={countColor} />,
-                  }}
-                />
+          return (
+            <Stack
+              key={label}
+              gap={1}
+              px={{ base: 3, md: 4 }}
+              py={3}
+              _last={{ borderStartWidth: 1 }}
+            >
+              <Text as="dt" fontSize="sm" color="fg.muted">
+                {label}
               </Text>
-              {exhausted && (
-                <Text as="span" ms={2} fontSize="xs" color="red.fg" whiteSpace="nowrap">
-                  {t('analyzer.exhaustedToday')}
+              <Box as="dd" m={0} fontSize="sm" color="fg.muted" fontVariantNumeric="tabular-nums">
+                <Text as="span" whiteSpace="nowrap">
+                  <Trans
+                    t={t}
+                    i18nKey="analyzer.quota"
+                    values={{ remaining: remaining ?? '—', limit }}
+                    components={{
+                      count: (
+                        <Skeleton
+                          as="span"
+                          loading={isPending}
+                          display="inline-block"
+                          minW="2ch"
+                          fontSize="2xl"
+                          fontWeight="bold"
+                          color={isPending ? undefined : countColor}
+                        />
+                      ),
+                    }}
+                  />
                 </Text>
-              )}
-            </Box>
-          </Stack>
-        );
-      })}
-    </Grid>
+                {exhausted && (
+                  <Text as="span" ms={2} fontSize="xs" color="red.fg" whiteSpace="nowrap">
+                    {t('analyzer.exhaustedToday')}
+                  </Text>
+                )}
+              </Box>
+            </Stack>
+          );
+        })}
+      </Grid>
+      {isLoadingError && (
+        <Flex mt={2} align="center" gap={2} flexWrap="wrap">
+          <Text role="alert" fontSize="sm" color="fg.error">
+            {t('analyzer.quotaError')}
+          </Text>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            minH={11}
+            onClick={() => void refetch()}
+          >
+            {t('common.tryAgain')}
+          </Button>
+        </Flex>
+      )}
+    </>
   );
 }
-
-RemainingCounts.Skeleton = () => <Skeleton h={20} borderRadius="lg" />;

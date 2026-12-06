@@ -171,14 +171,97 @@ test('the editor entry opens a sample and the generator link expands the unified
   ).toBeVisible();
 });
 
+test('a slow quota lookup leaves the composer and sentence list usable', async ({ page }) => {
+  const quotaResponse = Promise.withResolvers<void>();
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.route('**/api/analyzer/remaining-counts', async (route) => {
+    await quotaResponse.promise;
+    await route.fulfill({ json: { analysis: 7, random_sentence: 20 } });
+  });
+  await page.goto('/analyzer');
+
+  const input = page.getByRole('textbox', { name: 'English sentence' });
+  const analyze = page.getByRole('button', { name: 'Analyze', exact: true });
+  const sentence = 'The composer is ready before the counts arrive.';
+  await expect(page.getByText('Remaining analysis count')).toBeVisible();
+  await expect(page.getByText('Remaining generation count')).toBeVisible();
+  await expect(page.getByText('— of 10', { exact: true })).toBeVisible();
+  await expect(page.getByText('— of 20', { exact: true })).toBeVisible();
+  await expect(page.getByText('Used up today')).toHaveCount(0);
+  await expect(analyze).toBeVisible();
+  await expect(analyze).toBeDisabled();
+
+  await page.getByRole('button', { name: 'Random sentence generator' }).click();
+  const generate = page.getByRole('button', { name: 'Generate 3 sentences' });
+  await expect(generate).toBeVisible();
+  await expect(generate).toBeDisabled();
+  await expect(page.getByRole('textbox', { name: 'English keyword (optional)' })).toBeEditable();
+
+  await input.fill(sentence);
+  await page.getByRole('button', { name: 'Add to list' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('link', { name: `Edit sentence: ${sentence}` })).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  const loadingBounds = await visibleBounds(input);
+
+  quotaResponse.resolve();
+  await expect(page.getByText('7 of 10', { exact: true })).toBeVisible();
+  await expect(page.getByText('20 of 20', { exact: true })).toBeVisible();
+  await expect(analyze).toBeEnabled();
+  await expect(generate).toBeEnabled();
+  expect(await visibleBounds(input)).toEqual(loadingBounds);
+});
+
+test('a failed quota lookup can be retried without losing the draft', async ({ page }) => {
+  let shouldFail = true;
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.route('**/api/analyzer/remaining-counts', (route) =>
+    shouldFail
+      ? route.fulfill({ status: 500, json: { message: 'Quota lookup failed' } })
+      : route.fulfill({ json: { analysis: 7, random_sentence: 19 } }),
+  );
+  await page.goto('/analyzer?generate=1');
+
+  const input = page.getByRole('textbox', { name: 'English sentence' });
+  const analyze = page.getByRole('button', { name: 'Analyze', exact: true });
+  const generate = page.getByRole('button', { name: 'Generate 3 sentences' });
+  const sentence = 'I kept writing while the quota request failed.';
+  await expect(page.getByText("Couldn't load the remaining counts.")).toBeVisible();
+  await expect(page.getByText('— of 10', { exact: true })).toBeVisible();
+  await expect(page.getByText('Used up today')).toHaveCount(0);
+  await expect(analyze).toBeDisabled();
+  await expect(generate).toBeDisabled();
+  await input.fill(sentence);
+
+  shouldFail = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByText('7 of 10', { exact: true })).toBeVisible();
+  await expect(page.getByText('19 of 20', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeHidden();
+  await expect(input).toHaveValue(sentence);
+  await expect(generate).toBeEnabled();
+  await analyze.click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Analyze', exact: true }).click();
+  await expect(page).toHaveURL(/\/editor\/user\/0$/);
+  await expect(page.getByRole('region', { name: 'Sentence structure' })).toHaveText(
+    sentence.replaceAll(' ', ''),
+  );
+});
+
 test('both quotas stay visible and generation updates its own remaining count', async ({
   page,
 }) => {
   let generationsRemaining = 1;
+  const refreshedQuota = Promise.withResolvers<void>();
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
-  await page.route('**/api/analyzer/remaining-counts', (route) =>
-    route.fulfill({ json: { analysis: 0, random_sentence: generationsRemaining } }),
-  );
+  await page.route('**/api/analyzer/remaining-counts', async (route) => {
+    if (generationsRemaining === 0) await refreshedQuota.promise;
+    await route.fulfill({ json: { analysis: 0, random_sentence: generationsRemaining } });
+  });
   await page.route('**/api/analyzer/random-sentences?*', (route) => {
     generationsRemaining--;
     return route.fulfill({ json: ['The train had left before we reached the station.'] });
@@ -192,7 +275,11 @@ test('both quotas stay visible and generation updates its own remaining count', 
   await expect(page.getByRole('button', { name: 'Analyze', exact: true })).toBeDisabled();
 
   await page.getByRole('button', { name: 'Random sentence generator', exact: true }).click();
+  const quotaRefresh = page.waitForRequest('**/api/analyzer/remaining-counts');
   await generate.click();
+  await quotaRefresh;
+  await expect(page.getByText('1 of 20', { exact: true })).toBeVisible();
+  refreshedQuota.resolve();
   await expect(page.getByText('0 of 20', { exact: true })).toBeVisible();
   await expect(page.getByText('0 of 10', { exact: true })).toBeVisible();
   await expect(page.getByText('Used up today', { exact: true })).toHaveCount(2);

@@ -1,5 +1,4 @@
 import { HStack, Input, List, Stack, type StackProps } from '@chakra-ui/react';
-import { Suspense } from 'react';
 import { FormProvider, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
@@ -35,13 +34,11 @@ export default function RandomSentenceForm({
           <AddTopicForm flex="1 1 14rem" minW={0} />
           <HStack flexWrap="wrap" align="start" maxW="full">
             <SentenceCountPicker />
-            <Suspense fallback={<GenerateButton.Skeleton />}>
-              <GenerateButton
-                sentenceCount={sentenceCount}
-                onClick={generateSentences}
-                loading={isFetching}
-              />
-            </Suspense>
+            <GenerateButton
+              sentenceCount={sentenceCount}
+              onClick={generateSentences}
+              loading={isFetching}
+            />
           </HStack>
           <Input {...register('topics')} hidden />
         </HStack>
