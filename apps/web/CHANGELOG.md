@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.1](https://github.com/romantech/syntax-analyzer/compare/v1.11.0...v1.11.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **web:** center sentence action icons in touch targets ([#341](https://github.com/romantech/syntax-analyzer/issues/341)) ([ddd3807](https://github.com/romantech/syntax-analyzer/commit/ddd38079df23db54c954f6458747ca37b071884c))
+* **web:** scope quota loading to remaining counts ([#347](https://github.com/romantech/syntax-analyzer/issues/347)) ([daa19bf](https://github.com/romantech/syntax-analyzer/commit/daa19bfe0bf6fae2b62c5566829d8d31d104a51c))
+
 ## [1.11.0](https://github.com/romantech/syntax-analyzer/compare/v1.10.0...v1.11.0) (2026-12-06)
 
 
