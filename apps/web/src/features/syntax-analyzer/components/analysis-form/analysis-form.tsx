@@ -6,7 +6,6 @@ import {
   Flex,
   HStack,
   List,
-  Skeleton,
   Stack,
   Text,
   Textarea,
@@ -32,6 +31,7 @@ interface AnalysisFormProps {
 export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: AnalysisFormProps) {
   const { t } = useTranslation();
   const {
+    canAnalyze,
     clearErrors,
     closeConfirmation,
     confirmation,
@@ -146,7 +146,7 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
                 _hover: { bg: 'color-mix(in srgb, {colors.teal.action} 80%, {colors.teal.700})' },
               }}
               _dark={{ bg: 'teal.accent', color: 'teal.950', _hover: { bg: 'teal.400' } }}
-              disabled={remainingCount === 0 || isPending}
+              disabled={!canAnalyze || isPending}
             >
               {t('analyzer.analyze')}
             </Button>
@@ -174,5 +174,3 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
     </Collapsible.Root>
   );
 }
-
-AnalysisForm.Skeleton = () => <Skeleton h="13rem" borderRadius="md" />;

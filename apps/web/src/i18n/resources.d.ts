@@ -15,6 +15,7 @@ export default interface Resources {
       "loading": "문장 분석 중",
       "loadingTime": "보통 <time>5초</time> 안에 완료돼요",
       "quota": "<count>{{remaining}}</count> / {{limit}}회",
+      "quotaError": "남은 횟수를 불러오지 못했어요.",
       "remainingLabel": "남은 분석 횟수",
       "replaceBody": "입력한 문장을 선택한 예문으로 바꾸시겠습니까?",
       "replaceTitle": "입력한 문장 바꾸기",

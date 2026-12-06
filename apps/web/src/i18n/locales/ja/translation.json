@@ -13,6 +13,7 @@
     "loading": "英文を分析中",
     "loadingTime": "通常は<time>5秒</time>以内に完了します",
     "quota": "<count>{{remaining}}</count> / {{limit}} 回",
+    "quotaError": "残り回数を読み込めませんでした。",
     "remainingLabel": "分析の残り回数",
     "replaceBody": "入力した文を選択した例文に置き換えますか？",
     "replaceTitle": "入力した文を置き換える",

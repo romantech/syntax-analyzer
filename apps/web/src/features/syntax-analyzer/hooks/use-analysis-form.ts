@@ -31,9 +31,10 @@ type Confirmation = { action: 'analyze' | 'add' | 'replace'; sentence: string };
 export const useAnalysisForm = (onSentenceAdded: () => void) => {
   const navigate = useNavigate();
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  const { data: remainingCount = 0 } = useRemainingCountQuery({
+  const { data: remainingCount } = useRemainingCountQuery({
     select: ({ analysis }) => analysis,
   });
+  const canAnalyze = remainingCount !== undefined && remainingCount > 0;
 
   const form = useForm({
     resolver: yupResolver(createAnalysisFormSchema),
@@ -54,7 +55,7 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
   const { clearErrors, getValues, handleSubmit, resetField, setError, setFocus, setValue } = form;
 
   const onSubmit = handleSubmit(({ sentence }) => {
-    if (remainingCount > 0) setConfirmation({ action: 'analyze', sentence });
+    if (canAnalyze) setConfirmation({ action: 'analyze', sentence });
   });
 
   const onAddSentence = () => {
@@ -90,7 +91,7 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
     const { action, sentence } = confirmation;
     switch (action) {
       case 'analyze':
-        mutate({ sentence: tokenizeAnalysisSentence(sentence) });
+        if (canAnalyze) mutate({ sentence: tokenizeAnalysisSentence(sentence) });
         break;
       case 'add':
         analysisStore.set(addUserAnalysisActionAtom, generateAnalysis(sentence, 'user'));
@@ -106,6 +107,7 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
 
   return {
     ...form,
+    canAnalyze,
     closeConfirmation,
     confirmation,
     isPending,

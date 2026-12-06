@@ -13,6 +13,7 @@
     "loading": "Analyzing the sentence",
     "loadingTime": "Usually finishes within <time>5 seconds</time>",
     "quota": "<count>{{remaining}}</count> of {{limit}}",
+    "quotaError": "Couldn't load the remaining counts.",
     "remainingLabel": "Remaining analysis count",
     "replaceBody": "Replace the sentence you entered with this example?",
     "replaceTitle": "Replace your sentence",
