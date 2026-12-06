@@ -1,5 +1,6 @@
 import { Flex, Switch } from '@chakra-ui/react';
 import { useAtom } from 'jotai';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { showFullTagNamesAtom, tagInfoModeAtom } from '@/features/syntax-editor/store';
@@ -34,25 +35,40 @@ function TagDisplaySwitch({
   );
 }
 
-export default function TagDisplayControls({ isTapMode = false }: { isTapMode?: boolean }) {
+export default function TagDisplayControls({
+  isTapMode = false,
+  children,
+}: {
+  isTapMode?: boolean;
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
   const [showFullTagNames, setShowFullTagNames] = useAtom(showFullTagNamesAtom);
   const [showTagDescriptions, setShowTagDescriptions] = useAtom(tagInfoModeAtom);
 
   return (
-    <Flex align="center" wrap="wrap" columnGap={4} rowGap={isTapMode ? 0 : 1}>
-      <TagDisplaySwitch
-        label={t('editor.tagAbbreviations')}
-        checked={!showFullTagNames}
-        onCheckedChange={(checked) => setShowFullTagNames(!checked)}
-        isTapMode={isTapMode}
-      />
-      <TagDisplaySwitch
-        label={t('editor.tagDescriptions')}
-        checked={showTagDescriptions}
-        onCheckedChange={setShowTagDescriptions}
-        isTapMode={isTapMode}
-      />
+    <Flex align="start" gap={2}>
+      <Flex
+        align="center"
+        wrap="wrap"
+        minW={0}
+        columnGap={isTapMode ? 2 : 4}
+        rowGap={isTapMode ? 0 : 1}
+      >
+        <TagDisplaySwitch
+          label={t('editor.tagAbbreviations')}
+          checked={!showFullTagNames}
+          onCheckedChange={(checked) => setShowFullTagNames(!checked)}
+          isTapMode={isTapMode}
+        />
+        <TagDisplaySwitch
+          label={t('editor.tagDescriptions')}
+          checked={showTagDescriptions}
+          onCheckedChange={setShowTagDescriptions}
+          isTapMode={isTapMode}
+        />
+      </Flex>
+      {children}
     </Flex>
   );
 }

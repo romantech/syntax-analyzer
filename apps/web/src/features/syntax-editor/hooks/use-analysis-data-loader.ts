@@ -1,32 +1,39 @@
 import { useAtomValue, useSetAtom } from 'jotai';
-import { useCallback, useEffect, useRef } from 'react';
-import { useParams } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { useLocation, useParams } from 'react-router';
 
 import {
   type AnalysisPathParams,
   analysisListBySourceAtom,
   selectedAnalysisAtom,
+  useSyntaxEditorInitializer,
 } from '@/features/syntax-editor';
 
 export const useAnalysisDataLoader = () => {
   const { source, index } = useParams<AnalysisPathParams>();
-  const isProcessed = useRef(false);
-
+  const { pathname, state } = useLocation();
+  const sentenceId: string | undefined = state?.sentenceId;
+  const loaded = useRef<{ pathname: string; sentenceId?: string }>(null);
   const analysisListBySource = useAtomValue(analysisListBySourceAtom);
   const setSelectedAnalysis = useSetAtom(selectedAnalysisAtom);
-
-  const loadAndSetAnalysisBySource = useCallback(() => {
-    if (!source || !index) return;
-
-    const selectedAnalysis = analysisListBySource[source][+index];
-    if (selectedAnalysis) {
-      setSelectedAnalysis(selectedAnalysis);
-      isProcessed.current = true;
-    }
-  }, [analysisListBySource, setSelectedAnalysis, source, index]);
+  const { initializer } = useSyntaxEditorInitializer({ resetOnUnmount: true });
 
   useEffect(() => {
-    if (isProcessed.current) return;
-    loadAndSetAnalysisBySource();
-  }, [loadAndSetAnalysisBySource]);
+    if (
+      loaded.current?.pathname === pathname &&
+      (!sentenceId || loaded.current.sentenceId === sentenceId)
+    ) {
+      return;
+    }
+
+    const analyses = source && analysisListBySource[source];
+    // A user's sentence may move to a different index while the confirmation is open.
+    const analysis =
+      analyses &&
+      (sentenceId ? analyses.find(({ id }) => id === sentenceId) : analyses[Number(index)]);
+
+    setSelectedAnalysis(analysis || null);
+    initializer();
+    loaded.current = analysis ? { pathname, sentenceId: analysis.id } : null;
+  }, [analysisListBySource, index, initializer, pathname, sentenceId, setSelectedAnalysis, source]);
 };
