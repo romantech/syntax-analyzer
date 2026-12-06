@@ -7,7 +7,7 @@ async function visibleBounds(locator: Locator) {
   return bounds;
 }
 
-async function expectCompactTouchActions(first: Locator, second: Locator) {
+async function expectCenteredTouchActions(first: Locator, second: Locator) {
   const [firstTarget, secondTarget, firstIcon, secondIcon] = await Promise.all([
     visibleBounds(first),
     visibleBounds(second),
@@ -17,10 +17,11 @@ async function expectCompactTouchActions(first: Locator, second: Locator) {
   expect(firstTarget).toMatchObject({ width: 44, height: 44 });
   expect(secondTarget).toMatchObject({ width: 44, height: 44 });
   expect(secondTarget.x).toBeGreaterThanOrEqual(firstTarget.x + firstTarget.width);
-  expect(firstIcon.x + firstIcon.width).toBeLessThanOrEqual(firstTarget.x + firstTarget.width);
-  expect(secondIcon.x - (firstIcon.x + firstIcon.width)).toBeCloseTo(20, 0);
-  const rightInset = secondTarget.x + secondTarget.width - (secondIcon.x + secondIcon.width);
-  expect(rightInset).toBeCloseTo(8, 0);
+  expect(firstIcon.x + firstIcon.width / 2).toBeCloseTo(firstTarget.x + firstTarget.width / 2, 0);
+  expect(secondIcon.x + secondIcon.width / 2).toBeCloseTo(
+    secondTarget.x + secondTarget.width / 2,
+    0,
+  );
 }
 
 test('generated sentences can be reviewed, saved without analysis, and reopened for tagging', async ({
@@ -78,7 +79,7 @@ test('generated sentences can be reviewed, saved without analysis, and reopened 
     }
     const [shortHeight, longHeight] = textHeights;
     expect(shortHeight).toBeLessThan(longHeight);
-    await expectCompactTouchActions(useSentence, copySentence);
+    await expectCenteredTouchActions(useSentence, copySentence);
     await copySentence.tap({ position: { x: 4, y: 22 } });
     await expect(page.getByText('Copied to the clipboard', { exact: true })).toBeVisible();
     await expect(input).toHaveValue(draft);
@@ -124,7 +125,7 @@ test('generated sentences can be reviewed, saved without analysis, and reopened 
 
   const deleteSentence = page.getByRole('button', { name: `Delete sentence: ${example}` });
   if (isMobile) {
-    await expectCompactTouchActions(editSentence, deleteSentence);
+    await expectCenteredTouchActions(editSentence, deleteSentence);
     await deleteSentence.tap({ position: { x: 4, y: 22 } });
   } else {
     await editSentence.hover();
