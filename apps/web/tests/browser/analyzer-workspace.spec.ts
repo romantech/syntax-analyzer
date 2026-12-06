@@ -155,6 +155,76 @@ test('generated sentences can be reviewed, saved without analysis, and reopened 
   );
 });
 
+test('delete all confirms before removing only added sentences and persists after reload', async ({
+  isMobile,
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.goto('/analyzer');
+  await page.evaluate(() => {
+    const sentences = [
+      ['We', 'left', '.'],
+      ['I', 'stayed', '.'],
+    ].map((sentence, index) => ({
+      id: `saved-${index}`,
+      source: 'user',
+      sentence,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      rootSegment: { id: index, begin: 0, end: sentence.length, constituents: [], children: [] },
+      isAnalyzedByGPT: false,
+    }));
+    localStorage.setItem('userAnalysisList', JSON.stringify(sentences));
+  });
+  await page.reload();
+
+  const userTab = page.getByRole('tab', { name: 'My sentences' });
+  const sampleTab = page.getByRole('tab', { name: 'Sample sentences' });
+  const userList = page.getByRole('tabpanel', { name: 'My sentences' });
+  const deleteAll = page.getByRole('main').getByRole('button', { name: 'Delete all', exact: true });
+  const dialog = page.getByRole('alertdialog', { name: 'Delete all added sentences' });
+  const cancel = dialog.getByRole('button', { name: 'Cancel' });
+  const sentences = userList.getByRole('link', { name: /^Edit sentence:/ });
+
+  await expect(sentences).toHaveCount(2);
+  const [tabs, button] = await Promise.all([
+    visibleBounds(page.getByRole('tablist', { name: 'Sentence list' })),
+    visibleBounds(deleteAll),
+  ]);
+  if (isMobile) {
+    const [user, sample] = await Promise.all([visibleBounds(userTab), visibleBounds(sampleTab)]);
+    expect(sample.y).toBeCloseTo(user.y, 0);
+    expect(button.y).toBeGreaterThanOrEqual(tabs.y + tabs.height);
+    expect(button.x + button.width).toBeCloseTo(tabs.x + tabs.width, 0);
+  } else {
+    expect(button.y).toBeCloseTo(tabs.y, 0);
+    expect(button.x).toBeGreaterThanOrEqual(tabs.x + tabs.width);
+  }
+  await deleteAll.click();
+  await expect(dialog).toHaveAccessibleDescription(/This action cannot be undone/);
+  await expect(cancel).toBeFocused();
+  await cancel.click();
+  await expect(deleteAll).toBeFocused();
+  await expect(sentences).toHaveCount(2);
+
+  await deleteAll.click();
+  await dialog.getByRole('button', { name: 'Delete all', exact: true }).click();
+  await expect(userTab).toBeFocused();
+  await expect(deleteAll).toBeDisabled();
+  await expect(sentences).toHaveCount(0);
+  await page.reload();
+  await expect(deleteAll).toBeDisabled();
+  await expect(page.getByText("You haven't added any sentences yet")).toBeVisible();
+
+  await sampleTab.click();
+  await expect(deleteAll).toBeHidden();
+  const samples = page.getByRole('tabpanel', { name: 'Sample sentences' });
+  await samples
+    .getByRole('link', { name: /^Edit sentence:/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/editor\/sample\/0$/);
+});
+
 test('the editor entry opens a sample and the generator link expands the unified composer', async ({
   page,
 }) => {

@@ -32,7 +32,7 @@ interface DeletableSentenceProps {
   hideDeleteButton?: boolean;
   sentence: string[] | string;
   showGPTBadge: boolean;
-  createdAt: string;
+  createdAt?: string;
 }
 
 export default function DeletableSentence({
@@ -48,18 +48,20 @@ export default function DeletableSentence({
   const sentenceText = typeof sentence === 'string' ? sentence : tokenJoiner(sentence);
 
   return (
-    <HStack align="center" gap={0} py={2}>
-      <Stack flex={1} align="start" gap={0.5} minW={0}>
+    <HStack align="center" gap={0} py={createdAt ? 2.5 : 1.5}>
+      <Stack flex={1} align="start" gap={1} minW={0}>
         <Text lang="en" overflowWrap="anywhere">
           {sentenceText}
         </Text>
-        <HStack as="span" gap={1.5} flexWrap="wrap">
-          <DateChip date={createdAt} h={5} />
-          {isLessThanAgo(createdAt, NEW_BADGE_DISPLAY_DURATION) && (
-            <Badge colorPalette="teal">{t('editor.newBadge')}</Badge>
-          )}
-          {showGPTBadge && <Badge colorPalette="orange">AI</Badge>}
-        </HStack>
+        {(createdAt || showGPTBadge) && (
+          <HStack as="span" gap={1.5} flexWrap="wrap">
+            {createdAt && <DateChip date={createdAt} h={5} />}
+            {createdAt && isLessThanAgo(createdAt, NEW_BADGE_DISPLAY_DURATION) && (
+              <Badge colorPalette="teal">{t('editor.newBadge')}</Badge>
+            )}
+            {showGPTBadge && <Badge colorPalette="orange">AI</Badge>}
+          </HStack>
+        )}
       </Stack>
       <Tooltip label={t('common.edit')} openDelay={CONTROL_OPEN_POPUP_DELAY}>
         <IconButton {...actionButtonProps} asChild>
