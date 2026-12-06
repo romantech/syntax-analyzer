@@ -62,17 +62,11 @@ export default function RandomSentenceList({
       separator={<StackSeparator />}
     >
       {data.map((result) => (
-        <HStack
-          as="li"
-          key={result}
-          align={{ base: 'stretch', md: 'center' }}
-          flexDir={{ base: 'column', md: 'row' }}
-          gap={{ base: 1, md: 2 }}
-          py={2}
-        >
+        <HStack as="li" key={result} align="center" gap={{ base: 1, md: 2 }} py={2}>
           <Text
             lang="en"
             flex={1}
+            minW={0}
             overflowWrap="anywhere"
             css={{ '& mark': { color: 'teal.fg', fontWeight: 'bold' } }}
           >
@@ -80,7 +74,7 @@ export default function RandomSentenceList({
               {result}
             </Highlight>
           </Text>
-          <HStack alignSelf={{ base: 'end', md: 'center' }} flexShrink={0} gap={0}>
+          <HStack flexShrink={0} gap={0}>
             {result === sentence.trim() ? (
               <Text me={2} color="teal.fg" fontSize="sm">
                 {t('generator.sentenceInInput')}
@@ -89,6 +83,7 @@ export default function RandomSentenceList({
               <Tooltip label={t('generator.useSentence')}>
                 <IconButton
                   {...resultActionProps}
+                  ps={{ mdDown: 7 }}
                   aria-label={t('generator.useSentence')}
                   onClick={() => onUseSentence(result)}
                 >
@@ -98,6 +93,7 @@ export default function RandomSentenceList({
             )}
             <IconButton
               {...resultActionProps}
+              ps={{ mdDown: 3 }}
               aria-label={t('generator.copySentence', { sentence: result })}
               onClick={() => copySentence(result)}
             >

@@ -1,17 +1,41 @@
-import { expect, test } from '@playwright/test';
+import assert from 'node:assert/strict';
+import { expect, type Locator, test } from '@playwright/test';
+
+async function visibleBounds(locator: Locator) {
+  const bounds = await locator.boundingBox();
+  assert(bounds, 'Expected a visible element with a bounding box');
+  return bounds;
+}
+
+async function expectCompactTouchActions(first: Locator, second: Locator) {
+  const [firstTarget, secondTarget, firstIcon, secondIcon] = await Promise.all([
+    visibleBounds(first),
+    visibleBounds(second),
+    visibleBounds(first.locator('svg')),
+    visibleBounds(second.locator('svg')),
+  ]);
+  expect(firstTarget).toMatchObject({ width: 44, height: 44 });
+  expect(secondTarget).toMatchObject({ width: 44, height: 44 });
+  expect(secondTarget.x).toBeGreaterThanOrEqual(firstTarget.x + firstTarget.width);
+  expect(firstIcon.x + firstIcon.width).toBeLessThanOrEqual(firstTarget.x + firstTarget.width);
+  expect(secondIcon.x - (firstIcon.x + firstIcon.width)).toBeCloseTo(20, 0);
+  const rightInset = secondTarget.x + secondTarget.width - (secondIcon.x + secondIcon.width);
+  expect(rightInset).toBeCloseTo(8, 0);
+}
 
 test('generated sentences can be reviewed, saved without analysis, and reopened for tagging', async ({
   isMobile,
   page,
 }) => {
   const draft = 'We kept the original draft.';
+  const shortExample = 'We left.';
   const example = 'The train had left before we reached the station.';
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
   await page.route('**/api/analyzer/remaining-counts', (route) =>
     route.fulfill({ json: { analysis: 7, random_sentence: 19 } }),
   );
   await page.route('**/api/analyzer/random-sentences?*', (route) =>
-    route.fulfill({ json: [example] }),
+    route.fulfill({ json: [shortExample, example] }),
   );
 
   const analysisRequests: string[] = [];
@@ -32,17 +56,41 @@ test('generated sentences can be reviewed, saved without analysis, and reopened 
   const decrease = page.getByRole('button', { name: 'Decrease sentence count' });
   await decrease.click();
   await expect(generate).toHaveText('Generate 2 sentences');
-  await decrease.click();
-  await expect(generate).toHaveText('Generate 1 sentence');
   const generationRequest = page.waitForRequest(
     (request) => new URL(request.url()).pathname === '/api/analyzer/random-sentences',
   );
   await generate.click();
-  expect(new URL((await generationRequest).url()).searchParams.get('sent_count')).toBe('1');
+  expect(new URL((await generationRequest).url()).searchParams.get('sent_count')).toBe('2');
 
-  const useSentence = page.getByRole('button', { name: 'Use sentence', exact: true });
+  const useAction = { name: 'Use sentence', exact: true };
+  const shortResult = page.getByRole('listitem').filter({ hasText: shortExample });
+  const longResult = page.getByRole('listitem').filter({ hasText: example });
+  const useSentence = longResult.getByRole('button', useAction);
+  const copySentence = longResult.getByRole('button', { name: `Copy sentence: ${example}` });
+  if (isMobile) {
+    const textHeights = [];
+    for (const result of [shortResult, longResult]) {
+      const text = await visibleBounds(result.locator('[lang="en"]'));
+      const action = await visibleBounds(result.getByRole('button', useAction));
+      expect(text.x + text.width).toBeLessThanOrEqual(action.x);
+      expect(text.y + text.height / 2).toBeCloseTo(action.y + action.height / 2, 0);
+      textHeights.push(text.height);
+    }
+    const [shortHeight, longHeight] = textHeights;
+    expect(shortHeight).toBeLessThan(longHeight);
+    await expectCompactTouchActions(useSentence, copySentence);
+    await copySentence.tap({ position: { x: 4, y: 22 } });
+    await expect(page.getByText('Copied to the clipboard', { exact: true })).toBeVisible();
+    await expect(input).toHaveValue(draft);
+    await input.selectText();
+    await input.press('ControlOrMeta+v');
+    await expect(input).toHaveValue(example);
+    await input.fill(draft);
+  }
+
   const dialog = page.getByRole('alertdialog');
-  await useSentence.click();
+  if (isMobile) await useSentence.tap({ position: { x: 40, y: 22 } });
+  else await useSentence.click();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(input).toHaveValue(draft);
   await useSentence.click();
@@ -60,6 +108,8 @@ test('generated sentences can be reviewed, saved without analysis, and reopened 
   );
   expect(hasHorizontalOverflow).toBe(false);
 
+  await generator.click();
+  await expect(generate).toBeHidden();
   await page.getByRole('tab', { name: 'Sample sentences' }).click();
   await page.getByRole('button', { name: 'Add to list' }).click();
   await dialog.getByRole('button', { name: 'Add', exact: true }).click();
@@ -73,7 +123,10 @@ test('generated sentences can be reviewed, saved without analysis, and reopened 
   expect(analysisRequests).toHaveLength(0);
 
   const deleteSentence = page.getByRole('button', { name: `Delete sentence: ${example}` });
-  if (!isMobile) {
+  if (isMobile) {
+    await expectCompactTouchActions(editSentence, deleteSentence);
+    await deleteSentence.tap({ position: { x: 4, y: 22 } });
+  } else {
     await editSentence.hover();
     const tooltip = page.getByRole('tooltip', { name: 'Edit', exact: true });
     await expect(tooltip).toBeVisible();
@@ -83,13 +136,14 @@ test('generated sentences can be reviewed, saved without analysis, and reopened 
     await page.keyboard.press('Shift+Tab');
     await expect(editSentence).toBeFocused();
     await expect(tooltip).toBeVisible();
+    await deleteSentence.click({ position: { x: 4, y: 22 } });
   }
-  await deleteSentence.click({ position: { x: 4, y: 22 } });
   await expect(dialog.getByRole('heading', { name: 'Delete sentence' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 
   await page.reload();
-  await editSentence.click();
+  if (isMobile) await editSentence.tap({ position: { x: 40, y: 22 } });
+  else await editSentence.click();
   await expect(page).toHaveURL(/\/editor\/user\/0$/);
   await expect(page.getByRole('link', { name: 'Editor', exact: true })).toHaveAttribute(
     'aria-current',
