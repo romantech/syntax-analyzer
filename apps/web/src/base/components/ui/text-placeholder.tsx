@@ -1,10 +1,10 @@
 import { Icon, Text, type TextProps } from '@chakra-ui/react';
-import type { IconType } from 'react-icons';
+import type { LucideIcon } from 'lucide-react';
 
 interface TextPlaceholderProps extends TextProps {
   text: string;
-  startIcon?: IconType;
-  endIcon?: IconType;
+  startIcon?: LucideIcon;
+  endIcon?: LucideIcon;
 }
 
 export default function TextPlaceholder({

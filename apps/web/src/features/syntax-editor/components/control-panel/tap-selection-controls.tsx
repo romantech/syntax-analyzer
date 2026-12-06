@@ -9,9 +9,9 @@ import {
   useDisclosure,
 } from '@chakra-ui/react';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
+import { ChevronUp, X } from 'lucide-react';
 import { type RefObject, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FiChevronUp } from 'react-icons/fi';
 import {
   applySelectedTagAtom,
   currentSegmentFromHistoryAtom,
@@ -116,7 +116,7 @@ export default function TapSelectionControls({
               <Text as="span" truncate>
                 {selectedTag ? `${tagName} · ${selectedTag.abbreviation}` : t('editor.chooseTag')}
               </Text>
-              <FiChevronUp />
+              <ChevronUp />
             </Button>
           </Drawer.Trigger>
           <Button
@@ -160,7 +160,9 @@ export default function TapSelectionControls({
                 aria-label={t('editor.closeTagPicker')}
                 boxSize="44px"
                 right="calc(var(--chakra-spacing-2) + env(safe-area-inset-right, 0px))"
-              />
+              >
+                <X />
+              </CloseButton>
             </Drawer.CloseTrigger>
             <Drawer.Body px={{ base: 3, sm: 6 }} overscrollBehavior="contain">
               <TagListAccordion

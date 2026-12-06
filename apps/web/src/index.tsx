@@ -2,6 +2,7 @@ import { ChakraProvider } from '@chakra-ui/react';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
+import { LucideProvider } from 'lucide-react';
 import { ThemeProvider } from 'next-themes';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -30,11 +31,13 @@ createRoot(rootElement).render(
         enableSystem={false}
         storageKey="chakra-ui-color-mode"
       >
-        <ConfiguredQueryProvider>
-          <ReactQueryDevtools initialIsOpen={false} position="bottom" />
-          <RouterProvider router={router} />
-        </ConfiguredQueryProvider>
-        <AppToaster />
+        <LucideProvider size={20}>
+          <ConfiguredQueryProvider>
+            <ReactQueryDevtools initialIsOpen={false} position="bottom" />
+            <RouterProvider router={router} />
+          </ConfiguredQueryProvider>
+          <AppToaster />
+        </LucideProvider>
       </ThemeProvider>
     </ChakraProvider>
   </StrictMode>,

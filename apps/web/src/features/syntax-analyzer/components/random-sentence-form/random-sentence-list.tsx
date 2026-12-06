@@ -7,8 +7,8 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react';
+import { ArrowUpToLine, Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { FiCopy, FiCornerLeftUp } from 'react-icons/fi';
 
 import { Tooltip } from '@/base';
 import { COPY_SENTENCE_SUCCESS_TOAST_DURATION } from '@/features/syntax-editor/constants/settings';
@@ -92,7 +92,7 @@ export default function RandomSentenceList({
                   aria-label={t('generator.useSentence')}
                   onClick={() => onUseSentence(result)}
                 >
-                  <FiCornerLeftUp aria-hidden />
+                  <ArrowUpToLine aria-hidden />
                 </IconButton>
               </Tooltip>
             )}
@@ -101,7 +101,7 @@ export default function RandomSentenceList({
               aria-label={t('generator.copySentence', { sentence: result })}
               onClick={() => copySentence(result)}
             >
-              <FiCopy aria-hidden />
+              <Copy aria-hidden />
             </IconButton>
           </HStack>
         </HStack>

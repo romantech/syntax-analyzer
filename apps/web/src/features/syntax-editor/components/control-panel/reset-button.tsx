@@ -1,7 +1,7 @@
 import { IconButton } from '@chakra-ui/react';
 import { useAtomValue } from 'jotai';
+import { History } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { MdOutlineRestore } from 'react-icons/md';
 
 import { ConfirmPopover } from '@/base';
 import {
@@ -29,7 +29,7 @@ export default function ResetButton() {
         disabled={!isTouched}
         fontSize="22px"
       >
-        <MdOutlineRestore />
+        <History />
       </IconButton>
     </ConfirmPopover>
   );

@@ -1,6 +1,6 @@
 import { CloseButton, createToaster, Icon, Portal, Toast, Toaster } from '@chakra-ui/react';
+import { CircleAlert, CircleCheck, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { BsCheckCircleFill, BsExclamationCircleFill } from 'react-icons/bs';
 
 type ToastOptions = {
   title: string;
@@ -50,7 +50,7 @@ export function AppToaster() {
             }}
           >
             <Icon
-              as={toast.type === 'success' ? BsCheckCircleFill : BsExclamationCircleFill}
+              as={toast.type === 'success' ? CircleCheck : CircleAlert}
               w={5}
               h={6}
               flexShrink={0}
@@ -65,7 +65,9 @@ export function AppToaster() {
                 size="xs"
                 color="inherit"
                 _icon={{ boxSize: 4 }}
-              />
+              >
+                <X />
+              </CloseButton>
             </Toast.CloseTrigger>
           </Toast.Root>
         )}

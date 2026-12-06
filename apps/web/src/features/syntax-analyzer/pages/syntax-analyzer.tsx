@@ -61,7 +61,7 @@ export default function SyntaxAnalyzer() {
               />
             </Suspense>
           </Stack>
-          <Stack gridArea="library" minW={0} pe={{ lg: 9 }} gap={3}>
+          <Stack gridArea="library" minW={0} mt={{ mdDown: 2 }} pe={{ lg: 9 }} gap={3}>
             <Heading as="h2" size={{ base: 'xl', lg: '2xl' }}>
               {t('editor.sentenceList')}
             </Heading>

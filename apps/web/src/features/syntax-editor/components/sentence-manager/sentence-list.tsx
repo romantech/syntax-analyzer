@@ -1,8 +1,8 @@
 import { Stack, StackSeparator, Tabs } from '@chakra-ui/react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { useAtomValue, useSetAtom } from 'jotai';
+import { Meh } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { TbMoodEmpty } from 'react-icons/tb';
 import { TextPlaceholder } from '@/base';
 import { type AnalysisSource, DeletableSentence } from '@/features/syntax-editor';
 import {
@@ -40,7 +40,7 @@ export default function SentenceList({ activeTab, onTabChange }: SentenceListPro
         ))}
       </Tabs.List>
       {tabs.map(({ source }) => (
-        <Tabs.Content value={source} p={0} key={source}>
+        <Tabs.Content value={source} p={0} pt={{ mdDown: 2 }} key={source}>
           <Stack
             gap={0}
             separator={<StackSeparator />}
@@ -49,12 +49,7 @@ export default function SentenceList({ activeTab, onTabChange }: SentenceListPro
             overflowY="auto"
           >
             {!combinedAnalysisList[source].length && (
-              <TextPlaceholder
-                px={1.5}
-                py={3.5}
-                text={t('editor.noUserSentences')}
-                endIcon={TbMoodEmpty}
-              />
+              <TextPlaceholder px={1.5} py={3.5} text={t('editor.noUserSentences')} endIcon={Meh} />
             )}
             {combinedAnalysisList[source].map((analysis, index) => (
               <DeletableSentence

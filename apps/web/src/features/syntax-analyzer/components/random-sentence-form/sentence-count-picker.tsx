@@ -1,7 +1,7 @@
 import { Group, IconButton, NumberInput } from '@chakra-ui/react';
+import { Minus, Plus } from 'lucide-react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { FiMinus, FiPlus } from 'react-icons/fi';
 
 import {
   MAX_PICKER_SENTENCE,
@@ -38,7 +38,7 @@ export default function SentenceCountPicker() {
                 h="full"
                 borderColor="border"
               >
-                <FiMinus />
+                <Minus />
               </IconButton>
             </NumberInput.DecrementTrigger>
             <NumberInput.Input
@@ -60,7 +60,7 @@ export default function SentenceCountPicker() {
                 borderColor="border"
                 borderTopEndRadius="md"
               >
-                <FiPlus />
+                <Plus />
               </IconButton>
             </NumberInput.IncrementTrigger>
           </Group>

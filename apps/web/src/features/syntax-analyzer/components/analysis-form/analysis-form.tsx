@@ -11,9 +11,9 @@ import {
   Text,
   Textarea,
 } from '@chakra-ui/react';
+import { ChevronDown } from 'lucide-react';
 import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { FiChevronDown } from 'react-icons/fi';
 
 import { ConfirmModal } from '@/base';
 import {
@@ -119,8 +119,13 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
         <Flex mt={2} gap={3} flexWrap="wrap" align="center" justify="space-between">
           <Collapsible.Trigger asChild>
             <Button type="button" minH={11} variant="outline">
-              <Collapsible.Indicator aria-hidden _open={{ rotate: '180deg' }}>
-                <FiChevronDown />
+              <Collapsible.Indicator
+                aria-hidden
+                transition="rotate 160ms ease-out"
+                _motionReduce={{ transition: 'none' }}
+                _open={{ rotate: '180deg' }}
+              >
+                <ChevronDown />
               </Collapsible.Indicator>
               {t('generator.heading')}
             </Button>

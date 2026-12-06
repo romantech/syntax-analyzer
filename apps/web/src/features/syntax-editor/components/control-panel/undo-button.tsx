@@ -1,7 +1,7 @@
 import { IconButton } from '@chakra-ui/react';
 import { useAtom } from 'jotai';
+import { Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ImUndo } from 'react-icons/im';
 
 import { clearSelection, Tooltip } from '@/base';
 import { CONTROL_OPEN_POPUP_DELAY, undoRedoActionAtom } from '@/features/syntax-editor';
@@ -22,7 +22,7 @@ export default function UndoButton() {
         disabled={!actionable.undo}
         onClick={onClick}
       >
-        <ImUndo />
+        <Undo2 />
       </IconButton>
     </Tooltip>
   );
