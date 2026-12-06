@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/romantech/syntax-analyzer/compare/v1.9.0...v1.10.0) (2026-12-06)
+
+
+### Features
+
+* **web:** migrate UI icons to Lucide ([#332](https://github.com/romantech/syntax-analyzer/issues/332)) ([037dee7](https://github.com/romantech/syntax-analyzer/commit/037dee79ba8f19187b0266a04c4246ac7befd0d4)), closes [#328](https://github.com/romantech/syntax-analyzer/issues/328)
+
 ## [1.9.0](https://github.com/romantech/syntax-analyzer/compare/v1.8.1...v1.9.0) (2026-12-05)
 
 
