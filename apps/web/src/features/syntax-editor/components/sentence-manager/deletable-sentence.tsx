@@ -64,7 +64,7 @@ export default function DeletableSentence({
       <Tooltip label={t('common.edit')} openDelay={CONTROL_OPEN_POPUP_DELAY}>
         <IconButton
           {...actionButtonProps}
-          ps={hideDeleteButton ? undefined : { mdDown: 2 }}
+          ps={hideDeleteButton ? undefined : { mdDown: 4 }}
           asChild
         >
           <Link
@@ -78,7 +78,6 @@ export default function DeletableSentence({
       {!hideDeleteButton && (
         <IconButton
           {...actionButtonProps}
-          pe={{ mdDown: 2 }}
           type="button"
           aria-label={t('editor.deleteSentenceLabel', { sentence: sentenceText })}
           onClick={onOpen}
