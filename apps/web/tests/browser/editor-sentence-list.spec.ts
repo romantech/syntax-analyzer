@@ -1,0 +1,211 @@
+import { expect, test } from '@playwright/test';
+
+test('long saved sentences fit their rows and scroll beside the list', async ({
+  page,
+  isMobile,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('syntax-analyzer-language', 'en');
+    const saved = Array.from({ length: 16 }, (_, index) => {
+      const sentence =
+        `The museum opens early on quiet winter mornings before visitor ${index} arrives.`.split(
+          ' ',
+        );
+      return {
+        id: `museum-${index}`,
+        source: 'user',
+        sentence,
+        createdAt: '2026-12-01T00:00:00.000Z',
+        rootSegment: {
+          id: 123456789,
+          begin: 0,
+          end: sentence.length,
+          constituents: [],
+          children: [],
+        },
+        isAnalyzedByGPT: false,
+      };
+    });
+    localStorage.setItem('userAnalysisList', JSON.stringify(saved));
+  });
+  await page.goto('/editor/sample/0');
+  if (isMobile) await page.getByRole('button', { name: 'Sentence list', exact: true }).tap();
+
+  await page.getByRole('tab', { name: 'My sentences' }).click();
+
+  const saved = page.getByRole('tabpanel', { name: 'My sentences' });
+  const rows = saved.getByRole('link');
+  await expect(rows).toHaveCount(16);
+  await expect
+    .poll(() =>
+      rows.evaluateAll((links) =>
+        links.every((link) => link.scrollHeight <= link.clientHeight + 1),
+      ),
+    )
+    .toBe(true);
+  await expect
+    .poll(() => saved.evaluate((panel) => panel.scrollHeight > panel.clientHeight))
+    .toBe(true);
+  const rowRight = await rows.first().evaluate((row) => row.getBoundingClientRect().right);
+  const panelRight = await saved.evaluate((panel) => panel.getBoundingClientRect().right);
+  expect(panelRight - rowRight).toBeGreaterThanOrEqual(isMobile ? 12 : 8);
+  if (!isMobile) {
+    const cardRight = await page
+      .locator('.chakra-card__root')
+      .filter({ has: saved })
+      .evaluate((card) => card.getBoundingClientRect().right);
+    expect(cardRight - panelRight).toBeGreaterThan(0);
+    expect(cardRight - panelRight).toBeLessThanOrEqual(8);
+  }
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect(rows.last()).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('tab', { name: 'My sentences' })).toBeInViewport();
+});
+
+test('the sentence list animates between the empty tab and the sample list', async ({
+  page,
+  isMobile,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.goto('/editor/sample/0');
+  if (isMobile) await page.getByRole('button', { name: 'Sentence list', exact: true }).tap();
+
+  const samples = page.getByRole('tabpanel', { name: 'Sample sentences' });
+  await expect(samples.getByRole('link').first()).toBeVisible();
+  const height = await samples.evaluate((panel) => panel.clientHeight);
+  const panels = page.getByRole('tabpanel', { includeHidden: true }).first().locator('..');
+  await panels.evaluate((group) => {
+    let completedTransitions = 0;
+    group.addEventListener('transitionend', (event) => {
+      if (event.target === group && event.propertyName === 'height') {
+        group.dataset.completedTransitions = String(++completedTransitions);
+      }
+    });
+  });
+
+  await page.getByRole('tab', { name: 'My sentences' }).click();
+  const empty = page.getByRole('tabpanel', { name: 'My sentences' });
+  await expect(empty.getByText("You haven't added any sentences yet")).toBeVisible();
+  await expect(panels).toHaveAttribute('data-completed-transitions', '1');
+  expect(await empty.evaluate((panel) => panel.clientHeight)).toBeLessThan(height);
+
+  await page.getByRole('tab', { name: 'Sample sentences' }).click();
+  await expect(panels).toHaveAttribute('data-completed-transitions', '2');
+  expect(await samples.evaluate((panel) => panel.clientHeight)).toBe(height);
+});
+
+test('switching sentences confirms unsaved tags and keeps them when cancelled', async ({
+  page,
+  isMobile,
+}) => {
+  const userSentence = 'We practice every day.';
+  const firstSample = 'Global warming is a significant issue that needs our immediate attention.';
+  const secondSample = 'The idea that she proposed was innovative.';
+  await page.addInitScript(() => {
+    localStorage.setItem('syntax-analyzer-language', 'en');
+    localStorage.setItem(
+      'userAnalysisList',
+      JSON.stringify([
+        {
+          id: 'practice',
+          source: 'user',
+          sentence: ['We', 'practice', 'every', 'day', '.'],
+          createdAt: '2026-12-01T00:00:00.000Z',
+          rootSegment: { id: 123456789, begin: 0, end: 5, constituents: [], children: [] },
+          isAnalyzedByGPT: false,
+        },
+      ]),
+    );
+  });
+  await page.goto('/editor/sample/0');
+
+  const region = page.getByRole('region', { name: 'Sentence structure' });
+  const save = page.getByRole('button', { name: 'Save tags', exact: true });
+  const openList = page.getByRole('button', { name: 'Sentence list', exact: true });
+  const sheet = page.getByRole('dialog', { name: 'Sentence list' });
+  const list = isMobile ? sheet : page;
+  const confirmation = page.getByRole('alertdialog', { name: 'Switch sentences?' });
+  const firstRow = list.getByRole('link', { name: firstSample });
+  const sampleTab = list.getByRole('tab', { name: 'Sample sentences' });
+  const userTab = list.getByRole('tab', { name: 'My sentences' });
+  const userRow = list.getByRole('link', { name: userSentence });
+  const close = sheet.getByRole('button', { name: 'Close', exact: true });
+
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Choose a tag' }).tap();
+    await page
+      .getByRole('dialog', { name: 'Choose a tag' })
+      .getByRole('button', { name: 'Subject', exact: true })
+      .tap();
+    await region.getByRole('button', { name: 'Word 1: Global' }).tap();
+    await page.getByRole('button', { name: 'Apply', exact: true }).tap();
+    await openList.tap();
+  } else {
+    await page
+      .getByRole('region', { name: /^General/ })
+      .getByRole('button', { name: 'Subject', exact: true })
+      .click();
+    await region.getByText('Global', { exact: true }).click();
+  }
+
+  await expect(firstRow).toHaveAttribute('aria-current', 'page');
+  await firstRow.click();
+  await expect(confirmation).toBeHidden();
+  if (isMobile) {
+    await expect
+      .poll(async () => {
+        const [first, second, button] = await Promise.all([
+          userTab.boundingBox(),
+          sampleTab.boundingBox(),
+          close.boundingBox(),
+        ]);
+        return (
+          !!first &&
+          !!second &&
+          !!button &&
+          Math.abs(first.y - second.y) < 2 &&
+          Math.abs(first.y - button.y) < 2 &&
+          button.x >= second.x + second.width
+        );
+      })
+      .toBe(true);
+    await close.tap();
+    await expect(sheet).toBeHidden();
+    await expect(openList).toBeFocused();
+    await expect(save).toBeEnabled();
+    await openList.tap();
+  }
+
+  await userTab.click();
+  await userRow.click();
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirmation).toBeHidden();
+  await expect(page).toHaveURL(/\/editor\/sample\/0$/);
+  await expect(userRow).toBeVisible();
+  if (isMobile) {
+    await close.tap();
+    await expect(sheet).toBeHidden();
+  }
+  await expect(region.getByText('Global', { exact: true })).toBeVisible();
+  await expect(save).toBeEnabled();
+  await expect(region.locator('[data-constituent-label="subject"]')).toHaveCount(2);
+
+  if (isMobile) await openList.tap();
+  await userRow.click();
+  await confirmation.getByRole('button', { name: 'Switch sentence', exact: true }).click();
+  await expect(page).toHaveURL(/\/editor\/user\/0$/);
+  await expect(sheet).toBeHidden();
+  await expect(region.getByText('practice', { exact: true })).toBeVisible();
+  await expect(save).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+
+  if (isMobile) await openList.tap();
+  await expect(userRow).toHaveAttribute('aria-current', 'page');
+  await sampleTab.click();
+  await list.getByRole('link', { name: secondSample }).click();
+  await expect(page).toHaveURL(/\/editor\/sample\/1$/);
+  await expect(sheet).toBeHidden();
+  await expect(region.getByText('innovative', { exact: true })).toBeVisible();
+});

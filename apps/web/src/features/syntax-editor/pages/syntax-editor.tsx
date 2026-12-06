@@ -1,4 +1,4 @@
-import { Box, Flex, Grid, ScrollArea } from '@chakra-ui/react';
+import { Box, Flex, Grid, ScrollArea, Stack } from '@chakra-ui/react';
 import { useAtomValue } from 'jotai';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,8 +13,8 @@ import {
   TagListAccordion,
   TapSelectionControls,
   useAnalysisDataLoader,
-  useSyntaxEditorInitializer,
 } from '@/features/syntax-editor';
+import EditorSentenceList from '../components/sentence-manager/editor-sentence-list';
 
 const SHORT_VIEWPORT = '@media (max-height: 24rem)';
 const SENTENCE_ROW = 'minmax(calc(4rem + var(--horizontal-scrollbar-overlap)), 1fr)';
@@ -25,7 +25,6 @@ export default function SyntaxEditor() {
   const isTapMode = useOutletContext<boolean>();
   const sentenceRegionRef = useRef<HTMLDivElement>(null);
 
-  useSyntaxEditorInitializer({ resetOnUnmount: true });
   useAnalysisDataLoader();
   useBeforeUnload(isTouched);
 
@@ -41,7 +40,7 @@ export default function SyntaxEditor() {
     <Flex direction="column" flex={1} minH={isTapMode ? 0 : undefined}>
       <Grid
         templateColumns={isTapMode ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 288px'}
-        templateRows={isTapMode ? `auto auto ${SENTENCE_ROW}` : undefined}
+        templateRows={isTapMode ? `auto auto ${SENTENCE_ROW}` : 'auto auto 1fr'}
         flex={1}
         alignContent="start"
         alignItems="start"
@@ -69,11 +68,16 @@ export default function SyntaxEditor() {
           text={isTapMode ? t('editor.tapInstructions') : t('editor.pointerInstructions')}
         />
         {isTapMode ? (
-          <TagDisplayControls isTapMode />
+          <TagDisplayControls isTapMode>
+            <EditorSentenceList isTapMode />
+          </TagDisplayControls>
         ) : (
           <>
             <TagListAccordion minW={0} />
-            <ControlPanel />
+            <Stack gridColumn={2} gridRow="2 / span 2" gap={3} minW={0}>
+              <ControlPanel />
+              <EditorSentenceList />
+            </Stack>
           </>
         )}
         {isTapMode ? (
@@ -113,7 +117,7 @@ export default function SyntaxEditor() {
           </ScrollArea.Root>
         ) : (
           <Box
-            gridColumn="1 / -1"
+            gridColumn={1}
             minW={0}
             overflow="auto"
             pb={4}

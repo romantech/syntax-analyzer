@@ -111,7 +111,7 @@ export const hasAddedTagAtom = atom((get) => {
 });
 
 export const isSegmentTouchedAtom = atom((get) => {
-  const segmentFromAnalysis = get(selectedAnalysisAtom)?.rootSegment;
+  const segmentFromAnalysis = get(selectedAnalysisAtom)?.rootSegment ?? null;
   const segmentFromHistory = get(currentSegmentFromHistoryAtom);
   return segmentFromAnalysis !== segmentFromHistory;
 });
