@@ -282,6 +282,18 @@
       "description": "slower や more dangerous のように、性質や状態の程度を比べる形容詞の形",
       "name": "比較級の形容詞"
     },
+    "tag41": {
+      "description": "名詞や主語の性質や状態を表す語",
+      "name": "形容詞"
+    },
+    "tag42": {
+      "description": "名詞や代名詞などを目的語に取り、文のほかの要素との関係を表す語",
+      "name": "前置詞"
+    },
+    "tag43": {
+      "description": "what や who など、直接疑問文や間接疑問文で人や物を尋ねる代名詞",
+      "name": "疑問代名詞"
+    },
     "tag5": {
       "description": "動作の受け手や恩恵を受ける人などを表す語や句",
       "name": "間接目的語"

@@ -578,6 +578,144 @@ test('distinguishes a perfect participle from the same verb in the simple past',
   ]);
 });
 
+test('separates adjective heads, stranded prepositions, and full infinitival complements', async (context) => {
+  const mainClause = [
+    { begin: 0, end: 1, tags: ['subject'] },
+    { begin: 1, end: 2, tags: ['do-support auxiliary'] },
+    { begin: 2, end: 3, tags: ['adverb'] },
+    { begin: 3, end: 4, tags: ['verb'] },
+  ];
+  const infinitive = { begin: 4, end: 6, tags: ['to-infinitive'] };
+  const read = { begin: 2, end: 4, tags: ['to-infinitive'] };
+  const theBook = { begin: 4, end: 6, tags: ['object', 'noun phrase'] };
+  const indirectQuestion = [
+    { begin: 6, end: 12, tags: ['object', 'noun clause'] },
+    {
+      begin: 6,
+      end: 7,
+      tags: ['interrogative pronoun', 'prepositional object'],
+    },
+    { begin: 7, end: 9, tags: ['subject', 'noun phrase'] },
+    { begin: 9, end: 10, tags: ['verb'] },
+    { begin: 10, end: 12, tags: ['subject complement', 'adjectival phrase'] },
+    { begin: 10, end: 11, tags: ['adjective'] },
+    { begin: 11, end: 12, tags: ['preposition'] },
+  ];
+  const afraidSpans = [
+    { begin: 0, end: 1, tags: ['subject'] },
+    { begin: 1, end: 2, tags: ['verb'] },
+    { begin: 2, end: 7, tags: ['object', 'noun clause'] },
+    {
+      begin: 2,
+      end: 3,
+      tags: ['interrogative pronoun', 'prepositional object'],
+    },
+    { begin: 3, end: 4, tags: ['subject'] },
+    { begin: 4, end: 5, tags: ['verb'] },
+    { begin: 5, end: 7, tags: ['subject complement', 'adjectival phrase'] },
+    { begin: 5, end: 6, tags: ['adjective'] },
+    { begin: 6, end: 7, tags: ['preposition'] },
+  ];
+  await assertAnalysisSpans(context, [
+    {
+      sentence: 'I do not want to know what that character is capable of !',
+      spans: [
+        ...mainClause,
+        { begin: 4, end: 12, tags: ['object', 'infinitive phrase'] },
+        infinitive,
+        ...indirectQuestion,
+      ],
+      modelSpans: [
+        ...mainClause,
+        {
+          ...infinitive,
+          tags: ['object', 'infinitive phrase', 'to-infinitive'],
+        },
+        ...indirectQuestion,
+      ],
+    },
+    {
+      sentence: 'She is capable of solving the problem .',
+      spans: [
+        { begin: 0, end: 1, tags: ['subject'] },
+        { begin: 1, end: 2, tags: ['verb'] },
+        { begin: 2, end: 7, tags: ['subject complement', 'adjectival phrase'] },
+        { begin: 2, end: 3, tags: ['adjective'] },
+        { begin: 3, end: 7, tags: ['prepositional phrase'] },
+        { begin: 3, end: 4, tags: ['preposition'] },
+        { begin: 4, end: 7, tags: ['prepositional object', 'gerund phrase'] },
+        { begin: 4, end: 5, tags: ['gerund'] },
+        { begin: 5, end: 7, tags: ['object', 'noun phrase'] },
+      ],
+    },
+    {
+      sentence: 'I want to read the book .',
+      spans: [
+        { begin: 0, end: 1, tags: ['subject'] },
+        { begin: 1, end: 2, tags: ['verb'] },
+        { begin: 2, end: 6, tags: ['object', 'infinitive phrase'] },
+        read,
+        theBook,
+      ],
+      modelSpans: [
+        { begin: 0, end: 1, tags: ['subject'] },
+        { begin: 1, end: 2, tags: ['verb'] },
+        { ...read, tags: ['object', 'infinitive phrase', 'to-infinitive'] },
+        theBook,
+      ],
+    },
+    {
+      sentence: 'I know what she is afraid of .',
+      spans: afraidSpans,
+      modelSpans: [
+        ...afraidSpans
+          .slice(0, -1)
+          .map((span) =>
+            span.tags.includes('noun clause') ? { ...span, end: 8 } : span,
+          ),
+        { begin: 6, end: 7, tags: ['prepositional phrase', 'preposition'] },
+      ],
+    },
+  ]);
+});
+
+test('trims terminal punctuation from nested complements without accepting crossing spans', async (context) => {
+  const spans = [
+    { begin: 0, end: 1, tags: ['subject'] },
+    { begin: 1, end: 2, tags: ['verb'] },
+    { begin: 2, end: 5, tags: ['object', 'infinitive phrase'] },
+    { begin: 2, end: 4, tags: ['to-infinitive'] },
+    {
+      begin: 4,
+      end: 5,
+      tags: ['subject complement', 'adjectival phrase', 'adjective'],
+    },
+  ];
+  await assertAnalysisSpans(context, [
+    {
+      sentence: 'I want to be happy .',
+      spans,
+      modelSpans: [
+        ...spans.slice(0, 2),
+        { ...spans[2], end: 6 },
+        spans[3],
+        { begin: 4, end: 6, tags: ['subject complement', 'adjectival phrase'] },
+        { begin: 4, end: 5, tags: ['adjective'] },
+      ],
+    },
+    {
+      sentence: 'I hope to be happy .',
+      spans,
+      invalidSpans: [
+        { begin: 1, end: 5, tags: ['verb phrase'] },
+        ...spans.slice(0, 2),
+        { ...spans[2], end: 6 },
+        ...spans.slice(3),
+      ],
+    },
+  ]);
+});
+
 test('keeps the subject outside inverted verb groups and preserves contiguous verb groups', async (context) => {
   const museumSpans = [
     { begin: 0, end: 1, tags: ['do-support auxiliary'] },

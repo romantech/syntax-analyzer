@@ -283,6 +283,18 @@
       "description": "An adjective form that compares a quality or degree, as in slower or more dangerous",
       "name": "Comparative adjective"
     },
+    "tag41": {
+      "description": "A word that describes a quality or state",
+      "name": "Adjective"
+    },
+    "tag42": {
+      "description": "A word that takes an object and relates it to another part of the sentence",
+      "name": "Preposition"
+    },
+    "tag43": {
+      "description": "A pronoun such as what or who that asks about a person or thing in a direct or indirect question",
+      "name": "Interrogative pronoun"
+    },
     "tag5": {
       "description": "A word or phrase that identifies the recipient or beneficiary of an action",
       "name": "Indirect object"

@@ -66,6 +66,9 @@ const syntaxTagInstructions = `Use these tag rules when they differ from earlier
 - Tag modal auxiliaries as "modal verb", auxiliary HAVE forming the perfect as "perfect auxiliary", BE forming the progressive as "progressive auxiliary", BE forming the passive as "passive auxiliary", and auxiliary DO in questions, negation, or emphasis as "do-support auxiliary". Each auxiliary gets its own tag.
 - In a verb group with auxiliaries, always tag the overt main verb separately as "verb". Also tag the whole group as "verb" when it can be covered by a contiguous span without crossing other constituents. In "would worry", tag "would worry" as "verb", "would" as "modal verb", and "worry" as "verb". Use "verb" for lexical and copular uses of BE, DO, and HAVE. Do not create a main-verb tag for a verb omitted by ellipsis.
 - Tag a linking verb as "verb" on its own token and put "subject complement" on the full complement. When the linking verb and complement form a contiguous predicate, tag it "verb phrase" only; the "verb" span excludes the complement. In "Because the trail was steep, Maya chose the slower route", tag "was steep" as "verb phrase", "was" as "verb", and "steep" as "subject complement". Keep the fronted "adverbial clause" separate from the following "independent clause", excluding the separating comma and sentence-ending punctuation.
+- When a predicative adjective takes a prepositional phrase, give the entire adjective-headed complement both "subject complement" and "adjectival phrase". Tag the adjective head as "adjective" (or "comparative adjective" for a comparative form) and nest the prepositional phrase inside it. In ["She", "is", "capable", "of", "solving", "the", "problem", "."], tag "capable of solving the problem" [2, 7) as "subject complement" and "adjectival phrase", "capable" [2, 3) as "adjective", "of solving the problem" [3, 7) as "prepositional phrase", "of" [3, 4) as "preposition", and "solving the problem" [4, 7) as "prepositional object" and "gerund phrase". The adjective phrase, prepositional phrase, and gerund phrase all end before the period. Keep "the problem" [5, 7) as "object" and "noun phrase" inside the gerund phrase.
+- If a predicative adjective has a stranded preposition immediately after it, include that preposition in both the "subject complement" and "adjectival phrase" spans. Tag the preposition itself only as "preposition". Give its fronted standalone wh-pronoun both "interrogative pronoun" and "prepositional object". Do not join the preposition and the pronoun across intervening words. In ["I", "know", "what", "she", "is", "afraid", "of", "."], tag "what she is afraid of" [2, 7) as "object" and "noun clause", "what" [2, 3) as "interrogative pronoun" and "prepositional object", "afraid of" [5, 7) as "subject complement" and "adjectival phrase", "afraid" [5, 6) as "adjective", and "of" [6, 7) as "preposition". All spans exclude the period.
+- Give a selected to-infinitival complement of a verb such as "want" both "object" and "infinitive phrase" on the full span, including any objects or other complements of the infinitive. Use "to-infinitive" on the contiguous "to" plus base verb alone. In ["I", "do", "not", "want", "to", "know", "what", "that", "character", "is", "capable", "of", "!"], tag "to know what that character is capable of" [4, 12) as "object" and "infinitive phrase", "to know" [4, 6) as "to-infinitive", "what that character is capable of" [6, 12) as "object" and "noun clause", "that character" [7, 9) as "subject" and "noun phrase", and "capable of" [10, 12) as "subject complement" and "adjectival phrase". The full infinitive phrase in "I want to read the book" is "to read the book"; "the book" is the object of "read". An infinitive of purpose still takes "adverbial" and "infinitive phrase".
 - Tag comparative adjectives such as "slower" and "better" on their own tokens and periphrastic forms such as "more dangerous" or "less steep" on the span including the degree word as "comparative adjective". Keep any larger modifier or complement spans and their tags. For "the slower route", keep "noun phrase" and "object" on the whole object and use "comparative adjective" for "slower" instead of "adjectival phrase". Tag comparative subject complements too. Do not use "comparative adjective" for comparative adverbs (as in "runs faster"), ordinary adjectives, or superlatives.
 - When the main verb is the past participle selected by perfect HAVE, add "past participle" alongside "verb" on that token, even if an adverb or an inverted subject intervenes. In "has finished", keep "verb" on the whole group, tag "has" as "perfect auxiliary", and give "finished" both "verb" and "past participle". Use the specific form tag in place of the generic "participle". In "She finished early", "finished" is a finite past-tense verb. In "She has been studying", "studying" is the main verb in the -ing form. Neither of those main verbs takes the "past participle" tag.
 - In an inverted question, tag the auxiliary and the main verb on separate spans. In "Does the museum close early?", tag "Does" as "do-support auxiliary", "the museum" as "subject" and "noun phrase", and "close" as "verb". Never use "verb" or "verb phrase" for a span that joins the fronted auxiliary to the rest of the verb group across the subject. Keep contiguous verb groups after the subject, such as "have stayed" in "Could she have stayed?".`;
@@ -108,12 +111,21 @@ const buildAnalysis = (sentence: string[], spans: Spans) => {
   };
 
   const rootSegment = makeSegment(0, sentence.length);
-  const stack = [rootSegment];
+  const stack = [{ end: sentence.length, segment: rootSegment }];
 
-  // At the same start position, visit wider ranges before their descendants.
-  for (const { begin, end, tags } of spans.toSorted(
+  const orderedSpans = spans.toSorted(
     (a, b) => a.begin - b.begin || b.end - a.end,
-  )) {
+  );
+  const terminalObject = /^[.!?]$/u.test(sentence.at(-1) ?? '')
+    ? orderedSpans.find(
+        ({ end, tags }) =>
+          end === sentence.length &&
+          tags.includes('object') &&
+          (tags.includes('infinitive phrase') || tags.includes('noun clause')),
+      )
+    : undefined;
+
+  for (const { begin, end, tags } of orderedSpans) {
     if (
       begin >= end ||
       end > sentence.length ||
@@ -125,16 +137,23 @@ const buildAnalysis = (sentence: string[], spans: Spans) => {
     while (stack.length > 1 && begin >= stack[stack.length - 1].end) {
       stack.pop();
     }
-    const parent = stack[stack.length - 1];
-    if (end > parent.end) return null;
+    const { end: parentEnd, segment: parent } = stack[stack.length - 1];
+    if (end > parentEnd) return null;
 
+    // Validate original ranges and trim the shared endpoint only in the output tree.
+    const segmentEnd =
+      terminalObject &&
+      end === terminalObject.end &&
+      begin >= terminalObject.begin
+        ? end - 1
+        : end;
     const sameRange =
-      parent !== rootSegment && parent.begin === begin && parent.end === end;
-    const segment = sameRange ? parent : makeSegment(begin, end);
-    if (!sameRange) {
-      parent.children.push(segment);
-      stack.push(segment);
-    }
+      parent !== rootSegment &&
+      parent.begin === begin &&
+      parent.end === segmentEnd;
+    const segment = sameRange ? parent : makeSegment(begin, segmentEnd);
+    if (!sameRange) parent.children.push(segment);
+    if (!sameRange || end !== parentEnd) stack.push({ end, segment });
 
     for (const label of tags) {
       if (!addTag(segment, label)) return null;
@@ -235,7 +254,29 @@ const buildAnalysis = (sentence: string[], spans: Spans) => {
       let begin = segment.begin;
       for (const child of segment.children) {
         if (begin < child.begin) children.push(makeSegment(begin, child.begin));
-        children.push(...finalizeSegment(child));
+        const previous = children.at(-1);
+        // shortcut: extend a tagged to + verb only across one adjacent noun phrase or noun clause tagged as object.
+        if (
+          previous?.end === child.begin &&
+          previous.end - previous.begin === 2 &&
+          sentence[previous.begin].toLowerCase() === 'to' &&
+          hasTag(previous, 'to-infinitive') &&
+          hasTag(previous, 'object') &&
+          hasTag(previous, 'infinitive phrase') &&
+          (hasTag(child, 'noun clause') || hasTag(child, 'noun phrase')) &&
+          hasTag(child, 'object')
+        ) {
+          const complement = makeSegment(previous.begin, child.end);
+          addTag(complement, 'object');
+          addTag(complement, 'infinitive phrase');
+          previous.constituents = previous.constituents.filter(
+            ({ label }) => label !== 'object' && label !== 'infinitive phrase',
+          );
+          complement.children = [previous, ...finalizeSegment(child)];
+          children[children.length - 1] = complement;
+        } else {
+          children.push(...finalizeSegment(child));
+        }
         begin = child.end;
       }
       if (begin < segment.end) children.push(makeSegment(begin, segment.end));
