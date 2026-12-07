@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.12.0](https://github.com/romantech/syntax-analyzer/compare/v1.11.1...v1.12.0) (2026-12-07)
+
+
+### Features
+
+* **web:** add bulk deletion for saved sentences ([#348](https://github.com/romantech/syntax-analyzer/issues/348)) ([82ae787](https://github.com/romantech/syntax-analyzer/commit/82ae787d8e291fb6801165ac7899ba230bbc4c69)), closes [#344](https://github.com/romantech/syntax-analyzer/issues/344)
+
+
+### Bug Fixes
+
+* **web:** align remaining count spacing across digit lengths ([#352](https://github.com/romantech/syntax-analyzer/issues/352)) ([aaa20d0](https://github.com/romantech/syntax-analyzer/commit/aaa20d0aaa3130b2b068a738520240db7f02a2f0)), closes [#351](https://github.com/romantech/syntax-analyzer/issues/351)
+* **web:** normalize Lucide icon sizing and stroke width ([#353](https://github.com/romantech/syntax-analyzer/issues/353)) ([9d096e6](https://github.com/romantech/syntax-analyzer/commit/9d096e67a20e757ef3ebee128bfb7bffe3dd0244))
+
 ## [1.11.1](https://github.com/romantech/syntax-analyzer/compare/v1.11.0...v1.11.1) (2026-12-06)
 
 
