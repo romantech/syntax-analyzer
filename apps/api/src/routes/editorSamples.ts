@@ -37,6 +37,7 @@ const hasValidRanges = ({
 const sampleSchema = z
   .object({
     id: z.string().regex(/^[\w-]{21}$/),
+    order: z.int().nonnegative(),
     source: z.literal('sample'),
     createdAt: z.iso.datetime(),
     sentence: z.array(z.string().min(1)).min(1),
@@ -50,20 +51,23 @@ const sampleSchema = z
       hasValidRanges(rootSegment),
   );
 
-const samplesSchema = z
-  .array(sampleSchema)
-  .refine(
-    (samples) => new Set(samples.map(({ id }) => id)).size === samples.length,
-  );
+const samplesSchema = z.array(
+  z
+    .tuple([z.string(), sampleSchema])
+    .refine(([id, sample]) => id === sample.id),
+);
 
-export const createEditorSamplesHandler = (redis: Pick<Redis, 'get'>) =>
+export const createEditorSamplesHandler = (redis: Pick<Redis, 'hgetall'>) =>
   asyncHandler(async (_req, res) => {
     res.set('Cache-Control', 'no-store');
 
     let payload: unknown;
     try {
-      const stored = await redis.get(EDITOR_SAMPLES_KEY);
-      payload = stored === null ? null : JSON.parse(stored);
+      const fields = await redis.hgetall(EDITOR_SAMPLES_KEY);
+      payload = Object.entries(fields).map(([id, value]) => [
+        id,
+        JSON.parse(value),
+      ]);
     } catch {
       throw new CustomError(503, 'Editor samples are unavailable.');
     }
@@ -72,5 +76,12 @@ export const createEditorSamplesHandler = (redis: Pick<Redis, 'get'>) =>
     if (!samples.success)
       throw new CustomError(503, 'Editor samples are unavailable.');
 
-    res.json(samples.data);
+    const ordered = samples.data
+      .map(([, sample]) => sample)
+      .sort(
+        (left, right) =>
+          left.order - right.order || left.id.localeCompare(right.id, 'en'),
+      )
+      .map(({ order: _order, ...sample }) => sample);
+    res.json(ordered);
   });

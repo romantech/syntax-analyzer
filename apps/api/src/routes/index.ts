@@ -8,7 +8,7 @@ import { createReadinessHandler, healthRouter } from './health';
 
 export const setupRoutes = (
   app: Application,
-  redis: Pick<Redis, 'get' | 'ping' | 'status'>,
+  redis: Pick<Redis, 'hgetall' | 'ping' | 'status'>,
 ) => {
   app.use(ignoreFavicon);
   app.use(robotsRouter);

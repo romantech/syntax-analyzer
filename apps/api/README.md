@@ -13,7 +13,7 @@ Readiness responses are served with `Cache-Control: no-store`.
 
 ### List editor samples
 
-`GET /editor/samples` is a public read-only endpoint. HTTP 200 returns the ordered array of [`TAnalysis`](../web/src/features/syntax-editor/types/analysis.ts) objects with `source: "sample"`. Each ID is a unique, stable 21-character string containing letters, digits, underscores, or hyphens. An empty catalog returns `[]`. If Redis is unavailable or the `editor:samples` value is missing or invalid, the endpoint returns HTTP 503 with `{"status":"error","message":"Editor samples are unavailable."}`. Responses use `Cache-Control: no-store`.
+`GET /editor/samples` is a public read-only endpoint. HTTP 200 returns an array of [`TAnalysis`](../web/src/features/syntax-editor/types/analysis.ts) objects with `source: "sample"`. The API sorts the `editor:samples` hash entries by ascending `order` and breaks ties by ID. The stored `order` field is omitted from the response. Each hash field name must match the sample's stable 21-character ID containing letters, digits, underscores, or hyphens. An empty catalog returns `[]`, including when the hash key is absent. If Redis is unavailable or a stored entry is invalid, the endpoint returns HTTP 503 with `{"status":"error","message":"Editor samples are unavailable."}`. Responses use `Cache-Control: no-store`.
 
 ### Analyze Sentence Syntax
 

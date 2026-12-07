@@ -46,14 +46,19 @@ HTTP 테스트는 운영과 같은 `createServer`에서 라우트와 오류 처�
 
 ### 편집기 샘플 등록과 변경
 
-Redis의 `editor:samples` 키에 샘플 배열을 JSON 문자열로 저장한다. 최초 등록에는 [기존 샘플 5개를 담은 원본](../apps/api/data/editor-samples.json)을 사용한다. 아래 명령은 저장소 루트에서 `localhost:6379`의 개발 Redis에 등록한다.
+`editor:samples`를 Redis Hash로 등록한다. 필드명은 샘플의 `id`이고, 값은 `order`를 포함한 샘플 한 건의 JSON 문자열이다. API는 `order` 오름차순으로 정렬하고, 순서가 같으면 ID로 정렬한다. `order`는 0 이상의 정수다. 아래 명령은 저장소 루트에서 [샘플 원본 5개](../apps/api/data/editor-samples.json)를 `localhost:6379`의 개발 Redis에 등록한다.
 
 ```bash
-redis-cli -x SET editor:samples < apps/api/data/editor-samples.json
+jq -c 'to_entries[] | .value + {order: (.key + 1)}' apps/api/data/editor-samples.json |
+  while IFS= read -r sample; do
+    id=$(printf '%s' "$sample" | jq -r '.id')
+    printf '%s' "$sample" | redis-cli -x HSET editor:samples "$id"
+  done
 curl --fail --silent http://localhost:3001/editor/samples
 ```
 
-- 추가·삭제·정렬할 때는 현재 배열을 백업한 뒤, 수정한 전체 배열을 한 번의 `SET`으로 교체한다. 키에는 만료 시간을 설정하지 않는다. 목록을 비우려면 `[]`를 저장한다.
+- 콘솔에서는 Key Type을 `Hash`로 선택하고 TTL을 비워 둔다. JSON 값에 `order`를 추가한 뒤 ID별로 한 필드씩 등록한다.
+- 추가·수정은 `HSET`, 삭제는 `HDEL`로 해당 필드에 적용한다. 마지막 필드를 삭제하면 Hash 키가 사라지고 API는 `[]`를 반환한다.
 
 ## 로컬 목 모드
 

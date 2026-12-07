@@ -3,11 +3,19 @@ const { test } = require('node:test');
 const samples = require('../data/editor-samples.json');
 const { startApp } = require('../test-support/app');
 
-test('serves the current Redis sample list and distinguishes an empty list from a failure', async (context) => {
-  let value = JSON.stringify(samples);
+test('serves the current Redis hash in display order and distinguishes an empty catalog from a failure', async (context) => {
+  const fields = Object.fromEntries(
+    samples
+      .map((sample, index) => [
+        sample.id,
+        JSON.stringify({ ...sample, order: index + 1 }),
+      ])
+      .reverse(),
+  );
+  let value = fields;
   const baseURL = await startApp(context, {
     redis: {
-      get: async (key) => {
+      hgetall: async (key) => {
         assert.equal(key, 'editor:samples');
         return value;
       },
@@ -19,14 +27,23 @@ test('serves the current Redis sample list and distinguishes an empty list from 
   assert.equal(original.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await original.json(), samples);
 
-  for (const current of [samples.slice(1), []]) {
-    value = JSON.stringify(current);
-    const updated = await fetch(url);
-    assert.equal(updated.status, 200);
-    assert.deepEqual(await updated.json(), current);
-  }
+  const added = { ...samples[0], id: 'localAddedSample00001' };
+  value = { ...fields, [added.id]: JSON.stringify({ ...added, order: 0 }) };
+  delete value[samples[0].id];
+  const updated = await fetch(url);
+  assert.equal(updated.status, 200);
+  assert.deepEqual(await updated.json(), [added, ...samples.slice(1)]);
 
-  for (const invalid of [null, '{', JSON.stringify([samples[0], samples[0]])]) {
+  value = {};
+  const empty = await fetch(url);
+  assert.equal(empty.status, 200);
+  assert.deepEqual(await empty.json(), []);
+
+  for (const invalid of [
+    { [samples[0].id]: '{' },
+    { [samples[0].id]: JSON.stringify(samples[0]) },
+    { [samples[1].id]: fields[samples[0].id] },
+  ]) {
     value = invalid;
     const failed = await fetch(url);
     assert.equal(failed.status, 503);

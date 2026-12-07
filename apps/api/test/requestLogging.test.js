@@ -39,7 +39,7 @@ test('logs only allowed request metadata across successful and failed requests',
 
   const baseUrl = await startApp(context, {
     redis: {
-      get: async () => '[]',
+      hgetall: async () => ({}),
       hget: async () => 'Generate sentences about {topics}',
       hmget: async () => analysisPromptValues,
       eval: async (_script, keyCount) => {
