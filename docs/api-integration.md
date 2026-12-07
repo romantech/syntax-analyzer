@@ -8,6 +8,8 @@
 - `GET /analyzer/random-sentences` [랜덤 문장 요청](../apps/web/src/features/syntax-analyzer/api/get-random-sentences.ts)
 - `GET /analyzer/remaining-counts` [잔여 횟수 요청](../apps/web/src/features/syntax-analyzer/api/get-remaining-counts.ts)
 
+- `GET /editor/samples` [편집기 샘플 목록](../apps/api/README.md#list-editor-samples)
+
 ## 로컬 개발
 
 저장소 루트에서 `pnpm install`로 두 앱의 의존성을 설치한다. `pnpm lint`, `pnpm test`, `pnpm build`는 두 앱을 확인하고, `pnpm i18n:check`는 웹 번역을 확인한다.
@@ -41,6 +43,17 @@ Vite 개발 서버는 `/api/`로 시작하는 요청에서 접두사를 제거�
 다른 API 서버를 테스트하려면 `API_PROXY_TARGET=https://api.example.com pnpm dev`로 Vite를 실행한다.
 
 HTTP 테스트는 운영과 같은 `createServer`에서 라우트와 오류 처리 미들웨어를 조립한다. Redis 통합 테스트는 전용 로컬 Redis를 실행한 뒤 `REDIS_TEST_PORT=6379 pnpm --filter syntax-analyzer-api test`로 실행한다. 모델 호출은 테스트에서 대체한다. GitHub Actions는 테스트용 Redis를 제공한다.
+
+### 편집기 샘플 등록과 변경
+
+Redis의 `editor:samples` 키에 샘플 배열을 JSON 문자열로 저장한다. 최초 등록에는 [기존 샘플 5개를 담은 원본](../apps/api/data/editor-samples.json)을 사용한다. 아래 명령은 저장소 루트에서 `localhost:6379`의 개발 Redis에 등록한다.
+
+```bash
+redis-cli -x SET editor:samples < apps/api/data/editor-samples.json
+curl --fail --silent http://localhost:3001/editor/samples
+```
+
+- 추가·삭제·정렬할 때는 현재 배열을 백업한 뒤, 수정한 전체 배열을 한 번의 `SET`으로 교체한다. 키에는 만료 시간을 설정하지 않는다. 목록을 비우려면 `[]`를 저장한다.
 
 ## 로컬 목 모드
 
@@ -82,6 +95,8 @@ Vercel 웹과 Koyeb API는 `main`에서 각각 자동 배포된다. 웹이 새 A
 ### API 선배포와 웹 전환
 
 분석 입력의 토큰 한도를 늘릴 때도 API를 먼저 배포한다. 이전 웹에서 보내던 입력은 새 API가 계속 지원한다.
+
+편집기 샘플을 전환할 때는 API PR을 먼저 머지하고 운영 Redis에 [샘플 원본](../apps/api/data/editor-samples.json)을 `editor:samples`로 등록한다. 운영 API의 `GET /editor/samples` 응답이 HTTP 200이고 샘플 다섯 개를 담았는지 확인한 뒤 웹 PR을 머지한다.
 
 1. **API PR을 먼저 머지한다.** 기존 웹이 읽는 응답 필드를 유지하고 두 계약의 요청·응답과 기존 웹 동작을 검증한다. 현재 정상인 Vercel·Koyeb 배포 ID와 커밋 SHA를 PR에 기록한다.
 2. **Koyeb 운영 배포를 확인한다.** 해당 커밋의 배포가 `Healthy`이고 운영 트래픽을 받으면 [공통 체크리스트](#배포-전후-확인)를 실행한다. 운영 API의 두 계약이나 기존 운영 웹 검증에 실패하면 웹 PR 머지를 보류한다.
