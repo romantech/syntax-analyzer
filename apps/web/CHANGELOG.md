@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.1](https://github.com/romantech/syntax-analyzer/compare/v1.12.0...v1.12.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **analyzer:** distinguish adjectival and infinitival complements ([#354](https://github.com/romantech/syntax-analyzer/issues/354)) ([97af215](https://github.com/romantech/syntax-analyzer/commit/97af21595cda645a3ca3df11084cee1bd5828559)), closes [#310](https://github.com/romantech/syntax-analyzer/issues/310)
+
 ## [1.12.0](https://github.com/romantech/syntax-analyzer/compare/v1.11.1...v1.12.0) (2026-12-07)
 
 
