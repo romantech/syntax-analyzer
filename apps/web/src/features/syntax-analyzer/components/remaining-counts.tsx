@@ -58,7 +58,7 @@ export default function RemainingCounts() {
                           as="span"
                           loading={isPending}
                           display="inline-block"
-                          minW="2ch"
+                          minW={isPending ? '2ch' : undefined}
                           fontSize="2xl"
                           fontWeight="bold"
                           color={isPending ? undefined : countColor}
