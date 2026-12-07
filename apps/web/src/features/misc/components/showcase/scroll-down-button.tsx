@@ -36,7 +36,6 @@ export default function ScrollDownButton(buttonProps: ScrollDownButtonProps) {
       bottom={{ base: 'calc(48px + env(safe-area-inset-bottom, 0px))', lg: '6%' }}
       minW={{ base: '44px', lg: 10 }}
       minH={{ base: '44px', lg: 10 }}
-      fontSize="xl"
       aria-label={t('home.scrollDown')}
       variant="subtle"
       css={{ translate: '-50% 0' }}
