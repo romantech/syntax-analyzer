@@ -51,8 +51,8 @@ export function AppToaster() {
           >
             <Icon
               as={toast.type === 'success' ? CircleCheck : CircleAlert}
-              w={5}
-              h={6}
+              boxSize={5}
+              mt={0.5}
               flexShrink={0}
               aria-hidden
             />

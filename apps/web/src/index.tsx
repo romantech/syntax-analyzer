@@ -31,7 +31,7 @@ createRoot(rootElement).render(
         enableSystem={false}
         storageKey="chakra-ui-color-mode"
       >
-        <LucideProvider size={20}>
+        <LucideProvider size={20} strokeWidth={1.75}>
           <ConfiguredQueryProvider>
             <ReactQueryDevtools initialIsOpen={false} position="bottom" />
             <RouterProvider router={router} />

@@ -122,7 +122,7 @@ export function Header() {
             {externalLinks.map(({ label, href, icon }) => (
               <Button key={href} asChild variant="ghost">
                 <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
-                  <Icon as={icon} boxSize="1.2rem" aria-hidden />
+                  <Icon as={icon} boxSize={icon === BsGithub ? '1.2rem' : 5} aria-hidden />
                 </a>
               </Button>
             ))}

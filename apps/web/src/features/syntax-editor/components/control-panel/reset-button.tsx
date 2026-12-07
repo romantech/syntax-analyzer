@@ -23,12 +23,7 @@ export default function ResetButton() {
       tooltipLabel={t('editor.reset')}
       tooltipDelay={CONTROL_OPEN_POPUP_DELAY}
     >
-      <IconButton
-        variant="subtle"
-        aria-label={t('editor.reset')}
-        disabled={!isTouched}
-        fontSize="22px"
-      >
+      <IconButton variant="subtle" aria-label={t('editor.reset')} disabled={!isTouched}>
         <History />
       </IconButton>
     </ConfirmPopover>
