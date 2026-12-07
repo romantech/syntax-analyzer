@@ -282,6 +282,18 @@
       "description": "slower나 more dangerous처럼 성질이나 상태의 정도를 비교하는 형용사 형태",
       "name": "비교급 형용사"
     },
+    "tag41": {
+      "description": "명사나 주어의 성질 또는 상태를 나타내는 말",
+      "name": "형용사"
+    },
+    "tag42": {
+      "description": "명사나 대명사 등을 목적어로 취해 다른 성분과의 관계를 나타내는 말",
+      "name": "전치사"
+    },
+    "tag43": {
+      "description": "what, who처럼 질문이나 간접의문문에서 사람이나 사물을 묻는 대명사",
+      "name": "의문대명사"
+    },
     "tag5": {
       "description": "동사의 동작이 미치는 대상을 나타내는 단어나 구",
       "name": "간접 목적어"

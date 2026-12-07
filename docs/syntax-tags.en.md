@@ -40,6 +40,9 @@ In `was steep`, `was` is the verb, `steep` is the subject complement, and the fu
 | Conjunction           | conj         | token  | A word that connects grammatical elements                                              |
 | Adverb                | adv          | token  | A word that modifies a verb, adjective, or adverb                                      |
 | Comparative adjective | comp.adj     | token  | An adjective form that compares a quality or degree                                    |
+| Adjective             | adj          | token  | A word that describes a quality or state                                               |
+| Preposition           | prep         | token  | A word that relates its object to another part of the sentence                         |
+| Interrogative pronoun | int.pron     | token  | A pronoun used to ask about a person or thing in a direct or indirect question         |
 | Participle phrase     | pt.phr       | phrase | A phrase made up of a participle and its related elements                              |
 | Prepositional phrase  | prp.phr      | phrase | A phrase consisting of a preposition and its object                                    |
 | Noun phrase           | n.phr        | phrase | A phrase consisting of a noun and its modifiers                                        |

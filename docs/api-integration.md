@@ -32,6 +32,8 @@
 
 연결동사와 주격 보어가 이어지는 `was steep`은 전체에 `verb phrase`, 각 부분에 `verb`와 `subject complement`를 붙인다. 모델이 주격 보어까지 `verb`로 묶으면 서버가 상위 태그를 `verb phrase`로 바로잡는다. `slower`, `better`, `more dangerous`에는 `comparative adjective`를 붙인다. 응답 형식은 기존과 같으며, 이전 웹은 새 태그를 영문으로 표시한다. 번역된 이름과 편집기 선택 항목은 새 웹 배포에서 제공한다.
 
+`to know what she is afraid of`에서 `to know`는 `to-infinitive`, 전체는 `object`와 `infinitive phrase`로 표시한다. 모델이 동사에서 부정사구를 끊고 바로 뒤 명사절이나 명사구에 `object`를 붙이면 서버가 두 범위를 묶는다. `afraid of`는 `subject complement`와 `adjectival phrase`이고, `what`은 `interrogative pronoun`과 `prepositional object`다. 태그 범위는 연속이므로 떨어진 `what`과 `of`의 관계는 각 단어의 태그로 표현한다. `afraid of spiders`처럼 전치사와 목적어가 붙어 있으면 `of spiders`를 형용사구 안의 전치사구로 표시한다.
+
 Vite 개발 서버는 `/api/`로 시작하는 요청에서 접두사를 제거하고 기본적으로 `http://localhost:3001`로 전달한다. 개발 API 포트를 바꾸면 아래의 `API_PROXY_TARGET`도 맞춘다. 같은 네트워크의 모바일에서는 Vite가 출력한 `Network` 주소로 접속한다. 웹 `.env.local`에 개발 API 주소를 넣거나 Express의 `CORS_ORIGIN`에 모바일 접속 주소를 추가할 필요가 없다.
 
 로컬 API는 직접 연결과 Vite 프록시 연결에서 Express 소켓의 상대 주소를 IP별 할당량에 사용한다. 같은 Vite 서버를 거친 PC와 모바일은 Vite에서 API로 연결하는 주소를 공유한다. 로컬 API는 전달 헤더를 무시한다.

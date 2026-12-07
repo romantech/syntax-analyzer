@@ -243,4 +243,22 @@ export const SYNTAX_CONSTITUENTS = /** @type {const} */ ([
     abbreviation: 'comp.adj',
     type: 'token',
   },
+  {
+    elementId: 41,
+    label: 'adjective',
+    abbreviation: 'adj',
+    type: 'token',
+  },
+  {
+    elementId: 42,
+    label: 'preposition',
+    abbreviation: 'prep',
+    type: 'token',
+  },
+  {
+    elementId: 43,
+    label: 'interrogative pronoun',
+    abbreviation: 'int.pron',
+    type: 'token',
+  },
 ]);
