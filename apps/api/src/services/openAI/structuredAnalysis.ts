@@ -111,24 +111,21 @@ const buildAnalysis = (sentence: string[], spans: Spans) => {
   };
 
   const rootSegment = makeSegment(0, sentence.length);
-  const stack = [rootSegment];
+  const stack = [{ end: sentence.length, segment: rootSegment }];
 
-  // Terminal punctuation is outside a selected infinitive or indirect question.
-  const terminalMark = /^[.!?]$/u.test(sentence.at(-1) ?? '');
-  const ranges = spans.map((span) =>
-    terminalMark &&
-    span.end === sentence.length &&
-    span.tags.includes('object') &&
-    (span.tags.includes('infinitive phrase') ||
-      span.tags.includes('noun clause'))
-      ? { ...span, end: span.end - 1 }
-      : span,
-  );
-
-  // At the same start position, visit wider ranges before their descendants.
-  for (const { begin, end, tags } of ranges.sort(
+  const orderedSpans = spans.toSorted(
     (a, b) => a.begin - b.begin || b.end - a.end,
-  )) {
+  );
+  const terminalObject = /^[.!?]$/u.test(sentence.at(-1) ?? '')
+    ? orderedSpans.find(
+        ({ end, tags }) =>
+          end === sentence.length &&
+          tags.includes('object') &&
+          (tags.includes('infinitive phrase') || tags.includes('noun clause')),
+      )
+    : undefined;
+
+  for (const { begin, end, tags } of orderedSpans) {
     if (
       begin >= end ||
       end > sentence.length ||
@@ -140,16 +137,23 @@ const buildAnalysis = (sentence: string[], spans: Spans) => {
     while (stack.length > 1 && begin >= stack[stack.length - 1].end) {
       stack.pop();
     }
-    const parent = stack[stack.length - 1];
-    if (end > parent.end) return null;
+    const { end: parentEnd, segment: parent } = stack[stack.length - 1];
+    if (end > parentEnd) return null;
 
+    // Validate original ranges and trim the shared endpoint only in the output tree.
+    const segmentEnd =
+      terminalObject &&
+      end === terminalObject.end &&
+      begin >= terminalObject.begin
+        ? end - 1
+        : end;
     const sameRange =
-      parent !== rootSegment && parent.begin === begin && parent.end === end;
-    const segment = sameRange ? parent : makeSegment(begin, end);
-    if (!sameRange) {
-      parent.children.push(segment);
-      stack.push(segment);
-    }
+      parent !== rootSegment &&
+      parent.begin === begin &&
+      parent.end === segmentEnd;
+    const segment = sameRange ? parent : makeSegment(begin, segmentEnd);
+    if (!sameRange) parent.children.push(segment);
+    if (!sameRange || end !== parentEnd) stack.push({ end, segment });
 
     for (const label of tags) {
       if (!addTag(segment, label)) return null;

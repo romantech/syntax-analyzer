@@ -679,6 +679,43 @@ test('separates adjective heads, stranded prepositions, and full infinitival com
   ]);
 });
 
+test('trims terminal punctuation from nested complements without accepting crossing spans', async (context) => {
+  const spans = [
+    { begin: 0, end: 1, tags: ['subject'] },
+    { begin: 1, end: 2, tags: ['verb'] },
+    { begin: 2, end: 5, tags: ['object', 'infinitive phrase'] },
+    { begin: 2, end: 4, tags: ['to-infinitive'] },
+    {
+      begin: 4,
+      end: 5,
+      tags: ['subject complement', 'adjectival phrase', 'adjective'],
+    },
+  ];
+  await assertAnalysisSpans(context, [
+    {
+      sentence: 'I want to be happy .',
+      spans,
+      modelSpans: [
+        ...spans.slice(0, 2),
+        { ...spans[2], end: 6 },
+        spans[3],
+        { begin: 4, end: 6, tags: ['subject complement', 'adjectival phrase'] },
+        { begin: 4, end: 5, tags: ['adjective'] },
+      ],
+    },
+    {
+      sentence: 'I hope to be happy .',
+      spans,
+      invalidSpans: [
+        { begin: 1, end: 5, tags: ['verb phrase'] },
+        ...spans.slice(0, 2),
+        { ...spans[2], end: 6 },
+        ...spans.slice(3),
+      ],
+    },
+  ]);
+});
+
 test('keeps the subject outside inverted verb groups and preserves contiguous verb groups', async (context) => {
   const museumSpans = [
     { begin: 0, end: 1, tags: ['do-support auxiliary'] },
