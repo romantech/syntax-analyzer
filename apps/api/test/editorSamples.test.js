@@ -53,3 +53,40 @@ test('serves the current Redis hash in display order and distinguishes an empty 
     });
   }
 });
+
+test('limits sample requests by trusted client IP before reading Redis', async (context) => {
+  let reads = 0;
+  const baseURL = await startApp(context, {
+    isKoyeb: true,
+    redis: {
+      hgetall: async () => {
+        reads += 1;
+        return {};
+      },
+    },
+  });
+  const request = (forwardedFor) =>
+    fetch(`${baseURL}/editor/samples`, {
+      headers: { 'X-Forwarded-For': forwardedFor },
+    });
+
+  for (let count = 0; count < 60; count += 1) {
+    const response = await request('192.0.2.1, 2001:db8:abcd:ab00::1');
+    assert.equal(response.status, 200);
+    await response.json();
+  }
+
+  const blocked = await request('192.0.2.2, 2001:db8:abcd:abff::2');
+  assert.equal(blocked.status, 429);
+  assert.ok(Number(blocked.headers.get('retry-after')) > 0);
+  assert.deepEqual(await blocked.json(), {
+    status: 'error',
+    message: 'Too many sample requests.',
+  });
+  assert.equal(reads, 60);
+
+  const otherClient = await request('192.0.2.2, 2001:db8:abcd:ac00::2');
+  assert.equal(otherClient.status, 200);
+  await otherClient.json();
+  assert.equal(reads, 61);
+});
