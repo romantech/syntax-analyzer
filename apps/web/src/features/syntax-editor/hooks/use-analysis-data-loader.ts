@@ -4,8 +4,10 @@ import { useLocation, useParams } from 'react-router';
 
 import {
   type AnalysisPathParams,
+  isSegmentTouchedAtom,
   sampleSegmentEditsAtom,
   selectedAnalysisAtom,
+  type TAnalysis,
   userAnalysisListAtom,
   useSyntaxEditorInitializer,
 } from '@/features/syntax-editor';
@@ -16,19 +18,28 @@ export const useAnalysisDataLoader = () => {
   const { source, entry } = useParams<AnalysisPathParams>();
   const { pathname, state } = useLocation();
   const sentenceId: string | undefined = state?.sentenceId;
-  const loaded = useRef<{ pathname: string; sentenceId?: string }>(null);
+  const loaded = useRef<{ pathname: string; sentenceId: string; sample?: TAnalysis }>(null);
   const samples = useEditorSamples(source === 'sample' || !source);
   const userAnalyses = useAtomValue(userAnalysisListAtom);
   const sampleEdits = useAtomValue(sampleSegmentEditsAtom);
   const setSelectedAnalysis = useSetAtom(selectedAnalysisAtom);
+  const selectedAnalysis = useAtomValue(selectedAnalysisAtom);
+  const isTouched = useAtomValue(isSegmentTouchedAtom);
   const { initializer } = useSyntaxEditorInitializer({ resetOnUnmount: true });
   const sampleId = entry && (/^\d$/.test(entry) ? LEGACY_SAMPLE_IDS[Number(entry)] : entry);
   const sample = source === 'sample' ? samples.data?.find(({ id }) => id === sampleId) : undefined;
+  const activeDraft =
+    source === 'sample' &&
+    selectedAnalysis?.source === 'sample' &&
+    selectedAnalysis.id === sampleId &&
+    isTouched
+      ? selectedAnalysis
+      : undefined;
 
   useEffect(() => {
     if (
       loaded.current?.pathname === pathname &&
-      (source !== 'sample' || sample) &&
+      (source !== 'sample' || activeDraft || loaded.current.sample === sample) &&
       (!sentenceId || loaded.current.sentenceId === sentenceId)
     ) {
       return;
@@ -39,14 +50,20 @@ export const useAnalysisDataLoader = () => {
       ? userAnalyses.find(({ id }) => id === sentenceId)
       : userAnalyses[Number(entry)];
     const analysis = source === 'user' ? userAnalysis : sample;
-    const editedRoot = sample && sampleEdits.get(sample.id);
+    const edit = sample && sampleEdits.get(sample.id);
+    const compatibleEdit =
+      sample &&
+      edit &&
+      edit.sentence.length === sample.sentence.length &&
+      sample.sentence.every((token, index) => token === edit.sentence[index]);
 
     setSelectedAnalysis(
-      analysis && editedRoot ? { ...analysis, rootSegment: editedRoot } : (analysis ?? null),
+      compatibleEdit ? { ...sample, rootSegment: edit.rootSegment } : (analysis ?? null),
     );
     initializer();
-    loaded.current = analysis ? { pathname, sentenceId: analysis.id } : null;
+    loaded.current = analysis ? { pathname, sentenceId: analysis.id, sample } : null;
   }, [
+    activeDraft,
     entry,
     initializer,
     pathname,
@@ -58,5 +75,5 @@ export const useAnalysisDataLoader = () => {
     userAnalyses,
   ]);
 
-  return { source, sample, samples };
+  return { source, sample: activeDraft ?? sample, samples };
 };

@@ -24,17 +24,7 @@
 
 실제 API를 실행하거나 배포하기 전에 Redis의 `analyzer:prompt` 해시에 `analysis_structured`와 `analysis_structured_retry`를 등록한다. 첫 필드에는 분석용 시스템 프롬프트를, 두 번째 필드에는 범위가 유효하지 않거나 사용 가능한 태그가 없을 때 덧붙일 재시도 지시문을 입력한다. 요청마다 두 필드를 함께 읽으므로 저장값이 바뀌면 다음 요청부터 적용된다. 필드가 없거나 공백이면 HTTP 500을 반환하고 할당량을 복구한다.
 
-서버는 두 분석 프롬프트에 [학습용 태그 규칙](../apps/api/src/services/openAI/structuredAnalysis.ts)을 덧붙인다. 랜덤 문장 생성에 쓸 프롬프트 템플릿은 같은 해시의 `random_sentence` 필드에 등록한다.
-
-의문문에서 주어가 조동사와 본동사를 가르면 각각의 태그를 별도 범위에 둔다. 모델 응답에 주어를 가로지르는 상위 동사 또는 동사구 태그가 들어오면 서버가 해당 태그를 제거한다.
-
-전치사구가 바로 앞 명사를 수식하면 명사구 안에 전치사구를 둔다. 절의 장소를 나타내는 선택적 수식어라면 같은 범위에 전치사구와 부사어 태그를 붙인다. `Which tiny label do shoppers often overlook on tea tins?`처럼 수식 대상을 확정하기 어려우면 `on tea tins`의 전치사구와 `tea tins`의 전치사 목적어를 유지하고 수식 관계는 지정하지 않는다. 모델이 도치 의문문 전체를 조동사와 주어까지 포함하는 목적어 명사구로 묶으면 기존 재시도 절차를 적용한다.
-
-완료 조동사 `have`가 취하는 본동사에는 `verb`와 `past participle`을 함께 붙인다. 같은 동사 범위에서 완료 조동사 바로 뒤에 한 단어짜리 본동사 태그가 있으면 서버가 누락된 과거분사 태그를 보완한다. 이 규칙은 API 배포로 적용된다. 이전 웹도 응답을 읽을 수 있으며, 번역된 과거분사 이름과 편집기 선택 항목은 새 웹 배포에서 제공한다.
-
-연결동사와 주격 보어가 이어지는 `was steep`은 전체에 `verb phrase`, 각 부분에 `verb`와 `subject complement`를 붙인다. 모델이 주격 보어까지 `verb`로 묶으면 서버가 상위 태그를 `verb phrase`로 바로잡는다. `slower`, `better`, `more dangerous`에는 `comparative adjective`를 붙인다. 응답 형식은 기존과 같으며, 이전 웹은 새 태그를 영문으로 표시한다. 번역된 이름과 편집기 선택 항목은 새 웹 배포에서 제공한다.
-
-`to know what she is afraid of`에서 `to know`는 `to-infinitive`, 전체는 `object`와 `infinitive phrase`로 표시한다. 모델이 동사에서 부정사구를 끊고 바로 뒤 명사절이나 명사구에 `object`를 붙이면 서버가 두 범위를 묶는다. `afraid of`는 `subject complement`와 `adjectival phrase`이고, `what`은 `interrogative pronoun`과 `prepositional object`다. 태그 범위는 연속이므로 떨어진 `what`과 `of`의 관계는 각 단어의 태그로 표현한다. `afraid of spiders`처럼 전치사와 목적어가 붙어 있으면 `of spiders`를 형용사구 안의 전치사구로 표시한다.
+서버는 두 분석 프롬프트에 [학습용 태그 규칙](../apps/api/src/services/openAI/structuredAnalysis.ts)을 덧붙인다. [문장 성분 목록](syntax-tags.md)과 [서버의 태깅 보정 테스트](../apps/api/test/structuredAnalysis.test.js)에서 분석 예시를 확인할 수 있다. 랜덤 문장 생성용 프롬프트는 같은 해시의 `random_sentence` 필드에 등록한다.
 
 Vite 개발 서버는 `/api/`로 시작하는 요청에서 접두사를 제거하고 기본적으로 `http://localhost:3001`로 전달한다. 개발 API 포트를 바꾸면 아래의 `API_PROXY_TARGET`도 맞춘다. 같은 네트워크의 모바일에서는 Vite가 출력한 `Network` 주소로 접속한다. 웹 `.env.local`에 개발 API 주소를 넣거나 Express의 `CORS_ORIGIN`에 모바일 접속 주소를 추가할 필요가 없다.
 
@@ -59,8 +49,8 @@ curl --fail --silent http://localhost:3001/editor/samples
 
 - 콘솔에서는 Key Type을 `Hash`로 선택하고 TTL을 비워 둔다. JSON 값에 `order`를 추가한 뒤 ID별로 한 필드씩 등록한다.
 - 추가·수정은 `HSET`, 삭제는 `HDEL`로 해당 필드에 적용한다. 마지막 필드를 삭제하면 Hash 키가 사라지고 API는 `[]`를 반환한다.
-- 기존 샘플의 `id`는 유지한다. 새 문장은 고유한 21자 ID를 사용한다. `/editor/sample/<id>` 링크를 공유할 수 있고, 과거 순번 링크도 최초에 가리키던 샘플 ID로 해석한다. 삭제된 샘플에는 찾을 수 없다는 안내가 표시된다.
-- 새 목록은 웹을 배포하지 않아도 다음 샘플 조회에 반영된다. 처음 목록을 불러올 때는 API 연결이 필요하다. 편집기에서 편집한 샘플의 태그는 브라우저 메모리에 저장된다.
+- 기존 샘플의 `id`는 유지한다. 새 문장은 고유한 21자 ID를 사용한다. `/editor/sample/<id>` 링크를 공유할 수 있고, 과거 순번 링크도 최초에 가리키던 샘플 ID로 해석한다. 삭제된 샘플 주소를 열면 찾을 수 없다는 안내가 표시된다.
+- 새 목록은 웹을 배포하지 않아도 다음 샘플 조회에 반영된다. 처음 목록을 불러올 때는 API 연결이 필요하다. 목록이 갱신되어도 편집 중인 태그는 유지된다. 저장한 태그는 브라우저 메모리에 보관하고, 같은 ID와 토큰 배열의 샘플을 다시 열 때 적용한다.
 
 ## 로컬 목 모드
 
@@ -77,7 +67,7 @@ curl --fail --silent http://localhost:3001/editor/samples
 - 생성에는 주제와 무관한 고정 문장을 사용한다. 첫 번째 샘플과 입력 토큰이 일치하면 편집기 샘플의 세그먼트 트리를 반환한다. 다른 입력에는 입력 토큰 전체를 감싸는 루트 세그먼트만 반환한다.
 - 잔여 횟수 조회의 지연과 실패 후 재시도는 `pnpm --filter syntax-analyzer-web test:browser --grep 'quota lookup'`으로 확인한다.
 
-### 상세 태그 브라우저 테스트
+### 브라우저 테스트
 
 Google Chrome이 설치된 환경에서 WebKit을 설치한 뒤 테스트를 실행한다.
 
@@ -86,14 +76,14 @@ pnpm --filter syntax-analyzer-web exec playwright install webkit
 pnpm --filter syntax-analyzer-web test:browser
 ```
 
-테스트는 목 개발 서버를 시작하거나 같은 주소에서 실행 중인 서버를 재사용한다. 고정된 분석 응답으로 Chrome과 320px 모바일 WebKit에서 상세 태그의 겹침, 잘림, 펼침 전후의 단어 위치와 가로 스크롤 폭을 확인한다.
+테스트는 목 개발 서버를 시작하거나 같은 주소에서 실행 중인 서버를 재사용한다.
 
 ### 샘플 분석 확인
 
 1. `/analyzer`에서 `랜덤 문장 생성`을 펼친 뒤 `문장 3개 생성`을 누른다. 수량을 조절하면 버튼 문구도 바뀐다. 첫 번째 예문 `The idea that she proposed was innovative.`의 `가져오기` 아이콘을 눌러 분석 입력에 넣는다.
 2. 확인 모달에서 `분석`을 누르고 편집기에서 주어·동사 태그와 명사구 안의 관계절 `that she proposed`가 표시되는지 확인한다.
 3. `/analyzer`로 돌아가 `Good morning!`을 분석하고 두 단어 입력이 허용되며 목 모드의 편집기에는 텍스트만 표시되는지 확인한다.
-4. 80자가 넘는 문장을 붙여넣고 끝까지 전송되는지 확인한다. 분석 입력이 240자 또는 전처리 후 48개 토큰을 넘으면 입력란에 원문을 유지하고 요청 전에 오류를 표시한다. 축약형을 풀어 쓴 단어와 분리한 문장부호도 토큰에 포함된다.
+4. 분석 입력이 240자 또는 전처리 후 48개 토큰을 넘으면 원문이 입력란에 남고 요청 전에 오류가 표시되는지 확인한다.
 
 ## 호환성과 배포 순서
 
@@ -101,13 +91,9 @@ Vercel 웹과 Koyeb API는 `main`에서 각각 자동 배포된다. 웹이 새 A
 
 ### API 선배포와 웹 전환
 
-분석 입력의 토큰 한도를 늘릴 때도 API를 먼저 배포한다. 이전 웹에서 보내던 입력은 새 API가 계속 지원한다.
-
-편집기 샘플을 전환할 때는 API PR을 먼저 머지하고 운영 Redis에 [샘플 원본](../apps/api/data/editor-samples.json)을 `editor:samples`로 등록한다. 운영 API의 `GET /editor/samples` 응답이 HTTP 200이고 샘플 다섯 개를 담았는지 확인한 뒤 웹 PR을 머지한다.
-
 1. **API PR을 먼저 머지한다.** 기존 웹이 읽는 응답 필드를 유지하고 두 계약의 요청·응답과 기존 웹 동작을 검증한다. 현재 정상인 Vercel·Koyeb 배포 ID와 커밋 SHA를 PR에 기록한다.
 2. **Koyeb 운영 배포를 확인한다.** 해당 커밋의 배포가 `Healthy`이고 운영 트래픽을 받으면 [공통 체크리스트](#배포-전후-확인)를 실행한다. 운영 API의 두 계약이나 기존 운영 웹 검증에 실패하면 웹 PR 머지를 보류한다.
-3. **웹 PR을 머지한다.** 새 계약을 지원하는 API에 Vercel 프리뷰를 연결해 검증한 뒤 머지한다. 해당 Vercel 배포가 운영 도메인에 연결되면 체크리스트를 다시 실행한다. Koyeb도 다시 배포됐다면 활성 API의 두 계약을 재확인한다.
+3. **웹 PR을 머지한다.** 새 계약을 지원하는 API에 Vercel 프리뷰를 연결해 검증한 뒤 머지한다. 교차 오리진에서 API를 호출할 때는 대상 API의 `CORS_ORIGIN`에 실제 프리뷰 오리진을 허용하고 브라우저에서 응답을 읽을 수 있는지 확인한다. Vercel 배포가 운영 도메인에 연결되면 체크리스트를 다시 실행한다. Koyeb도 다시 배포됐다면 활성 API의 두 계약을 재확인한다.
 
 ### 호환 기간과 기존 계약 제거
 

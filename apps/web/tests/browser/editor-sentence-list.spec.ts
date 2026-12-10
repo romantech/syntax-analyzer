@@ -1,5 +1,25 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import samples from '../../../api/data/editor-samples.json' with { type: 'json' };
+
+async function addSubjectTag(page: Page, isMobile: boolean) {
+  const structure = page.getByRole('region', { name: 'Sentence structure' });
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Choose a tag' }).tap();
+    await page
+      .getByRole('dialog', { name: 'Choose a tag' })
+      .getByRole('button', { name: 'Subject', exact: true })
+      .tap();
+    await structure.getByRole('button', { name: 'Word 1: Global' }).tap();
+    await page.getByRole('button', { name: 'Apply', exact: true }).tap();
+    return;
+  }
+
+  await page
+    .getByRole('region', { name: /^General/ })
+    .getByRole('button', { name: 'Subject', exact: true })
+    .click();
+  await structure.getByText('Global', { exact: true }).click();
+}
 
 test('sample URLs keep their original identity after the list changes', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
@@ -40,6 +60,88 @@ test('the editor can retry loading a sample after the API recovers', async ({ pa
   available = true;
   await structure.getByRole('button', { name: 'Try again' }).click();
   await expect(structure.getByText('Global', { exact: true })).toBeVisible();
+});
+
+test('an open draft survives the removal of its sample from the list', async ({
+  page,
+  isMobile,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  const [first, second] = samples;
+  let current = [first, second];
+  await page.route('**/api/editor/samples', (route) => route.fulfill({ json: current }));
+  await page.goto(`/editor/sample/${first.id}`);
+
+  const structure = page.getByRole('region', { name: 'Sentence structure' });
+  const save = page.getByRole('button', { name: 'Save tags', exact: true });
+  const list = isMobile ? page.getByRole('dialog', { name: 'Sentence list' }) : page;
+  const original = list.getByRole('link', { name: /^Global warming/ });
+  const replacement = list.getByRole('link', { name: /^The idea that she proposed/ });
+  await expect(structure.getByText('Global', { exact: true })).toBeVisible();
+  await addSubjectTag(page, isMobile);
+  await expect(save).toBeEnabled();
+
+  if (isMobile) await page.getByRole('button', { name: 'Sentence list', exact: true }).tap();
+  await expect(original).toBeVisible();
+  await list.getByRole('tab', { name: 'My sentences' }).click();
+  current = [second];
+  await list.getByRole('tab', { name: 'Sample sentences' }).click();
+  await expect(replacement).toBeVisible();
+  await expect(original).toHaveCount(0);
+  await replacement.click();
+  const confirmation = page.getByRole('alertdialog', { name: 'Switch sentences?' });
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole('button', { name: 'Cancel' }).click();
+  if (isMobile) await list.getByRole('button', { name: 'Close', exact: true }).tap();
+
+  await expect(page).toHaveURL(`/editor/sample/${first.id}`);
+  await expect(structure.getByText('Global', { exact: true })).toBeVisible();
+  await expect(structure.locator('[data-constituent-label="subject"]')).toHaveCount(2);
+  await expect(save).toBeEnabled();
+});
+
+test('saved sample tags only follow the original token sequence', async ({ page, isMobile }) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  const [first, second] = samples;
+  let current = [first, second];
+  await page.route('**/api/editor/samples', (route) => route.fulfill({ json: current }));
+  await page.goto(`/editor/sample/${first.id}`);
+
+  const structure = page.getByRole('region', { name: 'Sentence structure' });
+  const save = page.getByRole('button', { name: 'Save tags', exact: true });
+  const openList = page.getByRole('button', { name: 'Sentence list', exact: true });
+  const list = isMobile ? page.getByRole('dialog', { name: 'Sentence list' }) : page;
+  const original = list.getByRole('link', { name: /^Global warming/ });
+  const secondLink = list.getByRole('link', { name: /^The idea that she proposed/ });
+  const subjects = structure.locator('[data-constituent-label="subject"]');
+  await expect(structure.getByText('Global', { exact: true })).toBeVisible();
+  await addSubjectTag(page, isMobile);
+  await save.click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(save).toBeDisabled();
+
+  if (isMobile) await openList.tap();
+  await secondLink.click();
+  if (isMobile) await openList.tap();
+  await original.click();
+  await expect(subjects).toHaveCount(2);
+
+  if (isMobile) await openList.tap();
+  await secondLink.click();
+  if (isMobile) await openList.tap();
+  await list.getByRole('tab', { name: 'My sentences' }).click();
+  current = [
+    {
+      ...first,
+      sentence: ['Coastal', ...first.sentence.slice(1)],
+      rootSegment: { ...first.rootSegment, constituents: [], children: [] },
+    },
+    second,
+  ];
+  await list.getByRole('tab', { name: 'Sample sentences' }).click();
+  await list.getByRole('link', { name: /^Coastal warming/ }).click();
+  await expect(structure.getByText('Coastal', { exact: true })).toBeVisible();
+  await expect(subjects).toHaveCount(0);
 });
 
 test('long saved sentences fit their rows and scroll beside the list', async ({
@@ -174,22 +276,8 @@ test('switching sentences confirms unsaved tags and keeps them when cancelled', 
   const userRow = list.getByRole('link', { name: userSentence });
   const close = sheet.getByRole('button', { name: 'Close', exact: true });
 
-  if (isMobile) {
-    await page.getByRole('button', { name: 'Choose a tag' }).tap();
-    await page
-      .getByRole('dialog', { name: 'Choose a tag' })
-      .getByRole('button', { name: 'Subject', exact: true })
-      .tap();
-    await region.getByRole('button', { name: 'Word 1: Global' }).tap();
-    await page.getByRole('button', { name: 'Apply', exact: true }).tap();
-    await openList.tap();
-  } else {
-    await page
-      .getByRole('region', { name: /^General/ })
-      .getByRole('button', { name: 'Subject', exact: true })
-      .click();
-    await region.getByText('Global', { exact: true }).click();
-  }
+  await addSubjectTag(page, isMobile);
+  if (isMobile) await openList.tap();
 
   await expect(firstRow).toHaveAttribute('aria-current', 'page');
   await firstRow.click();

@@ -12,7 +12,9 @@ const userAnalysisStorage = createJSONStorage<TAnalysis[]>();
 
 export const userAnalysisListAtom = atomWithStorage(userAnalysisListKey, [], userAnalysisStorage);
 
-export const sampleSegmentEditsAtom = atom<ReadonlyMap<string, TSegment>>(new Map());
+type SampleSegmentEdit = Pick<TAnalysis, 'sentence' | 'rootSegment'>;
+
+export const sampleSegmentEditsAtom = atom<ReadonlyMap<string, SampleSegmentEdit>>(new Map());
 
 export const selectedAnalysisAtom = atom<Nullable<TAnalysis>>(null);
 
@@ -35,9 +37,8 @@ export const saveSelectedAnalysisSegmentAtom = atom(null, (get, set, rootSegment
   if (!selectedAnalysis) return false;
 
   if (selectedAnalysis.source === 'sample') {
-    set(sampleSegmentEditsAtom, (previous) =>
-      new Map(previous).set(selectedAnalysis.id, rootSegment),
-    );
+    const { id, sentence } = selectedAnalysis;
+    set(sampleSegmentEditsAtom, (previous) => new Map(previous).set(id, { sentence, rootSegment }));
     set(selectedAnalysisAtom, { ...selectedAnalysis, rootSegment });
     return true;
   }
