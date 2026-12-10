@@ -30,8 +30,9 @@ Syntax Analyzer is a web app that automatically analyzes English sentence struct
 - Use the **sentence generator** to get random English sentences on a topic you enter.
 
 > [!NOTE]
-> Before analysis, the app expands `I'll` to `I will` and leaves ambiguous `'s` endings as written.
-> It removes commas from numbers, so `6,500` is analyzed as `6500`.
+> - The app expands some contractions before analysis (`I'll` → `I will`).
+> - The app preserves ambiguous `'s` endings, which can mark possession or a contraction.
+> - The app removes commas used as thousands separators (`6,500` → `6500`).
 
 ## Tech Stack
 
