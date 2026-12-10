@@ -2,19 +2,20 @@ import { Box, Flex, Grid, ScrollArea, Stack } from '@chakra-ui/react';
 import { useAtomValue } from 'jotai';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useOutletContext } from 'react-router';
+import { matchPath, Navigate, useBlocker, useOutletContext } from 'react-router';
 
-import { Notice, useBeforeUnload } from '@/base';
+import { ConfirmModal, Notice, useBeforeUnload } from '@/base';
 import {
   ControlPanel,
   isSegmentTouchedAtom,
   SyntaxParser,
+  selectedAnalysisAtom,
   TagDisplayControls,
   TagListAccordion,
   TapSelectionControls,
   useAnalysisDataLoader,
 } from '@/features/syntax-editor';
-import { getSyntaxEditorPath } from '@/routes/paths';
+import { getSyntaxEditorPath, SITE_URLS } from '@/routes/paths';
 import SampleStatus from '../components/sample-status';
 import EditorSentenceList from '../components/sentence-manager/editor-sentence-list';
 
@@ -24,11 +25,25 @@ const SENTENCE_ROW = 'minmax(calc(4rem + var(--horizontal-scrollbar-overlap)), 1
 export default function SyntaxEditor() {
   const { t } = useTranslation();
   const isTouched = useAtomValue(isSegmentTouchedAtom);
+  const currentSentence = useAtomValue(selectedAnalysisAtom);
   const isTapMode = useOutletContext<boolean>();
   const sentenceRegionRef = useRef<HTMLDivElement>(null);
 
   const { source, sample, samples } = useAnalysisDataLoader();
   useBeforeUnload(isTouched);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    const nextSentenceId = nextLocation.state?.sentenceId;
+    return (
+      isTouched &&
+      (currentLocation.pathname !== nextLocation.pathname ||
+        (!!nextSentenceId && nextSentenceId !== currentSentence?.id))
+    );
+  });
+  const destination = blocker.location?.pathname;
+  const leavingEditor =
+    destination &&
+    !matchPath(SITE_URLS.EDITOR.ROOT, destination) &&
+    !matchPath(SITE_URLS.EDITOR.EDIT, destination);
 
   const loadingSamples = samples.isFetching || samples.isPending;
   const firstSample = samples.data?.[0];
@@ -145,6 +160,17 @@ export default function SyntaxEditor() {
         )}
       </Grid>
       {isTapMode && <TapSelectionControls sentenceRegionRef={sentenceRegionRef} />}
+      <ConfirmModal
+        isOpen={blocker.state === 'blocked'}
+        onClose={() => blocker.reset?.()}
+        onConfirm={() => blocker.proceed?.()}
+        headerContent={leavingEditor ? t('editor.leaveEditor') : t('editor.switchSentence')}
+        bodyContent={t('editor.switchSentenceConfirm')}
+        confirmLabel={
+          leavingEditor ? t('editor.leaveEditorAction') : t('editor.switchSentenceAction')
+        }
+        destructive
+      />
     </Flex>
   );
 }

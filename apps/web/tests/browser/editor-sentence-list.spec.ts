@@ -21,6 +21,56 @@ async function addSubjectTag(page: Page, isMobile: boolean) {
   await structure.getByText('Global', { exact: true }).click();
 }
 
+for (const via of ['the Sentences link', 'browser back'] as const) {
+  test(`leaving the editor via ${via} protects unsaved tags`, async ({ page, isMobile }) => {
+    await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+    await page.goto('/analyzer');
+
+    const nav = page.getByRole('navigation', { name: 'Main navigation' });
+    const editor = nav.getByRole('link', { name: 'Editor', exact: true });
+    const sentences = nav.getByRole('link', { name: 'Sentences', exact: true });
+    const save = page.getByRole('button', { name: 'Save tags', exact: true });
+    const structure = page.getByRole('region', { name: 'Sentence structure' });
+    const subjects = structure.locator('[data-constituent-label="subject"]');
+    const confirmation = page.getByRole('alertdialog');
+    const cancel = confirmation.getByRole('button', { name: 'Cancel', exact: true });
+    const samplePath = `/editor/sample/${samples[0].id}`;
+    const leave = () => (via === 'browser back' ? page.goBack() : sentences.click());
+
+    await editor.click();
+    await expect(page).toHaveURL(samplePath);
+    await expect(save).toBeDisabled();
+    await leave();
+    await expect(page).toHaveURL('/analyzer');
+    await expect(confirmation).toBeHidden();
+
+    await editor.click();
+    await expect(page).toHaveURL(samplePath);
+    await addSubjectTag(page, isMobile);
+    await expect(subjects).toHaveCount(2);
+    await expect(save).toBeEnabled();
+
+    await leave();
+    await expect(confirmation).toHaveAccessibleName('Leave the editor?');
+    await expect(cancel).toBeFocused();
+    await cancel.click();
+    await expect(confirmation).toBeHidden();
+    await expect(page).toHaveURL(samplePath);
+    await expect(subjects).toHaveCount(2);
+    await expect(save).toBeEnabled();
+
+    await leave();
+    await confirmation.getByRole('button', { name: 'Leave editor', exact: true }).click();
+    await expect(page).toHaveURL('/analyzer');
+    await expect(confirmation).toBeHidden();
+
+    await editor.click();
+    await expect(page).toHaveURL(samplePath);
+    await expect(subjects).toHaveCount(1);
+    await expect(save).toBeDisabled();
+  });
+}
+
 test('sample URLs keep their original identity after the list changes', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
   const [first, second] = samples;

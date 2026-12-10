@@ -64,6 +64,8 @@
     "expandAllTags": "전체 태그 펼치기",
     "generalTags": "일반",
     "generalTagsHelp": "주어/동사/목적어 등",
+    "leaveEditor": "편집기를 나갈까요?",
+    "leaveEditorAction": "편집기 나가기",
     "loadingSamples": "샘플 문장을 불러오는 중이에요",
     "newBadge": "신규",
     "noSamples": "등록된 샘플 문장이 없어요",
