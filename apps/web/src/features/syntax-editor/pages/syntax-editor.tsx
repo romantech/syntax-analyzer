@@ -2,7 +2,7 @@ import { Box, Flex, Grid, ScrollArea, Stack } from '@chakra-ui/react';
 import { useAtomValue } from 'jotai';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useOutletContext } from 'react-router';
+import { Navigate, useOutletContext } from 'react-router';
 
 import { Notice, useBeforeUnload } from '@/base';
 import {
@@ -14,6 +14,8 @@ import {
   TapSelectionControls,
   useAnalysisDataLoader,
 } from '@/features/syntax-editor';
+import { getSyntaxEditorPath } from '@/routes/paths';
+import SampleStatus from '../components/sample-status';
 import EditorSentenceList from '../components/sentence-manager/editor-sentence-list';
 
 const SHORT_VIEWPORT = '@media (max-height: 24rem)';
@@ -25,8 +27,21 @@ export default function SyntaxEditor() {
   const isTapMode = useOutletContext<boolean>();
   const sentenceRegionRef = useRef<HTMLDivElement>(null);
 
-  useAnalysisDataLoader();
+  const { source, sample, samples } = useAnalysisDataLoader();
   useBeforeUnload(isTouched);
+
+  const loadingSamples = samples.isFetching || samples.isPending;
+  const firstSample = samples.data?.[0];
+  if (!source && !loadingSamples && firstSample) {
+    return <Navigate to={getSyntaxEditorPath('sample', firstSample.id)} replace />;
+  }
+
+  const sampleStatus = (!source || source === 'sample') && !sample && (
+    <SampleStatus
+      state={loadingSamples ? 'loading' : !samples.data ? 'error' : source ? 'missing' : 'empty'}
+      onRetry={() => void samples.refetch()}
+    />
+  );
 
   const sentenceRegionProps = {
     ref: sentenceRegionRef,
@@ -93,7 +108,7 @@ export default function SyntaxEditor() {
           >
             <ScrollArea.Viewport {...sentenceRegionProps}>
               <ScrollArea.Content px={4} pt={2} pb={4}>
-                <SyntaxParser isTapMode />
+                {sampleStatus || <SyntaxParser isTapMode />}
               </ScrollArea.Content>
             </ScrollArea.Viewport>
             <ScrollArea.Scrollbar
@@ -125,7 +140,7 @@ export default function SyntaxEditor() {
             pt={2}
             {...sentenceRegionProps}
           >
-            <SyntaxParser />
+            {sampleStatus || <SyntaxParser />}
           </Box>
         )}
       </Grid>

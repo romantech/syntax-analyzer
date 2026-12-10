@@ -4,36 +4,59 @@ import { useLocation, useParams } from 'react-router';
 
 import {
   type AnalysisPathParams,
-  analysisListBySourceAtom,
+  sampleSegmentEditsAtom,
   selectedAnalysisAtom,
+  userAnalysisListAtom,
   useSyntaxEditorInitializer,
 } from '@/features/syntax-editor';
+import { LEGACY_SAMPLE_IDS } from '@/routes/paths';
+import { useEditorSamples } from './use-editor-samples';
 
 export const useAnalysisDataLoader = () => {
-  const { source, index } = useParams<AnalysisPathParams>();
+  const { source, entry } = useParams<AnalysisPathParams>();
   const { pathname, state } = useLocation();
   const sentenceId: string | undefined = state?.sentenceId;
   const loaded = useRef<{ pathname: string; sentenceId?: string }>(null);
-  const analysisListBySource = useAtomValue(analysisListBySourceAtom);
+  const samples = useEditorSamples(source === 'sample' || !source);
+  const userAnalyses = useAtomValue(userAnalysisListAtom);
+  const sampleEdits = useAtomValue(sampleSegmentEditsAtom);
   const setSelectedAnalysis = useSetAtom(selectedAnalysisAtom);
   const { initializer } = useSyntaxEditorInitializer({ resetOnUnmount: true });
+  const sampleId = entry && (/^\d$/.test(entry) ? LEGACY_SAMPLE_IDS[Number(entry)] : entry);
+  const sample = source === 'sample' ? samples.data?.find(({ id }) => id === sampleId) : undefined;
 
   useEffect(() => {
     if (
       loaded.current?.pathname === pathname &&
+      (source !== 'sample' || sample) &&
       (!sentenceId || loaded.current.sentenceId === sentenceId)
     ) {
       return;
     }
 
-    const analyses = source && analysisListBySource[source];
     // A user's sentence may move to a different index while the confirmation is open.
-    const analysis =
-      analyses &&
-      (sentenceId ? analyses.find(({ id }) => id === sentenceId) : analyses[Number(index)]);
+    const userAnalysis = sentenceId
+      ? userAnalyses.find(({ id }) => id === sentenceId)
+      : userAnalyses[Number(entry)];
+    const analysis = source === 'user' ? userAnalysis : sample;
+    const editedRoot = sample && sampleEdits.get(sample.id);
 
-    setSelectedAnalysis(analysis || null);
+    setSelectedAnalysis(
+      analysis && editedRoot ? { ...analysis, rootSegment: editedRoot } : (analysis ?? null),
+    );
     initializer();
     loaded.current = analysis ? { pathname, sentenceId: analysis.id } : null;
-  }, [analysisListBySource, index, initializer, pathname, sentenceId, setSelectedAnalysis, source]);
+  }, [
+    entry,
+    initializer,
+    pathname,
+    sample,
+    sampleEdits,
+    sentenceId,
+    setSelectedAnalysis,
+    source,
+    userAnalyses,
+  ]);
+
+  return { source, sample, samples };
 };

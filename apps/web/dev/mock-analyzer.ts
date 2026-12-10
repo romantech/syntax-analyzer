@@ -5,6 +5,7 @@ import {
   MAX_ANALYSIS_TOKENS,
 } from 'syntax-analyzer-shared/analysis-limits.js';
 import type { Plugin } from 'vite';
+import editorSamples from '../../api/data/editor-samples.json' with { type: 'json' };
 
 import { generateNumberID } from '../src/base/utils/identifier.ts';
 import { tokenJoiner } from '../src/base/utils/string.ts';
@@ -15,11 +16,14 @@ import {
   MAX_PICKER_SENTENCE,
   MIN_PICKER_SENTENCE,
 } from '../src/features/syntax-analyzer/constants/settings.ts';
-import { RELATIVE_CLAUSE_SAMPLE } from '../src/features/syntax-editor/data/sample-analysis.ts';
 import type { TAnalysis } from '../src/features/syntax-editor/types/analysis.ts';
 
+const relativeClauseSample = editorSamples.find(
+  ({ id }) => id === '06Y2m64EK_Ti554mgq8An',
+) as TAnalysis;
+
 const sampleSentences = [
-  tokenJoiner(RELATIVE_CLAUSE_SAMPLE.sentence).trim(),
+  tokenJoiner(relativeClauseSample.sentence).trim(),
   'The train arrived just before sunset.',
   'She keeps a notebook beside her bed.',
   'We took the longer path through the woods.',
@@ -42,6 +46,7 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
         ![
           'GET /api/analyzer/remaining-counts',
           'GET /api/analyzer/random-sentences',
+          'GET /api/editor/samples',
           'POST /api/analyzer',
         ].includes(route)
       ) {
@@ -59,6 +64,7 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
 
       if (scenario === 'slow') await setTimeout(1500);
       if (route === 'GET /api/analyzer/remaining-counts') return send(200, counts);
+      if (route === 'GET /api/editor/samples') return send(200, editorSamples);
       if (scenario === 'error') return fail(500, 'Mock API error.');
 
       if (route === 'GET /api/analyzer/random-sentences') {
@@ -110,15 +116,15 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
       counts.analysis -= 1;
 
       const matchesSample =
-        sentence.length === RELATIVE_CLAUSE_SAMPLE.sentence.length &&
-        sentence.every((token, index) => token === RELATIVE_CLAUSE_SAMPLE.sentence[index]);
+        sentence.length === relativeClauseSample.sentence.length &&
+        sentence.every((token, index) => token === relativeClauseSample.sentence[index]);
       const analysis: TAnalysis = {
         id: nanoid(),
         source: 'user',
         createdAt: new Date().toISOString(),
         sentence,
         rootSegment: matchesSample
-          ? RELATIVE_CLAUSE_SAMPLE.rootSegment
+          ? relativeClauseSample.rootSegment
           : {
               id: generateNumberID(),
               begin: 0,

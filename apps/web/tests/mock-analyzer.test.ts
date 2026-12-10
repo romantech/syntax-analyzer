@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { createServer } from 'vite';
 
-import { RELATIVE_CLAUSE_SAMPLE } from '../src/features/syntax-editor/data/sample-analysis.ts';
+import editorSamples from '../../api/data/editor-samples.json' with { type: 'json' };
 
 test('목 API는 요청한 문장과 분석 토큰을 반환하고 성공한 요청만 차감한다', async (t) => {
   const scenario = process.env.MOCK_API_SCENARIO;
@@ -49,9 +49,11 @@ test('목 API는 요청한 문장과 분석 토큰을 반환하고 성공한 요
     return response.json();
   };
 
-  const sample = await analyze(RELATIVE_CLAUSE_SAMPLE.sentence);
-  assert.deepEqual(sample.sentence, RELATIVE_CLAUSE_SAMPLE.sentence);
-  assert.deepEqual(sample.rootSegment, RELATIVE_CLAUSE_SAMPLE.rootSegment);
+  const relativeClauseSample = editorSamples.find(({ id }) => id === '06Y2m64EK_Ti554mgq8An');
+  assert.ok(relativeClauseSample);
+  const sample = await analyze(relativeClauseSample.sentence);
+  assert.deepEqual(sample.sentence, relativeClauseSample.sentence);
+  assert.deepEqual(sample.rootSegment, relativeClauseSample.rootSegment);
   assert.equal(sample.source, 'user');
   assert.equal(sample.isAnalyzedByGPT, true);
 

@@ -1,4 +1,46 @@
 import { expect, test } from '@playwright/test';
+import samples from '../../../api/data/editor-samples.json' with { type: 'json' };
+
+test('sample URLs keep their original identity after the list changes', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  const [first, second] = samples;
+  let current = [first, second];
+  await page.route('**/api/editor/samples', (route) => route.fulfill({ json: current }));
+
+  await page.goto('/editor');
+  await expect(page).toHaveURL(new RegExp(`/editor/sample/${first.id}$`));
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  await nav.getByRole('link', { name: 'Sentences' }).click();
+  await expect(nav.getByRole('link', { name: 'Editor' })).toHaveAttribute('href', '/editor');
+  current = [second];
+  await nav.getByRole('link', { name: 'Editor' }).click();
+  await expect(page).toHaveURL(new RegExp(`/editor/sample/${second.id}$`));
+  const structure = page.getByRole('region', { name: 'Sentence structure' });
+  await expect(structure.getByText('innovative', { exact: true })).toBeVisible();
+
+  for (const removed of [first.id, '0']) {
+    await page.goto(`/editor/sample/${removed}`);
+    await expect(structure.getByText('This sample sentence could not be found')).toBeVisible();
+  }
+
+  await page.goto('/editor/sample/1');
+  await expect(structure.getByText('innovative', { exact: true })).toBeVisible();
+});
+
+test('the editor can retry loading a sample after the API recovers', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  let available = false;
+  await page.route('**/api/editor/samples', (route) =>
+    available ? route.fulfill({ json: samples }) : route.fulfill({ status: 503, json: {} }),
+  );
+  await page.goto(`/editor/sample/${samples[0].id}`);
+
+  const structure = page.getByRole('region', { name: 'Sentence structure' });
+  await expect(structure.getByRole('alert')).toHaveText("Couldn't load sample sentences");
+  available = true;
+  await structure.getByRole('button', { name: 'Try again' }).click();
+  await expect(structure.getByText('Global', { exact: true })).toBeVisible();
+});
 
 test('long saved sentences fit their rows and scroll beside the list', async ({
   page,
@@ -205,7 +247,7 @@ test('switching sentences confirms unsaved tags and keeps them when cancelled', 
   await expect(userRow).toHaveAttribute('aria-current', 'page');
   await sampleTab.click();
   await list.getByRole('link', { name: secondSample }).click();
-  await expect(page).toHaveURL(/\/editor\/sample\/1$/);
+  await expect(page).toHaveURL(new RegExp(`/editor/sample/${samples[1].id}$`));
   await expect(sheet).toBeHidden();
   await expect(region.getByText('innovative', { exact: true })).toBeVisible();
 });
