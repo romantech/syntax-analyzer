@@ -39,6 +39,7 @@ test('logs only allowed request metadata across successful and failed requests',
 
   const baseUrl = await startApp(context, {
     redis: {
+      hgetall: async () => ({}),
       hget: async () => 'Generate sentences about {topics}',
       hmget: async () => analysisPromptValues,
       eval: async (_script, keyCount) => {
@@ -89,6 +90,12 @@ test('logs only allowed request metadata across successful and failed requests',
   };
 
   await checkRequest({ url: '/health', status: 200, level: 'info' });
+  await checkRequest({
+    url: `/editor/samples?ignored=${sensitive.topic}`,
+    path: '/editor/samples',
+    status: 200,
+    level: 'info',
+  });
   await checkRequest({
     url: '/analyzer',
     options: post(`{"sentence":["${sensitive.sentence}",`),

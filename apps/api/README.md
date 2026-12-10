@@ -11,6 +11,12 @@ Below are the API specifications for the [Syntax Analyzer](https://github.com/ro
 
 Readiness responses are served with `Cache-Control: no-store`.
 
+### List editor samples
+
+`GET /editor/samples` is a public read-only endpoint. HTTP 200 returns an array of [`TAnalysis`](../web/src/features/syntax-editor/types/analysis.ts) objects with `source: "sample"`. The API sorts the `editor:samples` hash entries by ascending `order` and breaks ties by ID. The stored `order` field is omitted from the response. Each hash field name must match the sample's stable 21-character ID containing letters, digits, underscores, or hyphens. An empty catalog returns `[]`, including when the hash key is absent. If Redis is unavailable or a stored entry is invalid, the endpoint returns HTTP 503 with `{"status":"error","message":"Editor samples are unavailable."}`. Responses use `Cache-Control: no-store`.
+
+The endpoint allows 60 requests per minute per client IP per API instance, grouping IPv6 clients by /56. Requests over the limit return HTTP 429 with `Retry-After`. Redis is queried only after the request passes this limit.
+
 ### Analyze Sentence Syntax
 
 Analyzes the syntax of a tokenized English sentence using GPT-6 Luna by default.
