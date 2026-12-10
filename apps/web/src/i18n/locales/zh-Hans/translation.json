@@ -64,6 +64,8 @@
     "expandAllTags": "展开所有标签",
     "generalTags": "常用",
     "generalTagsHelp": "主语、动词、宾语等",
+    "leaveEditor": "离开编辑器？",
+    "leaveEditorAction": "离开编辑器",
     "loadingSamples": "正在加载示例句子…",
     "newBadge": "新增",
     "noSamples": "暂无示例句子",

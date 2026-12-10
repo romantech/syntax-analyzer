@@ -64,6 +64,8 @@
     "expandAllTags": "Expand all tags",
     "generalTags": "General",
     "generalTagsHelp": "Subject, verb, object, and more",
+    "leaveEditor": "Leave the editor?",
+    "leaveEditorAction": "Leave editor",
     "loadingSamples": "Loading sample sentences…",
     "newBadge": "New",
     "noSamples": "No sample sentences available",

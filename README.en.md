@@ -38,6 +38,8 @@ If you open every detail individually, the button changes to `Collapse all tags`
 
 In the analyzer, open `My sentences`, select `Delete all`, and confirm to remove every sentence you added in this browser.
 
+If you have unsaved tag changes, the editor asks for confirmation before opening another sentence or leaving the editor. Cancel to keep your changes.
+
 # Tech Stack
 
 ### Frontend

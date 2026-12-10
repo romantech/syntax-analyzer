@@ -64,6 +64,8 @@
     "expandAllTags": "すべてのタグを展開",
     "generalTags": "一般",
     "generalTagsHelp": "主語・動詞・目的語など",
+    "leaveEditor": "エディターを離れますか？",
+    "leaveEditorAction": "エディターを離れる",
     "loadingSamples": "サンプル英文を読み込んでいます",
     "newBadge": "新着",
     "noSamples": "サンプル英文がありません",
