@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.0](https://github.com/romantech/syntax-analyzer/compare/v1.12.1...v1.13.0) (2026-12-10)
+
+
+### Features
+
+* **web:** load editor samples from the API ([#359](https://github.com/romantech/syntax-analyzer/issues/359)) ([3f227f2](https://github.com/romantech/syntax-analyzer/commit/3f227f26bfd7214c781c036ce970adc2ee8b0d52))
+
 ## [1.12.1](https://github.com/romantech/syntax-analyzer/compare/v1.12.0...v1.12.1) (2026-12-07)
 
 
