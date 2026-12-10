@@ -1,5 +1,5 @@
 import { getImageKitPlaceholder } from '@/base';
-import { getSyntaxEditorPath } from '@/routes';
+import { SITE_URLS } from '@/routes';
 import { ShowcaseTemplate } from './showcase-template';
 import { withShowcase } from './with-showcase';
 
@@ -14,7 +14,7 @@ const EditorShowcase = withShowcase(ShowcaseTemplate, (t) => ({
   },
   title: t('home.editorTitle'),
   description: t('home.editorDescription'),
-  linkUrl: getSyntaxEditorPath('sample', 4),
+  linkUrl: SITE_URLS.EDITOR.ROOT,
   imageFirst: false,
 }));
 

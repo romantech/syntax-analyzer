@@ -7,12 +7,14 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ConfirmModal, TextPlaceholder, tokenJoiner } from '@/base';
 import { type AnalysisSource, DeletableSentence, type TAnalysis } from '@/features/syntax-editor';
+import { useEditorSamples } from '@/features/syntax-editor/hooks/use-editor-samples';
 import {
-  analysisListBySourceAtom,
   clearUserAnalysesActionAtom,
   removeUserAnalysisActionAtom,
+  userAnalysisListAtom,
 } from '@/features/syntax-editor/store';
 import { getSyntaxEditorPath } from '@/routes';
+import SampleStatus from '../sample-status';
 
 interface SentenceListProps {
   activeTab: string;
@@ -26,7 +28,9 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
     { label: t('editor.userSentences'), source: 'user' },
     { label: t('editor.sampleSentences'), source: 'sample' },
   ];
-  const combinedAnalysisList = useAtomValue(analysisListBySourceAtom);
+  const userAnalyses = useAtomValue(userAnalysisListAtom);
+  const samples = useEditorSamples(activeTab === 'sample');
+  const combinedAnalysisList = { user: userAnalyses, sample: samples.data ?? [] };
   const removeUserAnalysis = useSetAtom(removeUserAnalysisActionAtom);
   const clearUserAnalyses = useSetAtom(clearUserAnalysesActionAtom);
   const clearConfirmation = useDisclosure();
@@ -183,7 +187,7 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
               maxH={editor ? undefined : '29rem'}
               overflowY={editor ? undefined : 'auto'}
             >
-              {!combinedAnalysisList[source].length && (
+              {source === 'user' && !userAnalyses.length && (
                 <TextPlaceholder
                   px={1.5}
                   py={3.5}
@@ -191,8 +195,20 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                   endIcon={Meh}
                 />
               )}
+              {source === 'sample' && !samples.data?.length && (
+                <SampleStatus
+                  state={
+                    samples.isFetching || samples.isPending
+                      ? 'loading'
+                      : samples.isError
+                        ? 'error'
+                        : 'empty'
+                  }
+                  onRetry={() => void samples.refetch()}
+                />
+              )}
               {combinedAnalysisList[source].map((analysis, index) => {
-                const path = getSyntaxEditorPath(source, index);
+                const path = getSyntaxEditorPath(source, source === 'sample' ? analysis.id : index);
                 if (editor) {
                   const current =
                     editor.current?.source === source && editor.current.id === analysis.id;

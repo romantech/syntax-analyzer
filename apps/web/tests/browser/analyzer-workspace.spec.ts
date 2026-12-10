@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { expect, type Locator, test } from '@playwright/test';
+import editorSamples from '../../../api/data/editor-samples.json' with { type: 'json' };
 
 async function visibleBounds(locator: Locator) {
   const bounds = await locator.boundingBox();
@@ -222,7 +223,7 @@ test('delete all confirms before removing only added sentences and persists afte
     .getByRole('link', { name: /^Edit sentence:/ })
     .first()
     .click();
-  await expect(page).toHaveURL(/\/editor\/sample\/0$/);
+  await expect(page).toHaveURL(new RegExp(`/editor/sample/${editorSamples[0].id}$`));
 });
 
 test('the editor entry opens a sample and the generator link expands the unified composer', async ({
@@ -230,7 +231,7 @@ test('the editor entry opens a sample and the generator link expands the unified
 }) => {
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
   await page.goto('/editor');
-  await expect(page).toHaveURL(/\/editor\/sample\/0$/);
+  await expect(page).toHaveURL(new RegExp(`/editor/sample/${editorSamples[0].id}$`));
   await expect(page.getByRole('link', { name: 'Editor', exact: true })).toHaveAttribute(
     'aria-current',
     'page',

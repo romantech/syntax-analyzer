@@ -20,6 +20,4 @@ export type TAnalysis = {
   isAnalyzedByGPT: boolean; // AI-analyzed status
 };
 
-export type CombinedAnalysisList = { [key in AnalysisSource]: TAnalysis[] };
-
-export type AnalysisPathParams = { source: AnalysisSource; index: string };
+export type AnalysisPathParams = { source: AnalysisSource; entry: string };
