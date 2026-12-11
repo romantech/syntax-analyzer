@@ -1,5 +1,6 @@
 import type { Response } from 'express';
 import { CustomError } from '@/utils/customError';
+import { runWithCancellation } from '@/utils/runWithCancellation';
 
 const ANALYZER_TIMEOUT_MS = 45_000;
 
@@ -51,14 +52,14 @@ export class AnalyzerRequests {
     if (res.destroyed) disconnect();
 
     try {
-      signal.throwIfAborted();
-      const pending = run(signal);
-      this.active.add(pending);
-      try {
-        return await pending;
-      } finally {
-        this.active.delete(pending);
-      }
+      return await runWithCancellation(() => {
+        const pending = run(signal);
+        // Keep cleanup visible to shutdown after the HTTP response is sent.
+        this.active.add(pending);
+        const remove = () => this.active.delete(pending);
+        void pending.then(remove, remove);
+        return pending;
+      }, signal);
     } finally {
       clearTimeout(timeout);
       res.off('close', disconnect);

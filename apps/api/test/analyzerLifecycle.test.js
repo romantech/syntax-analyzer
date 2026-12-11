@@ -9,8 +9,13 @@ const { createConnection } = require('node:net');
 const { test } = require('node:test');
 const { setTimeout: delay } = require('node:timers/promises');
 const Redis = require('ioredis');
+const { AnalyzerRequests } = require('../dist/services/analyzerRequests');
 const { ANALYZER_REDIS_SCHEMA } = require('../dist/services/redis/redisKeys');
-const { analysisPromptValues, modelAnalysis } = require('../test-support/app');
+const {
+  analysisPromptValues,
+  modelAnalysis,
+  startApp,
+} = require('../test-support/app');
 
 const { KEYS, FIELDS, PROMPT_FIELDS } = ANALYZER_REDIS_SCHEMA;
 const redisPort = process.env.REDIS_TEST_PORT;
@@ -109,11 +114,100 @@ const complete = (response, content) => {
   );
 };
 
+for (const scenario of [
+  'reservation reply is lost',
+  'reservation arrives after cancellation',
+  'refund reply is delayed',
+]) {
+  test(`AI request times out when the ${scenario}`, {
+    skip: !redisPort,
+    timeout: 5_000,
+  }, async (context) => {
+    const { redis, readQuota } = await fixture(context);
+    const analyzerRequests = new AnalyzerRequests(100);
+    const createModel = context.mock.fn(() => {
+      throw new Error('Model failed');
+    });
+    const url = await startApp(context, {
+      redis,
+      analyzerRequests,
+      createModel,
+    });
+    assert.equal((await fetch(`${url}/analyzer/remaining-counts`)).status, 200);
+
+    const delayingRefund = scenario === 'refund reply is delayed';
+    const lateReserve = scenario === 'reservation arrives after cancellation';
+    const field = delayingRefund ? FIELDS.RANDOM_SENTENCE : FIELDS.ANALYSIS;
+    const initial = await readQuota(field);
+    const release = Promise.withResolvers();
+    const reservation = Promise.withResolvers();
+    const refund = Promise.withResolvers();
+    const evalQuota = redis.eval.bind(redis);
+    let reserveArgs;
+    context.mock.method(redis, 'eval', async (...args) => {
+      if (!reserveArgs) {
+        reserveArgs = args;
+        if (lateReserve) await release.promise;
+        const result = await evalQuota(...args);
+        reservation.resolve(result);
+        if (!lateReserve && !delayingRefund) await release.promise;
+        return result;
+      }
+
+      refund.resolve(args);
+      if (delayingRefund) await release.promise;
+      return evalQuota(...args);
+    });
+
+    try {
+      const signal = AbortSignal.timeout(2_000);
+      const response = delayingRefund
+        ? await fetch(`${url}/analyzer/random-sentences`, { signal })
+        : await analyze(url, { signal });
+      assert.equal(response.status, 504);
+      assert.deepEqual(await response.json(), {
+        status: 'error',
+        message: 'Analyzer request timed out.',
+      });
+
+      if (!delayingRefund) {
+        // Cleanup must complete even while the reservation has no reply.
+        await analyzerRequests.waitForPending();
+        assert.deepEqual(await readQuota(field), initial);
+      } else {
+        assert.deepEqual(
+          await readQuota(field),
+          initial.map((value) => String(Number(value) - 1)),
+        );
+      }
+    } finally {
+      release.resolve();
+    }
+
+    assert.equal(await reservation.promise, lateReserve ? 0 : 1);
+    await analyzerRequests.waitForPending();
+    const refundArgs = await refund.promise;
+    const expectedIP = lateReserve ? null : '20';
+    const readIP = () => redis.hget(KEYS.REMAINING.IP(clientIP), field);
+    assert.deepEqual(await readQuota(field), initial);
+    assert.equal(await readIP(), expectedIP);
+
+    await evalQuota(...reserveArgs);
+    assert.deepEqual(await readQuota(field), initial);
+    assert.equal(await readIP(), expectedIP);
+
+    await evalQuota(...refundArgs);
+    assert.deepEqual(await readQuota(field), initial);
+    assert.equal(await readIP(), expectedIP);
+    assert.equal(createModel.mock.callCount(), delayingRefund ? 1 : 0);
+  });
+}
+
 test('model retries, range validation and client disconnect use the request cancellation signal', {
   skip: !redisPort,
   timeout: 12_000,
 }, async (context) => {
-  const { redis, prefix, model, env, readQuota } = await fixture(context);
+  const { redis, model, env, readQuota } = await fixture(context);
   const previousBaseURL = process.env.OPENAI_API_BASE;
   process.env.OPENAI_API_BASE = env.OPENAI_API_BASE;
   context.after(() => {
@@ -122,16 +216,16 @@ test('model retries, range validation and client disconnect use the request canc
   });
   const { createServer } = require('../dist/config/createServer');
   const { loadEnvironment } = require('../dist/config/environment');
-  const { AnalyzerRequests } = require('../dist/services/analyzerRequests');
   const { createChatOpenAI } = require('../dist/services/openAI/openAIUtils');
   const config = loadEnvironment(env);
+  const analyzerRequests = new AnalyzerRequests(1_500);
   const app = createServer({
     corsOrigins: config.corsOrigins,
     isKoyeb: config.isKoyeb,
     models: config.models,
     redis,
     createModel: createChatOpenAI(config.openAIKey),
-    analyzerRequests: new AnalyzerRequests(1_500),
+    analyzerRequests,
   });
   const server = createHttpServer(app);
   const url = await listen(server);
@@ -166,6 +260,7 @@ test('model retries, range validation and client disconnect use the request canc
     performance.now() - analysisRetryStarted < 1_300,
     'the second analysis shares the original deadline',
   );
+  await analyzerRequests.waitForPending();
   assert.deepEqual(await readQuota(FIELDS.ANALYSIS), initialAnalysis);
 
   const generationCall = nextModelResponse(model);
@@ -181,6 +276,7 @@ test('model retries, range validation and client disconnect use the request canc
   const retryClosed = once(retry, 'close');
   assert.equal((await generation).status, 504);
   await retryClosed;
+  await analyzerRequests.waitForPending();
   assert.deepEqual(await readQuota(FIELDS.RANDOM_SENTENCE), initialSentences);
 
   const abort = new AbortController();
@@ -195,13 +291,7 @@ test('model retries, range validation and client disconnect use the request canc
   abort.abort();
   await assert.rejects(disconnected, { name: 'AbortError' });
   await disconnectedModel;
-  for (let attempt = 0; attempt < 50; attempt += 1) {
-    if (
-      !(await redis.keys(`${prefix}${KEYS.REMAINING.RESERVATION('*')}`)).length
-    )
-      break;
-    await delay(20);
-  }
+  await analyzerRequests.waitForPending();
   assert.deepEqual(await readQuota(FIELDS.ANALYSIS), initialAnalysis);
 });
 
@@ -209,7 +299,7 @@ test('SIGTERM stops accepting connections and refunds only unfinished requests',
   skip: !redisPort,
   timeout: 30_000,
 }, async (context) => {
-  const { redis, prefix, model, env, readQuota } = await fixture(context);
+  const { prefix, model, env, readQuota } = await fixture(context);
   const child = spawn(
     process.execPath,
     [
@@ -222,6 +312,13 @@ test('SIGTERM stops accepting connections and refunds only unfinished requests',
     const { startServer } = require('./dist/config/startServer');
     const config = loadEnvironment(process.env);
     const redis = new Redis({ ...config.redis, protocol: 2, keyPrefix: process.env.TEST_REDIS_PREFIX });
+    let draining = false;
+    process.once('SIGTERM', () => { draining = true; });
+    const evalQuota = redis.eval.bind(redis);
+    redis.eval = async (...args) => {
+      if (draining) await new Promise((resolve) => process.once('message', resolve));
+      return evalQuota(...args);
+    };
     void startServer(config, redis);
   `,
     ],
@@ -232,7 +329,7 @@ test('SIGTERM stops accepting connections and refunds only unfinished requests',
         TEST_REDIS_PREFIX: prefix,
         KOYEB_APP_ID: 'test',
       },
-      stdio: ['ignore', 'pipe', 'pipe'],
+      stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     },
   );
   const exited = once(child, 'exit');
@@ -301,14 +398,15 @@ test('SIGTERM stops accepting connections and refunds only unfinished requests',
     message: 'Server is shutting down.',
   });
   await upstreamClosed;
+  assert.deepEqual(
+    await readQuota(FIELDS.ANALYSIS),
+    before.map((value) => String(Number(value) - 2)),
+  );
+  child.send('finish refund');
   assert.deepEqual(await exited, [0, null], output);
   assert(performance.now() - shutdownStarted < 25_000);
   assert.deepEqual(
     await readQuota(FIELDS.ANALYSIS),
     before.map((value) => String(Number(value) - 1)),
-  );
-  assert.equal(
-    (await redis.keys(`${prefix}${KEYS.REMAINING.RESERVATION('*')}`)).length,
-    1,
   );
 });

@@ -47,8 +47,8 @@ test('serves structured basic analyses with existing quota and response fields',
           assert.equal(args.at(-2), 'analysis');
           reserves++;
         } else {
-          assert.equal(args.at(-3), 'analysis');
-          assert.equal(args.at(-2), 1);
+          assert.equal(args.at(-4), 'analysis');
+          assert.equal(args.at(-3), 1);
           refunds++;
         }
         return 1;

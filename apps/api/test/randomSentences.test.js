@@ -34,8 +34,8 @@ test('random sentence generation', async (context) => {
       hget: async () => template,
       eval: async (_script, keyCount, ...args) => {
         assert.equal(keyCount, 4);
+        if (args.at(-2) === '__quota_period') return 1; // Refund.
         const [field, cost] = args.slice(-2);
-        if (args.at(-1) === '__quota_period') return 1; // Refund.
         quotaCalls += 1;
         quotaDebit = { field, cost };
         return 1;

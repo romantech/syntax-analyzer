@@ -174,6 +174,7 @@ Field validation returns HTTP 400 with an `errors` array. The `location` is `bod
 - If any quota has insufficient credits, the API returns HTTP 400 with `{"status":"error","message":"No remaining request count available."}`.
 - The first balance lookup or reservation on a new date in Korea Standard Time resets both shared balances atomically. Redis provides the clock and stores the period across API restarts.
 - Per-client and IP quotas expire 24 hours after initialization. A failed operation returns credits to the quota buckets that still match the reservation without extending their expiry.
+- Analysis and generation share a 45-second deadline across reservation, prompt lookup, model calls and retries, and quota refund. At the deadline the API returns HTTP 504 with `{"status":"error","message":"Analyzer request timed out."}`. An unfinished refund can complete after the response. Redis uses the same reservation ID to prevent duplicate debits and refunds when commands are replayed.
 
 ### Check remaining counts
 
