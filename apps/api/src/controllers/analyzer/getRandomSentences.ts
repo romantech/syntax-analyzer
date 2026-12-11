@@ -1,5 +1,7 @@
+import { OutputParserException } from '@langchain/core/output_parsers';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
 import { matchedData } from 'express-validator';
+import { $ZodError } from 'zod/v4/core';
 import type { AnalyzerDependencies } from '@/config/createServer';
 import {
   ERROR_MESSAGES,
@@ -21,6 +23,9 @@ import {
 const { IP_UNIDENTIFIABLE, RETRIEVE_FAILED } = ERROR_MESSAGES;
 const { KEYS, FIELDS } = ANALYZER_REDIS_SCHEMA;
 const RANDOM_SENTENCE_COST = 1;
+
+const invalidOutput = () =>
+  throwCustomError('Invalid generated sentences.', 502, 'invalid-model-output');
 
 export const getRandomSentences = [
   checkMaxCharField,
@@ -63,18 +68,26 @@ const generateRandomSentences = async (
     model: models.fast,
   }).withStructuredOutput(sentencesSchema);
 
-  const { sentences } = await llm.invoke(prompt, { signal });
+  const { sentences } = await llm
+    .invoke(prompt, { signal })
+    .catch((error: unknown) => {
+      // The OpenAI SDK can fail while parsing before LangChain's output parser runs.
+      if (
+        error instanceof SyntaxError ||
+        error instanceof $ZodError ||
+        error instanceof OutputParserException
+      ) {
+        return invalidOutput();
+      }
+      throw error;
+    });
   if (
     sentences.length !== query.sent_count ||
     sentences.some(
       (sentence) => sentence.trim() === '' || sentence.length > query.max_chars,
     )
   ) {
-    return throwCustomError(
-      'Invalid generated sentences.',
-      502,
-      'invalid-model-output',
-    );
+    return invalidOutput();
   }
 
   return sentences;

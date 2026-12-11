@@ -5,6 +5,8 @@ const crypto = require('node:crypto');
 const { test } = require('node:test');
 const Redis = require('ioredis');
 const { startApp } = require('../test-support/app');
+const { logger } = require('../dist/config/logger');
+const { createChatOpenAI } = require('../dist/services/openAI/openAIUtils');
 const { ANALYZER_REDIS_SCHEMA } = require('../dist/services/redis/redisKeys');
 
 const redisPort = process.env.REDIS_TEST_PORT;
@@ -179,7 +181,7 @@ test('random sentence generation', async (context) => {
   }
 
   await context.test(
-    'refunds the IP and shared Redis quotas for an invalid generation',
+    'classifies model failures and refunds Redis quotas',
     { skip: !redisPort },
     async (testContext) => {
       const prefix = `random-sentences-test:${crypto.randomUUID()}:`;
@@ -202,7 +204,40 @@ test('random sentence generation', async (context) => {
         }
       });
       await redis.hset(KEYS.PROMPT, FIELDS.RANDOM_SENTENCE, template);
-      const baseURL = await startApp(testContext, { redis, createModel });
+      const records = [];
+      const capture = (record) => records.push(record);
+      logger.on('data', capture);
+      testContext.after(() => logger.off('data', capture));
+
+      const createOpenAIModel = createChatOpenAI('test-key');
+      let content = JSON.stringify({ sentences: defaultSentences });
+      let connectionFailed = false;
+      const baseURL = await startApp(testContext, {
+        redis,
+        models: { fast: 'gpt-6-luna' },
+        createModel: (config) =>
+          createOpenAIModel({
+            ...config,
+            configuration: {
+              fetch: async () => {
+                if (connectionFailed) throw new TypeError('fetch failed');
+                return Response.json({
+                  id: 'chatcmpl-test',
+                  object: 'chat.completion',
+                  created: 0,
+                  model: 'gpt-6-luna',
+                  choices: [
+                    {
+                      index: 0,
+                      message: { role: 'assistant', content },
+                      finish_reason: 'stop',
+                    },
+                  ],
+                });
+              },
+            },
+          }),
+      });
       const url = `${baseURL}/analyzer/random-sentences`;
 
       const clientIP = '127.0.0.1';
@@ -216,17 +251,40 @@ test('random sentence generation', async (context) => {
       assert.equal(counts.status, 200);
       await counts.json();
       const before = await readBalances();
-      modelSentences = defaultSentences;
       const valid = await fetch(`${url}${maxLengthQuery}`);
       assert.equal(valid.status, 200);
       assert.deepEqual(await valid.json(), defaultSentences);
       const afterSuccess = before.map((balance) => String(Number(balance) - 1));
       assert.deepEqual(await readBalances(), afterSuccess);
 
-      modelSentences = ['A sentence that is too long.'];
-      const invalid = await fetch(`${url}${maxLengthQuery}`);
-      assert.equal(invalid.status, 502);
-      await invalid.json();
+      const getErrorType = (response) =>
+        records.find(
+          ({ requestId }) => requestId === response.headers.get('X-Request-Id'),
+        )?.errorType;
+
+      for (const [scenario, modelContent] of [
+        ['malformed JSON', '{"sentences":[}'],
+        ['invalid schema', '{"sentences":[42]}'],
+        ['incorrect count', '{"sentences":["I walk."]}'],
+      ]) {
+        await testContext.test(scenario, async () => {
+          content = modelContent;
+          const invalid = await fetch(`${url}${maxLengthQuery}`);
+          assert.equal(invalid.status, 502);
+          assert.deepEqual(await invalid.json(), {
+            status: 'error',
+            message: 'Invalid generated sentences.',
+          });
+          assert.equal(getErrorType(invalid), 'invalid-model-output');
+          assert.deepEqual(await readBalances(), afterSuccess);
+        });
+      }
+
+      connectionFailed = true;
+      const unavailable = await fetch(`${url}${maxLengthQuery}`);
+      assert.equal(unavailable.status, 500);
+      await unavailable.json();
+      assert.equal(getErrorType(unavailable), 'model-api-error');
       assert.deepEqual(await readBalances(), afterSuccess);
     },
   );
