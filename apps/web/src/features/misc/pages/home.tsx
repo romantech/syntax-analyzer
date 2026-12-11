@@ -1,6 +1,7 @@
 import { Stack } from '@chakra-ui/react';
 
-import { Layout, LinkParticles, usePrefersReducedMotion } from '@/base';
+import { Layout, usePrefersReducedMotion } from '@/base';
+import LinkParticles from '@/base/components/ui/link-particles';
 import {
   AnalyzerShowcase,
   EditorShowcase,

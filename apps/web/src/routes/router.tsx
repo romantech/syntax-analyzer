@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { createBrowserRouter } from 'react-router';
 
 import { lazyImport } from '@/base';
@@ -7,11 +8,13 @@ import { SITE_URLS } from './paths';
 
 const { App } = lazyImport(() => import('@/app'));
 
-const { Home } = lazyImport(() => import('@/features/misc'));
+const Home = lazy(() => import('@/features/misc/pages/home'));
 
-const { SyntaxAnalyzer } = lazyImport(() => import('@/features/syntax-analyzer'));
+const SyntaxAnalyzer = lazy(() => import('@/features/syntax-analyzer/pages/syntax-analyzer'));
 
-const { SyntaxEditor, SyntaxEditorRoot } = lazyImport(() => import('@/features/syntax-editor'));
+const { SyntaxEditor, SyntaxEditorRoot } = lazyImport(
+  () => import('@/features/syntax-editor/pages'),
+);
 
 export const router = createBrowserRouter([
   {

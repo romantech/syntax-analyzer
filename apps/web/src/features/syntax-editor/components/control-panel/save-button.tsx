@@ -12,7 +12,7 @@ import {
   SAVE_SEGMENT_SUCCESS_TOAST_DURATION,
   saveHistorySegmentAtom,
 } from '@/features/syntax-editor';
-import { showToast } from '@/lib';
+import { showToast } from '@/lib/toast';
 
 export default function SaveButton() {
   const { t } = useTranslation();

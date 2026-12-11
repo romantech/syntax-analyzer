@@ -2,7 +2,7 @@ import { type UseMutationOptions, useMutation } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 
 import type { TAnalysis } from '@/features/syntax-editor';
-import { axios } from '@/lib';
+import { axios } from '@/lib/axios';
 
 export type CreateAnalysisResponse = TAnalysis;
 export type CreateAnalysisPayload = {

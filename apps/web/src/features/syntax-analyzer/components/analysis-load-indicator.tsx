@@ -1,36 +1,21 @@
 import { Box, Heading, Stack, type StackProps, Text } from '@chakra-ui/react';
-import { type DotLottie, DotLottieReact } from '@lottiefiles/dotlottie-react';
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense } from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
 import { Trans, useTranslation } from 'react-i18next';
 
-import { loadingAnimation } from '@/assets/lottie';
-import { LoadingTransition } from '@/features/syntax-analyzer/components/';
+import LoadingTransition from './loading-transition';
+
+const AnalysisLoadingAnimation = lazy(() => import('./analysis-loading-animation'));
 
 interface AnalysisLoadingIndicatorProps extends StackProps {
   play: boolean;
 }
-
-const syncPlayback = (dotLottie: DotLottie | null, play: boolean) => {
-  if (!dotLottie) return;
-
-  if (play) dotLottie.play();
-  else dotLottie.stop();
-};
 
 export default function AnalysisLoadIndicator({
   play,
   ...stackProps
 }: AnalysisLoadingIndicatorProps) {
   const { t } = useTranslation();
-  const dotLottieRef = useRef<DotLottie | null>(null);
-  const handleDotLottieRef = (dotLottie: DotLottie | null) => {
-    dotLottieRef.current = dotLottie;
-    syncPlayback(dotLottie, play);
-  };
-
-  useEffect(() => {
-    syncPlayback(dotLottieRef.current, play);
-  }, [play]);
 
   return (
     <LoadingTransition
@@ -54,13 +39,15 @@ export default function AnalysisLoadIndicator({
         maxW={{ mdDown: 'min(100%, 45svh)' }}
         mb={{ mdDown: -8 }}
         aspectRatio={1}
+        aria-hidden="true"
       >
-        <DotLottieReact
-          loop
-          data={loadingAnimation}
-          dotLottieRefCallback={handleDotLottieRef}
-          style={{ width: '100%', height: '100%' }}
-        />
+        {play && (
+          <ErrorBoundary fallback={null}>
+            <Suspense fallback={null}>
+              <AnalysisLoadingAnimation />
+            </Suspense>
+          </ErrorBoundary>
+        )}
       </Box>
       <Stack
         gap={{ base: 2, lg: 5 }}

@@ -13,7 +13,8 @@ import {
   LoadingTransition,
   RemainingCounts,
 } from '@/features/syntax-analyzer';
-import { analysisStore, SentenceList } from '@/features/syntax-editor';
+import SentenceList from '@/features/syntax-editor/components/sentence-manager/sentence-list';
+import { analysisStore } from '@/features/syntax-editor/store/analysis-store';
 
 export default function SyntaxAnalyzer() {
   const { t } = useTranslation();

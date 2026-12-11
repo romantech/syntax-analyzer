@@ -10,7 +10,8 @@ import { RouterProvider } from 'react-router';
 
 import '@/i18n';
 
-import { AppToaster, ConfiguredQueryProvider } from '@/lib';
+import { ConfiguredQueryProvider } from '@/lib/react-query';
+import { AppToaster } from '@/lib/toast';
 import { router } from '@/routes';
 import { system } from '@/theme';
 

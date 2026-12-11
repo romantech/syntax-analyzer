@@ -1,5 +1,5 @@
 import type { RandomSentenceFormValues } from '@/features/syntax-analyzer';
-import { axios, paramsSerializer } from '@/lib';
+import { axios, paramsSerializer } from '@/lib/axios';
 
 type RandomSentenceParams = Omit<RandomSentenceFormValues, 'keyword'>;
 
