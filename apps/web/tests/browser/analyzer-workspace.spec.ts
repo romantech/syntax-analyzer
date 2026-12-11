@@ -307,6 +307,67 @@ test('the editor entry opens a sample and the generator link expands the unified
   ).toBeVisible();
 });
 
+for (const scenario of [
+  { name: 'stay on the analyzer', leave: false, returnBeforeResponse: false },
+  { name: 'move to Home', leave: true, returnBeforeResponse: false },
+  { name: 'move to Home and go back', leave: true, returnBeforeResponse: true },
+]) {
+  test(`a delayed analysis saves its result when users ${scenario.name}`, async ({ page }) => {
+    const sample = editorSamples[0];
+    const sentence = 'Global warming is a significant issue that needs our immediate attention.';
+    const analysisResponse = Promise.withResolvers<void>();
+    await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+    await page.route('**/api/analyzer/remaining-counts', (route) =>
+      route.fulfill({ json: { analysis: 7, random_sentence: 20 } }),
+    );
+    await page.route('**/api/analyzer', async (route) => {
+      await analysisResponse.promise;
+      await route.fulfill({ json: { ...sample, source: 'user', isAnalyzedByGPT: true } });
+    });
+    await page.goto('/analyzer');
+
+    const navigation = page.getByRole('navigation', { name: 'Main navigation' });
+    const sentences = navigation.getByRole('link', { name: 'Sentences', exact: true });
+    const structure = page.getByRole('region', { name: 'Sentence structure' });
+    const editSentence = page.getByRole('link', { name: `Edit sentence: ${sentence}` });
+    await page.getByRole('textbox', { name: 'English sentence' }).fill(sentence);
+    await page.getByRole('button', { name: 'Analyze', exact: true }).click();
+    const analysisRequest = page.waitForRequest('**/api/analyzer');
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Analyze', exact: true })
+      .click();
+    await analysisRequest;
+
+    if (scenario.leave) {
+      await navigation.getByRole('link', { name: 'Home', exact: true }).click();
+      await expect(page).toHaveURL('/');
+      if (scenario.returnBeforeResponse) {
+        await page.goBack();
+        await expect(page).toHaveURL('/analyzer');
+      }
+    }
+
+    analysisResponse.resolve();
+    await expect(page.getByText('Sentence analyzed', { exact: true })).toBeVisible();
+    const editorURL = /\/editor\/user\/[\w-]{21}$/;
+    if (scenario.leave) {
+      await expect(page).toHaveURL(scenario.returnBeforeResponse ? '/analyzer' : '/');
+    } else {
+      await expect(page).toHaveURL(editorURL);
+      await expect(structure.getByText('warming', { exact: true })).toBeVisible();
+    }
+
+    if (!scenario.returnBeforeResponse) await sentences.click();
+    await expect(editSentence).toBeVisible();
+    await page.reload();
+    await editSentence.click();
+    await expect(page).toHaveURL(editorURL);
+    await expect(structure.getByText('warming', { exact: true })).toBeVisible();
+    await expect(structure.locator('[data-constituent-label="subject"]').first()).toBeVisible();
+  });
+}
+
 test('a slow quota lookup leaves the composer and sentence list usable', async ({ page }) => {
   const quotaResponse = Promise.withResolvers<void>();
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));

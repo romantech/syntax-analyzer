@@ -1,7 +1,6 @@
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router';
 import { type InferType, ValidationError } from 'yup';
 
 import {
@@ -21,7 +20,7 @@ import {
 import type { TAnalysis } from '@/features/syntax-editor/types/analysis';
 import i18n from '@/i18n';
 import { showToast } from '@/lib';
-import { getSyntaxEditorPath } from '@/routes';
+import { getSyntaxEditorPath, router } from '@/routes';
 import { tokenizeAnalysisSentence } from '../helpers/tokenize-analysis-sentence';
 import { addSentenceFormSchema } from '../schemes/analysis-form-schema';
 
@@ -36,7 +35,6 @@ function saveUserAnalysis(analysis: TAnalysis) {
 }
 
 export const useAnalysisForm = (onSentenceAdded: () => void) => {
-  const navigate = useNavigate();
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const { data: remainingCount } = useRemainingCountQuery({
     select: ({ analysis }) => analysis,
@@ -49,12 +47,18 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
   });
 
   const { mutate, isPending } = useCreateAnalysisMutation({
-    onSuccess: (data) => {
+    onMutate: () => router.state.location,
+    onSuccess: (data, _variables, requestLocation) => {
       const analysis = updateAnalysisMetaData(data);
       if (!saveUserAnalysis(analysis)) return;
 
-      navigate(getSyntaxEditorPath('user', analysis.id));
       showToast({ title: i18n.t('analyzer.success'), status: 'success', duration: 4000 });
+
+      // Going back to the analyzer creates a new location even at the same URL.
+      const { location, navigation } = router.state;
+      if (location === requestLocation && navigation.state === 'idle') {
+        void router.navigate(getSyntaxEditorPath('user', analysis.id));
+      }
     },
     meta: { invalidateQueries: REMAINING_COUNT_BASE_KEY },
   });
