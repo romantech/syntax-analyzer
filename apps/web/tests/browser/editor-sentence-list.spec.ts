@@ -201,10 +201,12 @@ test('long saved sentences fit their rows and scroll beside the list', async ({
   await page.addInitScript(() => {
     localStorage.setItem('syntax-analyzer-language', 'en');
     const saved = Array.from({ length: 16 }, (_, index) => {
-      const sentence =
-        `The museum opens early on quiet winter mornings before visitor ${index} arrives.`.split(
+      const sentence = [
+        ...`The museum opens early on quiet winter mornings before visitor ${index} arrives.`.split(
           ' ',
-        );
+        ),
+        'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.repeat(4),
+      ];
       return {
         id: `museum-${index}`,
         source: 'user',
@@ -233,7 +235,10 @@ test('long saved sentences fit their rows and scroll beside the list', async ({
   await expect
     .poll(() =>
       rows.evaluateAll((links) =>
-        links.every((link) => link.scrollHeight <= link.clientHeight + 1),
+        links.every(
+          (link) =>
+            link.scrollHeight <= link.clientHeight + 1 && link.scrollWidth <= link.clientWidth + 1,
+        ),
       ),
     )
     .toBe(true);
@@ -256,37 +261,47 @@ test('long saved sentences fit their rows and scroll beside the list', async ({
   await expect(page.getByRole('tab', { name: 'My sentences' })).toBeInViewport();
 });
 
-test('the sentence list animates between the empty tab and the sample list', async ({
+test('the sentence list keeps its size while samples load and when switching tabs', async ({
   page,
   isMobile,
 }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  const response = Promise.withResolvers<void>();
+  await page.route('**/api/editor/samples', async (route) => {
+    await response.promise;
+    await route.fulfill({ json: samples });
+  });
   await page.goto('/editor/sample/0');
   if (isMobile) await page.getByRole('button', { name: 'Sentence list', exact: true }).tap();
 
-  const samples = page.getByRole('tabpanel', { name: 'Sample sentences' });
-  await expect(samples.getByRole('link').first()).toBeVisible();
-  const height = await samples.evaluate((panel) => panel.clientHeight);
-  const panels = page.getByRole('tabpanel', { includeHidden: true }).first().locator('..');
-  await panels.evaluate((group) => {
-    let completedTransitions = 0;
-    group.addEventListener('transitionend', (event) => {
-      if (event.target === group && event.propertyName === 'height') {
-        group.dataset.completedTransitions = String(++completedTransitions);
-      }
-    });
-  });
+  const samplePanel = page.getByRole('tabpanel', { name: 'Sample sentences' });
+  await expect(samplePanel.getByRole('status')).toHaveText('Loading sample sentences…');
+  const loadingSize = await samplePanel.evaluate((panel) => ({
+    width: panel.clientWidth,
+    height: panel.clientHeight,
+  }));
+  response.resolve();
+  await expect(samplePanel.getByRole('link')).toHaveCount(samples.length);
+  await expect(samplePanel.getByRole('link').first()).toBeInViewport();
+  await expect(samplePanel).toHaveJSProperty('clientHeight', loadingSize.height);
+  await expect(samplePanel).toHaveJSProperty('clientWidth', loadingSize.width);
 
   await page.getByRole('tab', { name: 'My sentences' }).click();
   const empty = page.getByRole('tabpanel', { name: 'My sentences' });
   await expect(empty.getByText("You haven't added any sentences yet")).toBeVisible();
-  await expect(panels).toHaveAttribute('data-completed-transitions', '1');
-  expect(await empty.evaluate((panel) => panel.clientHeight)).toBeLessThan(height);
+  await expect(empty).toHaveJSProperty('clientHeight', loadingSize.height);
+  await expect(empty).toHaveJSProperty('clientWidth', loadingSize.width);
 
-  await page.getByRole('tab', { name: 'Sample sentences' }).click();
-  await expect(panels).toHaveAttribute('data-completed-transitions', '2');
-  expect(await samples.evaluate((panel) => panel.clientHeight)).toBe(height);
+  if (isMobile) {
+    await page.setViewportSize({ width: 320, height: 300 });
+    await page.getByRole('tab', { name: 'Sample sentences' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Sentence list' });
+    await expect(dialog).toBeInViewport({ ratio: 1 });
+    const lastSample = samplePanel.getByRole('link').last();
+    await lastSample.scrollIntoViewIfNeeded();
+    await expect(lastSample).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeInViewport();
+  }
 });
 
 test('switching sentences confirms unsaved tags and keeps them when cancelled', async ({

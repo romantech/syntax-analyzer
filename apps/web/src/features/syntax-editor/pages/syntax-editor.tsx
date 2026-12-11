@@ -68,7 +68,7 @@ export default function SyntaxEditor() {
   return (
     <Flex direction="column" flex={1} minH={isTapMode ? 0 : undefined}>
       <Grid
-        templateColumns={isTapMode ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 288px'}
+        templateColumns={isTapMode ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 25rem'}
         templateRows={isTapMode ? `auto auto ${SENTENCE_ROW}` : 'auto auto 1fr'}
         flex={1}
         alignContent="start"

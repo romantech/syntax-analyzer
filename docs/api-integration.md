@@ -93,6 +93,8 @@ pnpm --filter syntax-analyzer-web test:browser
 
 `pnpm --filter syntax-analyzer-web test:browser user-sentence-storage.spec.ts`는 브라우저의 사용자 문장 저장을 거부하도록 설정해 추가, 분석 결과 저장, 개별·전체 삭제, 태그 저장 실패를 재현한다. 오류 안내와 화면 상태, 새로고침 후 저장된 목록을 확인한다.
 
+`pnpm --filter syntax-analyzer-web test:browser editor-sentence-list.spec.ts`로 샘플 응답을 지연시켜 로딩 전후와 탭 전환 시 문장 목록 크기가 같은지 확인한다. 긴 문장의 줄바꿈과 짧은 모바일 화면에서 목록 내부 스크롤도 확인한다.
+
 ### 샘플 분석 확인
 
 1. `/analyzer`에서 `랜덤 문장 생성`을 펼친 뒤 `문장 3개 생성`을 누른다. 수량을 조절하면 버튼 문구도 바뀐다. 첫 번째 예문 `The idea that she proposed was innovative.`의 `가져오기` 아이콘을 눌러 분석 입력에 넣는다.

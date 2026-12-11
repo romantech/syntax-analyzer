@@ -2,7 +2,7 @@ import { Box, Button, Flex, Stack, StackSeparator, Tabs, useDisclosure } from '@
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { Meh } from 'lucide-react';
-import { type ReactNode, useCallback, useRef, useState } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ConfirmModal, TextPlaceholder, tokenJoiner } from '@/base';
@@ -17,6 +17,8 @@ import { showToast } from '@/lib/toast';
 import { getSyntaxEditorPath } from '@/routes';
 import SampleStatus from '../sample-status';
 import DeletableSentence from './deletable-sentence';
+
+const EDITOR_LIST_HEIGHT = '18.5rem';
 
 interface SentenceListProps {
   activeTab: string;
@@ -40,19 +42,7 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
   const clearButtonRef = useRef<HTMLButtonElement>(null);
   const [parent] = useAutoAnimate();
   const closeButton = editor?.closeButton;
-  const maxListHeight = closeButton ? '18.5rem' : '23.5rem';
   const scrollbarInset = closeButton ? 3 : 2;
-  const [listHeight, setListHeight] = useState<number>();
-  const measureList = useCallback((list: HTMLDivElement | null) => {
-    if (!list) return;
-    const measure = () => {
-      if (list.offsetHeight) setListHeight(list.offsetHeight);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(list);
-    return () => observer.disconnect();
-  }, []);
 
   return (
     <Tabs.Root
@@ -156,12 +146,10 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
         )}
       </Flex>
       <Tabs.ContentGroup
-        h={editor && listHeight ? `min(${listHeight}px, ${maxListHeight})` : undefined}
-        maxH={editor ? maxListHeight : undefined}
+        display={editor ? 'flex' : undefined}
+        flexDirection="column"
         minH={0}
         me={editor ? -scrollbarInset : undefined}
-        transition={editor ? 'height 180ms ease-out' : undefined}
-        _motionReduce={{ transition: 'none' }}
       >
         {tabs.map(({ source }) => (
           <Tabs.Content
@@ -169,7 +157,9 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
             p={0}
             pt={editor ? 0 : { mdDown: 2 }}
             pe={editor ? scrollbarInset : undefined}
-            h={editor ? 'full' : undefined}
+            h={closeButton ? EDITOR_LIST_HEIGHT : undefined}
+            minH={editor && !closeButton ? EDITOR_LIST_HEIGHT : 0}
+            maxH={editor ? EDITOR_LIST_HEIGHT : undefined}
             overflowY={editor ? 'auto' : undefined}
             scrollbarGutter={editor ? 'stable' : undefined}
             overscrollBehaviorY={closeButton ? 'contain' : undefined}
@@ -178,15 +168,7 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
             <Stack
               gap={0}
               separator={<StackSeparator />}
-              ref={
-                editor
-                  ? source === activeTab
-                    ? measureList
-                    : undefined
-                  : source === 'user'
-                    ? parent
-                    : undefined
-              }
+              ref={!editor && source === 'user' ? parent : undefined}
               pt={editor ? 1 : undefined}
               maxH={editor ? undefined : '29rem'}
               overflowY={editor ? undefined : 'auto'}
