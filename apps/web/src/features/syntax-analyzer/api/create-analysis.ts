@@ -22,12 +22,17 @@ export const createAnalysis = async ({ sentence }: CreateAnalysisPayload) => {
  * TData : mutation 함수 실행 결과 타입
  * TError: mutation 함수 에러 타입
  * TVariables: mutation 함수 파라미터 타입
- * TContext: onMutate 콜백 함수 리턴 타입
+ * TOnMutateResult: onMutate 콜백 함수 리턴 타입
  * */
 export const CREATE_ANALYSIS_BASE_KEY = ['analysis'];
 
-export const useCreateAnalysisMutation = (
-  options?: UseMutationOptions<CreateAnalysisResponse, AxiosError, CreateAnalysisPayload>,
+export const useCreateAnalysisMutation = <TOnMutateResult = unknown>(
+  options?: UseMutationOptions<
+    CreateAnalysisResponse,
+    AxiosError,
+    CreateAnalysisPayload,
+    TOnMutateResult
+  >,
 ) => {
   return useMutation({
     mutationFn: createAnalysis,
