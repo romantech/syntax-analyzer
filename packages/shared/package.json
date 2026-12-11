@@ -7,6 +7,6 @@
     "lint": "tsc --ignoreConfig --noEmit --strict --allowJs --checkJs --target esnext *.js"
   },
   "devDependencies": {
-    "typescript": "7.0.2"
+    "typescript": "catalog:"
   }
 }

@@ -41,7 +41,7 @@
     "i18n:check": "pnpm --filter syntax-analyzer-web i18n:check"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "catalog:",
     "husky": "^9.1.7",
     "lint-staged": "^16.4.0"
   }
