@@ -26,6 +26,8 @@
 
 서버는 두 분석 프롬프트에 [학습용 태그 규칙](../apps/api/src/services/openAI/structuredAnalysis.ts)을 덧붙인다. [문장 성분 목록](syntax-tags.md)과 [서버의 태깅 보정 테스트](../apps/api/test/structuredAnalysis.test.js)에서 분석 예시를 확인할 수 있다. 랜덤 문장 생성용 프롬프트는 같은 해시의 `random_sentence` 필드에 등록한다.
 
+[세그먼트 트리 변환](../apps/api/src/services/openAI/analysisSegmentTree.ts)은 모델이 반환한 원본 범위로 트리를 구성한 뒤 구두점과 문법 태그를 보정한다. [트리 변환 테스트](../apps/api/test/analysisSegmentTree.test.js)에 문장 토큰과 범위를 직접 전달해 모델 호출 없이 보정 결과와 교차 범위 거부를 검증할 수 있다.
+
 Vite 개발 서버는 `/api/`로 시작하는 요청에서 접두사를 제거하고 기본적으로 `http://localhost:3001`로 전달한다. 개발 API 포트를 바꾸면 아래의 `API_PROXY_TARGET`도 맞춘다. 같은 네트워크의 모바일에서는 Vite가 출력한 `Network` 주소로 접속한다. 웹 `.env.local`에 개발 API 주소를 넣거나 Express의 `CORS_ORIGIN`에 모바일 접속 주소를 추가할 필요가 없다.
 
 로컬 API는 직접 연결과 Vite 프록시 연결에서 Express 소켓의 상대 주소를 IP별 할당량에 사용한다. 같은 Vite 서버를 거친 PC와 모바일은 Vite에서 API로 연결하는 주소를 공유한다. 로컬 API는 전달 헤더를 무시한다.
