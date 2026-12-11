@@ -72,6 +72,21 @@ test('random sentence generation', async (context) => {
     });
   }
 
+  await context.test(
+    'answers HEAD without generating or reserving quota',
+    async () => {
+      const response = await fetch(`${url}${maxLengthQuery}`, {
+        method: 'HEAD',
+      });
+      assert.equal(response.status, 200);
+      assert.equal(await response.text(), '');
+      assert.deepEqual(
+        { llmCalls, quotaCalls },
+        { llmCalls: 0, quotaCalls: 0 },
+      );
+    },
+  );
+
   const validQueries = [
     [
       'omitted query',
