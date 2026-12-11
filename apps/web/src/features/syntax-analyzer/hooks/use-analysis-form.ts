@@ -46,7 +46,7 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
       const analysis = updateAnalysisMetaData(data);
       analysisStore.set(addUserAnalysisActionAtom, analysis);
 
-      navigate(getSyntaxEditorPath('user', 0));
+      navigate(getSyntaxEditorPath('user', analysis.id));
       showToast({ title: i18n.t('analyzer.success'), status: 'success', duration: 4000 });
     },
     meta: { invalidateQueries: REMAINING_COUNT_BASE_KEY },

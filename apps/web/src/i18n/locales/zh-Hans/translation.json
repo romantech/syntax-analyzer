@@ -98,6 +98,7 @@
     "tapToDelete": "轻点要删除的标签缩写。",
     "toolbar": "标注工具栏",
     "undo": "撤销",
+    "userSentenceNotFound": "找不到这条已保存的句子",
     "userSentences": "我的句子",
     "wordLabel": "第 {{index}} 个单词：{{token}}"
   },

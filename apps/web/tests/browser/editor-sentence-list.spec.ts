@@ -375,7 +375,7 @@ test('switching sentences confirms unsaved tags and keeps them when cancelled', 
   if (isMobile) await openList.tap();
   await userRow.click();
   await confirmation.getByRole('button', { name: 'Switch sentence', exact: true }).click();
-  await expect(page).toHaveURL(/\/editor\/user\/0$/);
+  await expect(page).toHaveURL('/editor/user/practice');
   await expect(sheet).toBeHidden();
   await expect(region.getByText('practice', { exact: true })).toBeVisible();
   await expect(save).toBeDisabled();

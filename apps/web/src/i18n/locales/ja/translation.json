@@ -98,6 +98,7 @@
     "tapToDelete": "削除するタグの略語をタップしてください。",
     "toolbar": "タグ付けツールバー",
     "undo": "元に戻す",
+    "userSentenceNotFound": "この保存済みの英文が見つかりません",
     "userSentences": "追加した英文",
     "wordLabel": "{{index}}語目：{{token}}"
   },

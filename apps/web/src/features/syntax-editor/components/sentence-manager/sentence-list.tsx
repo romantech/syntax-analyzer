@@ -207,8 +207,8 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                   onRetry={() => void samples.refetch()}
                 />
               )}
-              {combinedAnalysisList[source].map((analysis, index) => {
-                const path = getSyntaxEditorPath(source, source === 'sample' ? analysis.id : index);
+              {combinedAnalysisList[source].map((analysis) => {
+                const path = getSyntaxEditorPath(source, analysis.id);
                 if (editor) {
                   const current =
                     editor.current?.source === source && editor.current.id === analysis.id;
@@ -231,7 +231,6 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                     >
                       <Link
                         to={path}
-                        state={{ sentenceId: analysis.id }}
                         aria-current={current ? 'page' : undefined}
                         onClick={current ? (event) => event.preventDefault() : undefined}
                         lang="en"

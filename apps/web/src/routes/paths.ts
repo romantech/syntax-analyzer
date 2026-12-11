@@ -12,9 +12,9 @@ export const SITE_URLS = {
   },
 } as const;
 
-export const getSyntaxEditorPath = (source: AnalysisSource, entry: string | number) =>
+export const getSyntaxEditorPath = (source: AnalysisSource, id: string) =>
   SITE_URLS.EDITOR.EDIT.replace(/:source|:entry/g, (m) => {
-    return m === ':source' ? source : encodeURIComponent(entry);
+    return m === ':source' ? source : encodeURIComponent(id);
   });
 
 // Keep the original order for bookmarks created before sample URLs used IDs.

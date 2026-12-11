@@ -4,12 +4,11 @@ import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchPath, Navigate, useBlocker, useOutletContext } from 'react-router';
 
-import { ConfirmModal, Notice, useBeforeUnload } from '@/base';
+import { ConfirmModal, Notice, TextPlaceholder, useBeforeUnload } from '@/base';
 import {
   ControlPanel,
   isSegmentTouchedAtom,
   SyntaxParser,
-  selectedAnalysisAtom,
   TagDisplayControls,
   TagListAccordion,
   TapSelectionControls,
@@ -25,20 +24,15 @@ const SENTENCE_ROW = 'minmax(calc(4rem + var(--horizontal-scrollbar-overlap)), 1
 export default function SyntaxEditor() {
   const { t } = useTranslation();
   const isTouched = useAtomValue(isSegmentTouchedAtom);
-  const currentSentence = useAtomValue(selectedAnalysisAtom);
   const isTapMode = useOutletContext<boolean>();
   const sentenceRegionRef = useRef<HTMLDivElement>(null);
 
-  const { source, sample, samples } = useAnalysisDataLoader();
+  const { source, sample, samples, userAnalysisMissing } = useAnalysisDataLoader();
   useBeforeUnload(isTouched);
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
-    const nextSentenceId = nextLocation.state?.sentenceId;
-    return (
-      isTouched &&
-      (currentLocation.pathname !== nextLocation.pathname ||
-        (!!nextSentenceId && nextSentenceId !== currentSentence?.id))
-    );
-  });
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      isTouched && currentLocation.pathname !== nextLocation.pathname,
+  );
   const destination = blocker.location?.pathname;
   const leavingEditor =
     destination &&
@@ -57,6 +51,11 @@ export default function SyntaxEditor() {
       onRetry={() => void samples.refetch()}
     />
   );
+  const sentenceStatus =
+    sampleStatus ||
+    (userAnalysisMissing && (
+      <TextPlaceholder role="status" px={2} py={3} text={t('editor.userSentenceNotFound')} />
+    ));
 
   const sentenceRegionProps = {
     ref: sentenceRegionRef,
@@ -123,7 +122,7 @@ export default function SyntaxEditor() {
           >
             <ScrollArea.Viewport {...sentenceRegionProps}>
               <ScrollArea.Content px={4} pt={2} pb={4}>
-                {sampleStatus || <SyntaxParser isTapMode />}
+                {sentenceStatus || <SyntaxParser isTapMode />}
               </ScrollArea.Content>
             </ScrollArea.Viewport>
             <ScrollArea.Scrollbar
@@ -155,7 +154,7 @@ export default function SyntaxEditor() {
             pt={2}
             {...sentenceRegionProps}
           >
-            {sampleStatus || <SyntaxParser />}
+            {sentenceStatus || <SyntaxParser />}
           </Box>
         )}
       </Grid>
