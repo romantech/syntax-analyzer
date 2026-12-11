@@ -30,6 +30,8 @@ Node.js 26.x와 루트 [package.json](../package.json)에 지정된 pnpm 버전�
 
 서버는 두 분석 프롬프트에 [학습용 태그 규칙](../apps/api/src/services/openAI/structuredAnalysis.ts)을 덧붙인다. [문장 성분 목록](syntax-tags.md)과 [서버의 태깅 보정 테스트](../apps/api/test/structuredAnalysis.test.js)에서 분석 예시를 확인할 수 있다. 랜덤 문장 생성용 프롬프트는 같은 해시의 `random_sentence` 필드에 등록한다.
 
+관용적인 `open the door to`에서는 `the door`를 동사의 목적어로 두고 뒤따르는 전치사구를 별도로 표시한다. 실제 문을 가리키는 `the door to the basement`에서는 `to the basement`가 문을 특정하므로 전체가 하나의 목적어 명사구다. 전치사구가 이어질 때는 수식 대상에 따라 태그를 중첩한다. 예를 들어 `a broader range of offerings from Meta`에서 `from Meta`가 `offerings`를 수식하면 `offerings from Meta` 전체가 `of`의 목적어다. [전치사구 회귀 사례](../apps/api/test-support/prepositionalAttachmentCases.js)에서 기대 범위를 확인할 수 있다.
+
 [세그먼트 트리 변환](../apps/api/src/services/openAI/analysisSegmentTree.ts)은 모델이 반환한 원본 범위로 트리를 구성한 뒤 구두점과 문법 태그를 보정한다. [트리 변환 테스트](../apps/api/test/analysisSegmentTree.test.js)에 문장 토큰과 범위를 직접 전달해 모델 호출 없이 보정 결과와 교차 범위 거부를 검증할 수 있다.
 
 Vite 개발 서버는 `/api/`로 시작하는 요청에서 접두사를 제거하고 기본적으로 `http://localhost:3001`로 전달한다. 개발 API 포트를 바꾸면 아래의 `API_PROXY_TARGET`도 맞춘다. 같은 네트워크의 모바일에서는 Vite가 출력한 `Network` 주소로 접속한다. 웹 `.env.local`에 개발 API 주소를 넣거나 Express의 `CORS_ORIGIN`에 모바일 접속 주소를 추가할 필요가 없다.
