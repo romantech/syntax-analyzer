@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { createChatOpenAI } = require('../dist/services/openAI/openAIUtils');
 const { startApp, analysisPromptValues } = require('../test-support/app');
+const prepositionalAttachmentCases = require('../test-support/prepositionalAttachmentCases');
 
 test('serves structured basic analyses with existing quota and response fields', async (context) => {
   const sentence = ['The', 'team', 'that', 'won', 'cheered', '.'];
@@ -559,6 +560,10 @@ test('preserves prepositional phrase spans for clear and unresolved attachments'
       ],
     },
   ]);
+});
+
+test('preserves idiomatic object boundaries and nested prepositional attachments', async (context) => {
+  await assertAnalysisSpans(context, prepositionalAttachmentCases);
 });
 
 test('separates linking verbs from complements and preserves comparative spans', async (context) => {
