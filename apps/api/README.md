@@ -4,10 +4,10 @@ Below are the API specifications for the [Syntax Analyzer](https://github.com/ro
 
 ### Check process health and Redis readiness
 
-| Endpoint | Response |
-| --- | --- |
-| `GET /health` | HTTP 200 while the API process is serving HTTP |
-| `GET /ready` | HTTP 200 with `{"status":"OK"}` when Redis answers `PING` within one second, or HTTP 503 with `{"status":"UNAVAILABLE"}` when Redis is disconnected, the command fails, or the deadline expires |
+| Endpoint      | Response                                                                                                                                                                                        |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /health` | HTTP 200 while the API process is serving HTTP                                                                                                                                                  |
+| `GET /ready`  | HTTP 200 with `{"status":"OK"}` when Redis answers `PING` within one second, or HTTP 503 with `{"status":"UNAVAILABLE"}` when Redis is disconnected, the command fails, or the deadline expires |
 
 Readiness responses are served with `Cache-Control: no-store`.
 
@@ -29,10 +29,10 @@ POST /analyzer
 
 #### Request Body
 
-| Field      | Type            | Options                              | Required | Description                                | Constraints                                  |
-| ---------- | --------------- | ------------------------------------ | -------- | ------------------------------------------ | -------------------------------------------- |
-| `model`    | `string`        | `primary`, `primary-ft`, `fast-ft` | Yes      | Compatibility key for existing clients | One of: `primary`, `primary-ft`, `fast-ft` |
-| `sentence` | `Array<string>` | N/A                                  | Yes      | Tokens for analysis                        | 2–48 tokens, each a non-blank string of up to 80 characters |
+| Field      | Type            | Options                            | Required | Description                            | Constraints                                                 |
+| ---------- | --------------- | ---------------------------------- | -------- | -------------------------------------- | ----------------------------------------------------------- |
+| `model`    | `string`        | `primary`, `primary-ft`, `fast-ft` | Yes      | Compatibility key for existing clients | One of: `primary`, `primary-ft`, `fast-ft`                  |
+| `sentence` | `Array<string>` | N/A                                | Yes      | Tokens for analysis                    | 2–48 tokens, each a non-blank string of up to 80 characters |
 
 > Example Request
 
@@ -69,7 +69,13 @@ HTTP 200 returns a [`TAnalysis` object](#analysis-response-format) with `source:
         "begin": 0,
         "end": 2,
         "constituents": [
-          { "id": 1000000002, "elementId": 1, "label": "subject", "abbreviation": "s", "type": "token-group" }
+          {
+            "id": 1000000002,
+            "elementId": 1,
+            "label": "subject",
+            "abbreviation": "s",
+            "type": "token-group"
+          }
         ],
         "children": []
       },
@@ -78,7 +84,13 @@ HTTP 200 returns a [`TAnalysis` object](#analysis-response-format) with `source:
         "begin": 2,
         "end": 3,
         "constituents": [
-          { "id": 1000000004, "elementId": 2, "label": "verb", "abbreviation": "v", "type": "token" }
+          {
+            "id": 1000000004,
+            "elementId": 2,
+            "label": "verb",
+            "abbreviation": "v",
+            "type": "token"
+          }
         ],
         "children": []
       }
@@ -103,10 +115,10 @@ GET /analyzer/random-sentences
 
 #### Request Parameters
 
-| Field        | Type            | Required | Default | Description                    | Constraints  |
-| ------------ | --------------- | -------- | ------- | ------------------------------ | ------------ |
-| `sent_count` | `integer`       | No       | `3`     | Quantity of sentences          | 1–5 |
-| `max_chars`  | `integer`       | No       | `80`    | Character limit per sentence   | 10–80 |
+| Field        | Type            | Required | Default | Description                    | Constraints                                                    |
+| ------------ | --------------- | -------- | ------- | ------------------------------ | -------------------------------------------------------------- |
+| `sent_count` | `integer`       | No       | `3`     | Quantity of sentences          | 1–5                                                            |
+| `max_chars`  | `integer`       | No       | `80`    | Character limit per sentence   | 10–80                                                          |
 | `topics`     | `Array<string>` | No       | `[]`    | Topics to include in sentences | Up to 3 topics, each a non-blank string of up to 20 characters |
 
 Omit a parameter to use its default. Supply `sent_count` and `max_chars` once each. Use `topics=sports&topics=travel` or `topics[]=sports&topics[]=travel` for multiple topics.
@@ -173,10 +185,10 @@ Field validation returns HTTP 400 with an `errors` array. The `location` is `bod
 - The three analyzer endpoints accept `X-Analyzer-Browser: 1`. When cookie signing is configured, the API uses an existing signed anonymous browser cookie or issues a new one. The cookie lasts 30 days and identifies the same browser across networks. In production it uses `Secure`, `HttpOnly`, and `SameSite=Lax`.
 - For requests without browser identification, the per-client balance is keyed by IP. The separate IP cap is shared by browser and legacy requests.
 
-| Operation | Shared | Per browser or legacy IP | Per-IP cap |
-| --- | ---: | ---: | ---: |
-| Syntax analysis | 100 | 10 | 20 |
-| Random sentence generation | 100 | 20 | 20 |
+| Operation                  | Shared | Per browser or legacy IP | Per-IP cap |
+| -------------------------- | -----: | -----------------------: | ---------: |
+| Syntax analysis            |    100 |                       10 |         20 |
+| Random sentence generation |    100 |                       20 |         20 |
 
 - After validation, each analysis or generation request reserves one credit from each of the three quotas, including when a request generates multiple sentences.
 - If any quota has insufficient credits, the API returns HTTP 400 with `{"status":"error","message":"No remaining request count available."}`.
@@ -206,6 +218,7 @@ GET /analyzer/remaining-counts
   "random_sentence": 20
 }
 ```
+
 - `analysis` : Remaining count for syntax analysis
 - `random_sentence` : Remaining count for random sentence generation
 </details>

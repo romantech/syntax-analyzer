@@ -2,6 +2,10 @@ packages:
   - apps/*
   - packages/*
 
+catalog:
+  "@biomejs/biome": ^2.6.10
+  typescript: 7.0.2
+
 overrides:
   # Remove once Workbox and i18next CLI resolve patched releases.
   "workbox-build>glob": 14.0.6
