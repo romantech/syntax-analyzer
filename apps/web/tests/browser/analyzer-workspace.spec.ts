@@ -388,6 +388,67 @@ test('a failed quota lookup can be retried without losing the draft', async ({ p
   );
 });
 
+test('generation reports a failed request and only retries on another click', async ({ page }) => {
+  const example = 'The train arrived just before sunset.';
+  let requests = 0;
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({ json: { analysis: 10, random_sentence: 20 } }),
+  );
+  await page.route('**/api/analyzer/random-sentences?*', (route) => {
+    requests++;
+    if (requests === 1) return route.fulfill({ status: 500, json: { status: 'error' } });
+    return route.fulfill({ json: [example] });
+  });
+  await page.goto('/analyzer');
+  await page.getByRole('button', { name: 'Random sentence generator', exact: true }).click();
+  const generate = page.getByRole('button', { name: 'Generate 3 sentences', exact: true });
+
+  await generate.click();
+  await expect(
+    page.getByText('Something went wrong. Please try again shortly.', { exact: true }),
+  ).toBeVisible();
+  await expect(generate).toBeEnabled();
+  expect(requests).toBe(1);
+
+  await generate.click();
+  await expect(page.getByText(example, { exact: true })).toBeVisible();
+  expect(requests).toBe(2);
+});
+
+test('generation highlights submitted topics after the current topics change', async ({ page }) => {
+  const example = 'The train arrived just before sunset.';
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({ json: { analysis: 10, random_sentence: 20 } }),
+  );
+  await page.route('**/api/analyzer/random-sentences?*', (route) =>
+    route.fulfill({ json: [example] }),
+  );
+  await page.goto('/analyzer');
+  await page.getByRole('button', { name: 'Random sentence generator', exact: true }).click();
+  const topic = page.getByRole('textbox', { name: 'English keyword (optional)', exact: true });
+  const addTopic = page.getByRole('button', { name: 'Add topic', exact: true });
+  const generate = page.getByRole('button', { name: 'Generate 3 sentences', exact: true });
+  const highlights = page.getByRole('listitem').filter({ hasText: example }).locator('mark');
+
+  await topic.fill('train');
+  await addTopic.click();
+  await generate.click();
+  await expect(highlights).toHaveText(['train']);
+
+  await page.getByRole('button', { name: 'Remove topic: train', exact: true }).click();
+  await topic.fill('sunset');
+  await addTopic.click();
+  await expect(
+    page.getByRole('button', { name: 'Remove topic: sunset', exact: true }),
+  ).toBeVisible();
+  await expect(highlights).toHaveText(['train']);
+
+  await generate.click();
+  await expect(highlights).toHaveText(['sunset']);
+});
+
 test('both quotas stay visible and generation updates its own remaining count', async ({
   page,
 }) => {
