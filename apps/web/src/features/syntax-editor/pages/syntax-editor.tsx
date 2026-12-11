@@ -40,14 +40,19 @@ export default function SyntaxEditor() {
     !matchPath(SITE_URLS.EDITOR.EDIT, destination);
 
   const loadingSamples = samples.isFetching || samples.isPending;
-  const firstSample = samples.data?.[0];
-  if (!source && !loadingSamples && firstSample) {
-    return <Navigate to={getSyntaxEditorPath('sample', firstSample.id)} replace />;
-  }
+  const firstSample = !source && !loadingSamples ? samples.data?.[0] : undefined;
 
   const sampleStatus = (!source || source === 'sample') && !sample && (
     <SampleStatus
-      state={loadingSamples ? 'loading' : !samples.data ? 'error' : source ? 'missing' : 'empty'}
+      state={
+        loadingSamples || firstSample
+          ? 'loading'
+          : !samples.data
+            ? 'error'
+            : source
+              ? 'missing'
+              : 'empty'
+      }
       onRetry={() => void samples.refetch()}
     />
   );
@@ -67,6 +72,7 @@ export default function SyntaxEditor() {
 
   return (
     <Flex direction="column" flex={1} minH={isTapMode ? 0 : undefined}>
+      {firstSample && <Navigate to={getSyntaxEditorPath('sample', firstSample.id)} replace />}
       <Grid
         templateColumns={isTapMode ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 25rem'}
         templateRows={isTapMode ? `auto auto ${SENTENCE_ROW}` : 'auto auto 1fr'}

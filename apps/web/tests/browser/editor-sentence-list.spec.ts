@@ -72,6 +72,32 @@ for (const via of ['the Sentences link', 'browser back'] as const) {
   });
 }
 
+test('opening the editor keeps the sentence region visible while the first sample loads', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  const response = Promise.withResolvers<void>();
+  await page.route('**/api/editor/samples', async (route) => {
+    await response.promise;
+    await route.fulfill({ json: samples });
+  });
+  await page.goto('/analyzer');
+  await page.getByRole('link', { name: 'Editor', exact: true }).click();
+
+  const structure = page.getByRole('region', { name: 'Sentence structure' });
+  await expect(structure.getByRole('status')).toHaveText('Loading sample sentences…');
+  const loadingRegion = await structure.elementHandle();
+
+  response.resolve();
+  await expect(page).toHaveURL(`/editor/sample/${samples[0].id}`);
+  await expect(structure.getByText('Global', { exact: true })).toBeVisible();
+  assert.equal(
+    await loadingRegion.evaluate((region) => region.isConnected),
+    true,
+    'The editor should keep its sentence region mounted through the redirect',
+  );
+});
+
 test('sample URLs keep their original identity after the list changes', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
   const [first, second] = samples;
