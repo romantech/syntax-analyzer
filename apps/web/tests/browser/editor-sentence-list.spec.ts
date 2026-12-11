@@ -313,14 +313,16 @@ test('the sentence list keeps its size while samples load and when switching tab
   await expect(samplePanel).toHaveJSProperty('clientHeight', loadingSize.height);
   await expect(samplePanel).toHaveJSProperty('clientWidth', loadingSize.width);
 
+  const divider = await page.getByTestId('sentence-tab-divider').boundingBox();
+  const firstRow = await samplePanel.getByRole('link').first().boundingBox();
+  assert(divider && firstRow);
+  expect(divider.x).toBeCloseTo(firstRow.x, 0);
+  expect(divider.width).toBeCloseTo(firstRow.width, 0);
+
   if (isMobile) {
     const drawer = page.getByRole('dialog', { name: 'Sentence list' });
-    const divider = await drawer.getByTestId('sentence-tab-divider').boundingBox();
-    const firstRow = await samplePanel.getByRole('link').first().boundingBox();
     const close = await drawer.getByRole('button', { name: 'Close', exact: true }).boundingBox();
-    assert(divider && firstRow && close);
-    expect(divider.x).toBeCloseTo(firstRow.x, 0);
-    expect(divider.width).toBeCloseTo(firstRow.width, 0);
+    assert(close);
     expect(divider.x + divider.width).toBeGreaterThan(close.x + close.width / 2);
     expect(divider.y).toBeGreaterThanOrEqual(close.y + close.height);
   }

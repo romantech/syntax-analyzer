@@ -49,8 +49,7 @@ export default function ControlPanel() {
   return (
     <Skeleton
       h={isMounted ? undefined : 129}
-      w={{ base: 'full', lg: 288 }}
-      maxW="full"
+      w="full"
       flexShrink={0}
       loading={!isMounted}
       borderRadius={6}

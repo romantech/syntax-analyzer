@@ -60,9 +60,9 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
         flexShrink={0}
         flexWrap={editor ? undefined : 'wrap'}
         containerType={editor ? undefined : 'inline-size'}
-        position={closeButton ? 'relative' : undefined}
+        position={editor ? 'relative' : undefined}
       >
-        {closeButton && (
+        {editor && (
           <Box
             aria-hidden
             position="absolute"
@@ -70,7 +70,7 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
             insetInlineEnd={-scrollbarInset}
             bottom={0}
             pe={scrollbarInset}
-            // Match the scrollable panel's right padding and reserved scrollbar space.
+            // Match the scrollable panel's end padding and reserved scrollbar space.
             overflowY="hidden"
             scrollbarGutter="stable"
             pointerEvents="none"
@@ -83,7 +83,7 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
           flex={editor ? 1 : '1 0 max-content'}
           maxW={editor ? undefined : 'full'}
           flexWrap="wrap"
-          borderColor={closeButton ? 'transparent' : undefined}
+          borderColor={editor ? 'transparent' : undefined}
           _before={
             editor
               ? undefined
