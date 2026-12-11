@@ -23,7 +23,8 @@ export default function RandomSentenceForm({
   ...stackProps
 }: RandomSentenceFormProps) {
   const { t } = useTranslation();
-  const { methods, isFetching, data, sentenceCount, generateSentences } = useRandomSentenceForm();
+  const { methods, isPending, data, submittedTopics, sentenceCount, generateSentences } =
+    useRandomSentenceForm();
   const { control, register } = methods;
   const topics = useWatch({ control, name: 'topics' });
 
@@ -37,7 +38,7 @@ export default function RandomSentenceForm({
             <GenerateButton
               sentenceCount={sentenceCount}
               onClick={generateSentences}
-              loading={isFetching}
+              loading={isPending}
             />
           </HStack>
           <Input {...register('topics')} hidden />
@@ -48,10 +49,10 @@ export default function RandomSentenceForm({
           <List.Item>{t('generator.randomTopics')}</List.Item>
         </List.Root>
       </FormProvider>
-      {data && !isFetching && (
+      {data && submittedTopics && (
         <RandomSentenceList
           data={data}
-          query={topics}
+          query={submittedTopics}
           sentence={sentence}
           onUseSentence={onUseSentence}
         />
