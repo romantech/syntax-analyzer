@@ -18,6 +18,7 @@ const sensitive = {
   redisError: 'PRIVATE_REDIS_ERROR',
 };
 let quotaExhausted = false;
+let quotaCounts;
 
 const createModel = () => ({
   withStructuredOutput: () => ({
@@ -43,7 +44,10 @@ test('logs only allowed request metadata across successful and failed requests',
       hget: async () => 'Generate sentences about {topics}',
       hmget: async () => analysisPromptValues,
       eval: async (_script, keyCount) => {
-        if (keyCount === 3) throw new ReplyError(sensitive.redisError);
+        if (keyCount === 3) {
+          if (quotaCounts) return quotaCounts;
+          throw new ReplyError(sensitive.redisError);
+        }
         return quotaExhausted ? 0 : 1;
       },
     },
@@ -66,10 +70,12 @@ test('logs only allowed request metadata across successful and failed requests',
     level,
     path,
     errorType,
+    message,
   }) => {
     const response = await fetch(`${baseUrl}${url}`, { ...options, headers });
     assert.equal(response.status, status);
-    await response.json();
+    const body = await response.json();
+    if (message) assert.deepEqual(body, { status: 'error', message });
 
     const requestId = response.headers.get('X-Request-Id');
     assert.match(requestId, /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/);
@@ -131,6 +137,14 @@ test('logs only allowed request metadata across successful and failed requests',
     status: 500,
     level: 'error',
     errorType: 'redis-reply-error',
+  });
+  quotaCounts = [sensitive.redisError, '100', '10', '20', '20', '20'];
+  await checkRequest({
+    url: '/analyzer/remaining-counts',
+    status: 500,
+    level: 'error',
+    errorType: 'invalid-quota-data',
+    message: 'Invalid stored analyzer quota.',
   });
   await checkRequest({
     url: `/${sensitive.path}`,

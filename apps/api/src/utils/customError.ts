@@ -1,12 +1,12 @@
 import { ERROR_MESSAGES } from '@/constants/errorMessages';
 
-type ModelErrorType = 'invalid-model-output';
+type ApplicationErrorType = 'invalid-model-output' | 'invalid-quota-data';
 
 export class CustomError extends Error {
   constructor(
     readonly status: number,
     message: string = ERROR_MESSAGES.SERVER_ERROR,
-    readonly errorType?: ModelErrorType,
+    readonly errorType?: ApplicationErrorType,
   ) {
     super(message);
     Error.captureStackTrace(this, CustomError);
@@ -16,7 +16,7 @@ export class CustomError extends Error {
 export const throwCustomError = (
   message: string,
   status = 500,
-  errorType?: ModelErrorType,
+  errorType?: ApplicationErrorType,
 ): never => {
   throw new CustomError(status, message, errorType);
 };

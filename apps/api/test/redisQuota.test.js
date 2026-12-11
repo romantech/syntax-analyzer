@@ -236,6 +236,57 @@ test('analyzer quotas on Redis', { skip: !redisPort }, async (context) => {
     },
   );
 
+  await context.test(
+    'rejects corrupt quota data before running or debiting a request',
+    async () => {
+      const browserId = randomUUID();
+      const client = { ip: firstIP, browserId };
+      const totalKey = REMAINING.TOTAL;
+      const browserKey = REMAINING.BROWSER(browserId);
+      const ipKey = REMAINING.IP(firstIP);
+      const keys = [totalKey, browserKey, ipKey];
+      const invalidQuota = {
+        status: 500,
+        errorType: 'invalid-quota-data',
+      };
+      let modelCalls = 0;
+
+      for (const [key, field, invalid] of [
+        [totalKey, FIELDS.ANALYSIS, 'invalid'],
+        [totalKey, FIELDS.RANDOM_SENTENCE, null],
+        [browserKey, FIELDS.RANDOM_SENTENCE, null],
+        [ipKey, FIELDS.ANALYSIS, null],
+        [browserKey, FIELDS.ANALYSIS, '-1'],
+        [ipKey, FIELDS.RANDOM_SENTENCE, '1.5'],
+        [totalKey, FIELDS.ANALYSIS, '9007199254740992'],
+        [ipKey, FIELDS.ANALYSIS, ' '],
+      ]) {
+        now = beforeMidnight;
+        await clearKeys();
+        await withAnalyzerQuota(client, field, 1, async () => {});
+        if (key === ipKey && invalid === null) {
+          await redis.hset(totalKey, field, 0);
+        }
+        if (invalid === null) await redis.hdel(key, field);
+        else await redis.hset(key, field, invalid);
+        const before = await Promise.all(keys.map((key) => redis.hgetall(key)));
+
+        await assert.rejects(getAnalyzerRemainingCounts(client), invalidQuota);
+        await assert.rejects(
+          withAnalyzerQuota(client, field, 1, async () => {
+            modelCalls += 1;
+          }),
+          invalidQuota,
+        );
+        assert.equal(modelCalls, 0);
+        assert.deepEqual(
+          await Promise.all(keys.map((key) => redis.hgetall(key))),
+          before,
+        );
+      }
+    },
+  );
+
   for (const [name, sameIP] of [
     ['IP', true],
     ['service', false],
