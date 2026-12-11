@@ -1,6 +1,7 @@
+import type { RequestHandler } from 'express';
 import type Redis from 'ioredis';
 import { z } from 'zod';
-import { asyncHandler, CustomError } from '@/utils';
+import { CustomError } from '@/utils';
 
 const EDITOR_SAMPLES_KEY = 'editor:samples';
 
@@ -65,8 +66,9 @@ const samplesSchema = z.array(
     .refine(([id, sample]) => id === sample.id),
 );
 
-export const createEditorSamplesHandler = (redis: Pick<Redis, 'hgetall'>) =>
-  asyncHandler(async (_req, res) => {
+export const createEditorSamplesHandler =
+  (redis: Pick<Redis, 'hgetall'>): RequestHandler =>
+  async (_req, res) => {
     res.set('Cache-Control', 'no-store');
 
     let payload: unknown;
@@ -92,4 +94,4 @@ export const createEditorSamplesHandler = (redis: Pick<Redis, 'hgetall'>) =>
       )
       .map(({ order: _order, ...sample }) => sample);
     res.json(ordered);
-  });
+  };

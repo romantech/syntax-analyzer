@@ -32,19 +32,6 @@
       "trailingCommas": "all"
     }
   },
-  "overrides": [
-    {
-      "includes": ["src/utils/asyncHandler.ts"],
-      "linter": {
-        "rules": {
-          "suspicious": {
-            "noConfusingVoidType": "off",
-            "noExplicitAny": "off"
-          }
-        }
-      }
-    }
-  ],
   "assist": {
     "actions": {
       "source": {

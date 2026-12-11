@@ -1,20 +1,21 @@
+import type { RequestHandler } from 'express';
 import type { AnalyzerDependencies } from '@/config/createServer';
 import { ERROR_MESSAGES } from '@/constants';
 import { handleValidationErrors } from '@/middlewares/handleValidationErrors';
 import { identifyAnalyzerClient } from '@/middlewares/identifyAnalyzerClient';
 import { generateStructuredAnalysis } from '@/services/openAI/structuredAnalysis';
 import { ANALYZER_REDIS_SCHEMA } from '@/services/redis/redisKeys';
-import { asyncHandler, throwCustomError } from '@/utils';
+import { throwCustomError } from '@/utils';
 import { checkModelField, checkSentenceField } from '@/validators';
 
 const { KEYS, FIELDS, PROMPT_FIELDS } = ANALYZER_REDIS_SCHEMA;
 
-export const createAnalysis = [
+export const createAnalysis: RequestHandler[] = [
   checkSentenceField,
   checkModelField,
   handleValidationErrors,
   identifyAnalyzerClient,
-  asyncHandler(async (req, res) => {
+  async (req, res) => {
     const client =
       req.analyzerClient ??
       throwCustomError(ERROR_MESSAGES.IP_UNIDENTIFIABLE, 400);
@@ -32,7 +33,7 @@ export const createAnalysis = [
     );
 
     res.status(200).json(analysis);
-  }),
+  },
 ];
 
 const analyzeSentence = async (

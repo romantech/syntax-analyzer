@@ -1,5 +1,6 @@
 import { OutputParserException } from '@langchain/core/output_parsers';
 import { ChatPromptTemplate } from '@langchain/core/prompts';
+import type { RequestHandler } from 'express';
 import { matchedData } from 'express-validator';
 import { $ZodError } from 'zod/v4/core';
 import type { AnalyzerDependencies } from '@/config/createServer';
@@ -13,7 +14,7 @@ import { identifyAnalyzerClient } from '@/middlewares/identifyAnalyzerClient';
 import { RANDOM_SENTENCE_CONFIG } from '@/services/openAI/openAI';
 import { randomSentenceGuidance } from '@/services/openAI/randomSentenceGuidance';
 import { ANALYZER_REDIS_SCHEMA } from '@/services/redis/redisKeys';
-import { asyncHandler, throwCustomError } from '@/utils';
+import { throwCustomError } from '@/utils';
 import {
   checkMaxCharField,
   checkSentenceCountField,
@@ -27,13 +28,13 @@ const RANDOM_SENTENCE_COST = 1;
 const invalidOutput = () =>
   throwCustomError('Invalid generated sentences.', 502, 'invalid-model-output');
 
-export const getRandomSentences = [
+export const getRandomSentences: RequestHandler[] = [
   checkMaxCharField,
   checkTopicsField,
   checkSentenceCountField,
   handleValidationErrors,
   identifyAnalyzerClient,
-  asyncHandler(async (req, res) => {
+  async (req, res) => {
     const client =
       req.analyzerClient ?? throwCustomError(IP_UNIDENTIFIABLE, 400);
     const query = matchedData<RandomSentenceParams>(req);
@@ -49,7 +50,7 @@ export const getRandomSentences = [
     );
 
     res.status(200).json(sentences);
-  }),
+  },
 ];
 
 const generateRandomSentences = async (
