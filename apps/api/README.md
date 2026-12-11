@@ -99,6 +99,8 @@ This endpoint generates random sentences, optionally constrained by sentence cou
 GET /analyzer/random-sentences
 ```
 
+`HEAD /analyzer/random-sentences` returns an empty `200 OK` response without calling the model or reserving quota.
+
 #### Request Parameters
 
 | Field        | Type            | Required | Default | Description                    | Constraints  |
