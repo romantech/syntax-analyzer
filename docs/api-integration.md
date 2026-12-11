@@ -12,6 +12,8 @@
 
 ## 로컬 개발
 
+Node.js 26.x와 루트 [package.json](../package.json)에 지정된 pnpm 버전을 사용한다.
+
 저장소 루트에서 `pnpm install`로 두 앱의 의존성을 설치한다. `pnpm lint`, `pnpm test`, `pnpm build`는 두 앱을 확인하고, `pnpm i18n:check`는 웹 번역을 확인한다.
 
 문장 성분 정의, 분석 토큰 한도, 태그 중복 제거는 웹과 API가 함께 사용하는 [공용 패키지](../packages/shared)에서 관리한다.
