@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import type { TAnalysis } from '@/features/syntax-editor/types/analysis';
-import { axios } from '@/lib';
+import { axios } from '@/lib/axios';
 
 export const useEditorSamples = (enabled: boolean) =>
   useQuery({

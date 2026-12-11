@@ -1,4 +1,3 @@
-export * from './date';
 export * from './identifier';
 export * from './image';
 export * from './react-utils';

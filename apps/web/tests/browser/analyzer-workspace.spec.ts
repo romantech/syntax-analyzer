@@ -338,6 +338,8 @@ for (const scenario of [
       .getByRole('button', { name: 'Analyze', exact: true })
       .click();
     await analysisRequest;
+    const progress = page.getByRole('status').filter({ hasText: 'Analyzing the sentence' });
+    await expect(progress).toBeVisible();
 
     if (scenario.leave) {
       await navigation.getByRole('link', { name: 'Home', exact: true }).click();
@@ -345,11 +347,13 @@ for (const scenario of [
       if (scenario.returnBeforeResponse) {
         await page.goBack();
         await expect(page).toHaveURL('/analyzer');
+        await expect(progress).toBeVisible();
       }
     }
 
     analysisResponse.resolve();
     await expect(page.getByText('Sentence analyzed', { exact: true })).toBeVisible();
+    await expect(progress).toBeHidden();
     const editorURL = /\/editor\/user\/[\w-]{21}$/;
     if (scenario.leave) {
       await expect(page).toHaveURL(scenario.returnBeforeResponse ? '/analyzer' : '/');

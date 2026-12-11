@@ -6,16 +6,17 @@ import { type ReactNode, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ConfirmModal, TextPlaceholder, tokenJoiner } from '@/base';
-import { type AnalysisSource, DeletableSentence, type TAnalysis } from '@/features/syntax-editor';
 import { useEditorSamples } from '@/features/syntax-editor/hooks/use-editor-samples';
 import {
   clearUserAnalysesActionAtom,
   removeUserAnalysisActionAtom,
   userAnalysisListAtom,
-} from '@/features/syntax-editor/store';
-import { showToast } from '@/lib';
+} from '@/features/syntax-editor/store/analysis-store';
+import type { AnalysisSource, TAnalysis } from '@/features/syntax-editor/types/analysis';
+import { showToast } from '@/lib/toast';
 import { getSyntaxEditorPath } from '@/routes';
 import SampleStatus from '../sample-status';
+import DeletableSentence from './deletable-sentence';
 
 interface SentenceListProps {
   activeTab: string;

@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Tooltip } from '@/base';
 import { COPY_SENTENCE_SUCCESS_TOAST_DURATION } from '@/features/syntax-editor/constants/settings';
-import { showToast } from '@/lib';
+import { showToast } from '@/lib/toast';
 
 const resultActionProps = {
   type: 'button',

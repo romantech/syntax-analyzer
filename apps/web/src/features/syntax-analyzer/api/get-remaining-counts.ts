@@ -1,7 +1,7 @@
 import { type QueryClient, type UseQueryOptions, useQuery } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 
-import { axios } from '@/lib';
+import { axios } from '@/lib/axios';
 
 export type RemainingCountResponse = {
   analysis: number;

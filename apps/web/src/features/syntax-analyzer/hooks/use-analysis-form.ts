@@ -19,7 +19,7 @@ import {
 } from '@/features/syntax-editor/store/analysis-store';
 import type { TAnalysis } from '@/features/syntax-editor/types/analysis';
 import i18n from '@/i18n';
-import { showToast } from '@/lib';
+import { showToast } from '@/lib/toast';
 import { getSyntaxEditorPath, router } from '@/routes';
 import { tokenizeAnalysisSentence } from '../helpers/tokenize-analysis-sentence';
 import { addSentenceFormSchema } from '../schemes/analysis-form-schema';

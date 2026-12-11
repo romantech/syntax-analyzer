@@ -1,11 +1,13 @@
 import { Button, Heading, Highlight, type SystemStyleObject, Text, VStack } from '@chakra-ui/react';
 import { motion } from 'framer-motion';
-import { useState } from 'react';
-import type { FallbackProps } from 'react-error-boundary';
+import { lazy, Suspense, useState } from 'react';
+import { ErrorBoundary, type FallbackProps } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
 import { isRouteErrorResponse, Navigate, useRouteError } from 'react-router';
 
-import { DIGITS_PATTERN, Layout, LinkParticles } from '@/base';
+import { DIGITS_PATTERN, Layout } from '@/base';
+
+const LinkParticles = lazy(() => import('@/base/components/ui/link-particles'));
 
 const preloadErrors = new WeakSet<Error>();
 
@@ -56,7 +58,11 @@ export default function ErrorComponent({ resetErrorBoundary, error }: Partial<Fa
       gap={8}
       flexGrow={0.9}
     >
-      <LinkParticles />
+      <ErrorBoundary fallback={null}>
+        <Suspense fallback={null}>
+          <LinkParticles />
+        </Suspense>
+      </ErrorBoundary>
       <motion.div initial={{ opacity: 0, scale: 0.1 }} animate={{ opacity: 1, scale: 1 }}>
         <Heading
           as="h1"

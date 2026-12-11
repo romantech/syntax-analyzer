@@ -11,8 +11,13 @@ import { SquarePen, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
-import { ConfirmModal, DateChip, isLessThanAgo, Tooltip, tokenJoiner } from '@/base';
-import { CONTROL_OPEN_POPUP_DELAY, NEW_BADGE_DISPLAY_DURATION } from '@/features/syntax-editor';
+import { ConfirmModal, Tooltip, tokenJoiner } from '@/base';
+import DateChip from '@/base/components/ui/date-chip';
+import { isLessThanAgo } from '@/base/utils/date';
+import {
+  CONTROL_OPEN_POPUP_DELAY,
+  NEW_BADGE_DISPLAY_DURATION,
+} from '@/features/syntax-editor/constants/settings';
 
 const actionButtonProps = {
   variant: 'ghost',
