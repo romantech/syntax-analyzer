@@ -1,8 +1,17 @@
-import { Box, Button, Flex, Stack, StackSeparator, Tabs, useDisclosure } from '@chakra-ui/react';
+import {
+  Box,
+  Button,
+  Flex,
+  ScrollArea,
+  Stack,
+  StackSeparator,
+  Tabs,
+  useDisclosure,
+} from '@chakra-ui/react';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { useAtomValue, useSetAtom } from 'jotai';
 import { Meh } from 'lucide-react';
-import { type ReactNode, useRef } from 'react';
+import { Fragment, type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ConfirmModal, TextPlaceholder, tokenJoiner } from '@/base';
@@ -20,6 +29,26 @@ import SampleStatus from '../sample-status';
 import DeletableSentence from './deletable-sentence';
 
 const EDITOR_LIST_HEIGHT = '18.5rem';
+const DRAWER_SCROLLBAR_INSET = 3;
+
+function DesktopSentenceScrollArea({ children }: { children: ReactNode }) {
+  return (
+    <ScrollArea.Root
+      h={EDITOR_LIST_HEIGHT}
+      w="auto"
+      me="calc(-1 * var(--scrollbar-click-area))"
+      size="xs"
+      variant="always"
+    >
+      <ScrollArea.Viewport pe="var(--scrollbar-click-area)" tabIndex={0}>
+        <ScrollArea.Content flexShrink={0}>{children}</ScrollArea.Content>
+      </ScrollArea.Viewport>
+      <ScrollArea.Scrollbar orientation="vertical" bg="transparent">
+        <ScrollArea.Thumb />
+      </ScrollArea.Scrollbar>
+    </ScrollArea.Root>
+  );
+}
 
 interface SentenceListProps {
   activeTab: string;
@@ -43,7 +72,8 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
   const clearButtonRef = useRef<HTMLButtonElement>(null);
   const [parent] = useAutoAnimate();
   const closeButton = editor?.closeButton;
-  const scrollbarInset = closeButton ? 3 : 2;
+  const isDesktopEditor = !!editor && !closeButton;
+  const ListViewport = isDesktopEditor ? DesktopSentenceScrollArea : Fragment;
 
   return (
     <Tabs.Root
@@ -67,12 +97,12 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
             aria-hidden
             position="absolute"
             insetInlineStart={0}
-            insetInlineEnd={-scrollbarInset}
+            insetInlineEnd={closeButton ? -DRAWER_SCROLLBAR_INSET : 0}
             bottom={0}
-            pe={scrollbarInset}
-            // Match the scrollable panel's end padding and reserved scrollbar space.
-            overflowY="hidden"
-            scrollbarGutter="stable"
+            pe={closeButton ? DRAWER_SCROLLBAR_INSET : undefined}
+            // Match the drawer panel's end padding and reserved native scrollbar space.
+            overflowY={closeButton ? 'hidden' : undefined}
+            scrollbarGutter={closeButton ? 'stable' : undefined}
             pointerEvents="none"
           >
             <Box data-testid="sentence-tab-divider" h="2px" bg="border" />
@@ -171,100 +201,106 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
         display={editor ? 'flex' : undefined}
         flexDirection="column"
         minH={0}
-        me={editor ? -scrollbarInset : undefined}
+        me={closeButton ? -DRAWER_SCROLLBAR_INSET : undefined}
       >
         {tabs.map(({ source }) => (
           <Tabs.Content
             value={source}
             p={0}
             pt={editor ? 0 : { mdDown: 2 }}
-            pe={editor ? scrollbarInset : undefined}
+            pe={closeButton ? DRAWER_SCROLLBAR_INSET : undefined}
             h={closeButton ? EDITOR_LIST_HEIGHT : undefined}
-            minH={editor && !closeButton ? EDITOR_LIST_HEIGHT : 0}
-            maxH={editor ? EDITOR_LIST_HEIGHT : undefined}
-            overflowY={editor ? 'auto' : undefined}
-            scrollbarGutter={editor ? 'stable' : undefined}
+            minH={0}
+            maxH={closeButton ? EDITOR_LIST_HEIGHT : undefined}
+            overflowY={closeButton ? 'auto' : undefined}
+            scrollbarGutter={closeButton ? 'stable' : undefined}
             overscrollBehaviorY={closeButton ? 'contain' : undefined}
+            {...(isDesktopEditor && { tabIndex: -1 })}
             key={source}
           >
-            <Stack
-              gap={0}
-              separator={<StackSeparator />}
-              ref={!editor && source === 'user' ? parent : undefined}
-              pt={editor ? 1 : undefined}
-              maxH={editor ? undefined : '29rem'}
-              overflowY={editor ? undefined : 'auto'}
-            >
-              {source === 'user' && !userAnalyses.length && (
-                <TextPlaceholder
-                  px={1.5}
-                  py={3.5}
-                  text={t('editor.noUserSentences')}
-                  endIcon={Meh}
-                />
-              )}
-              {source === 'sample' && !samples.data?.length && (
-                <SampleStatus
-                  state={
-                    samples.isFetching || samples.isPending
-                      ? 'loading'
-                      : samples.isError
-                        ? 'error'
-                        : 'empty'
-                  }
-                  onRetry={() => void samples.refetch()}
-                />
-              )}
-              {combinedAnalysisList[source].map((analysis) => {
-                const path = getSyntaxEditorPath(source, analysis.id);
-                if (editor) {
-                  const current =
-                    editor.current?.source === source && editor.current.id === analysis.id;
-                  return (
-                    <Box
-                      asChild
-                      key={analysis.id}
-                      px={2}
-                      py={2.5}
-                      minH={11}
-                      overflowWrap="anywhere"
-                      focusRingOffset="-2px"
-                      _hover={{ bg: 'bg.muted' }}
-                      _currentPage={{
-                        bg: 'teal.subtle',
-                        color: 'teal.fg',
-                        fontWeight: 'semibold',
-                        _hover: { bg: 'teal.muted' },
-                      }}
-                    >
-                      <Link
-                        to={path}
-                        aria-current={current ? 'page' : undefined}
-                        onClick={current ? (event) => event.preventDefault() : undefined}
-                        lang="en"
-                      >
-                        {tokenJoiner(analysis.sentence)}
-                      </Link>
-                    </Box>
-                  );
-                }
-                return (
-                  <DeletableSentence
-                    key={analysis.id}
-                    editorPath={path}
-                    createdAt={source === 'user' ? analysis.createdAt : undefined}
-                    sentence={analysis.sentence}
-                    hideDeleteButton={source === 'sample'}
-                    onDelete={() => {
-                      if (!removeUserAnalysis(analysis.id)) {
-                        showToast({ title: t('editor.sentenceChangesSaveError'), status: 'error' });
-                      }
-                    }}
-                    showGPTBadge={analysis.isAnalyzedByGPT}
+            <ListViewport>
+              <Stack
+                gap={0}
+                separator={<StackSeparator />}
+                ref={!editor && source === 'user' ? parent : undefined}
+                pt={editor ? 1 : undefined}
+                maxH={editor ? undefined : '29rem'}
+                overflowY={editor ? undefined : 'auto'}
+              >
+                {source === 'user' && !userAnalyses.length && (
+                  <TextPlaceholder
+                    px={1.5}
+                    py={3.5}
+                    text={t('editor.noUserSentences')}
+                    endIcon={Meh}
                   />
-                );
-              })}
-            </Stack>
+                )}
+                {source === 'sample' && !samples.data?.length && (
+                  <SampleStatus
+                    state={
+                      samples.isFetching || samples.isPending
+                        ? 'loading'
+                        : samples.isError
+                          ? 'error'
+                          : 'empty'
+                    }
+                    onRetry={() => void samples.refetch()}
+                  />
+                )}
+                {combinedAnalysisList[source].map((analysis) => {
+                  const path = getSyntaxEditorPath(source, analysis.id);
+                  if (editor) {
+                    const current =
+                      editor.current?.source === source && editor.current.id === analysis.id;
+                    return (
+                      <Box
+                        asChild
+                        key={analysis.id}
+                        px={2}
+                        py={2.5}
+                        minH={11}
+                        overflowWrap="anywhere"
+                        focusRingOffset="-2px"
+                        _hover={{ bg: 'bg.muted' }}
+                        _currentPage={{
+                          bg: 'teal.subtle',
+                          color: 'teal.fg',
+                          fontWeight: 'semibold',
+                          _hover: { bg: 'teal.muted' },
+                        }}
+                      >
+                        <Link
+                          to={path}
+                          aria-current={current ? 'page' : undefined}
+                          onClick={current ? (event) => event.preventDefault() : undefined}
+                          lang="en"
+                        >
+                          {tokenJoiner(analysis.sentence)}
+                        </Link>
+                      </Box>
+                    );
+                  }
+                  return (
+                    <DeletableSentence
+                      key={analysis.id}
+                      editorPath={path}
+                      createdAt={source === 'user' ? analysis.createdAt : undefined}
+                      sentence={analysis.sentence}
+                      hideDeleteButton={source === 'sample'}
+                      onDelete={() => {
+                        if (!removeUserAnalysis(analysis.id)) {
+                          showToast({
+                            title: t('editor.sentenceChangesSaveError'),
+                            status: 'error',
+                          });
+                        }
+                      }}
+                      showGPTBadge={analysis.isAnalyzedByGPT}
+                    />
+                  );
+                })}
+              </Stack>
+            </ListViewport>
           </Tabs.Content>
         ))}
       </Tabs.ContentGroup>
