@@ -303,6 +303,10 @@
       "description": "A pronoun such as what or who that asks about a person or thing in a direct or indirect question",
       "name": "Interrogative pronoun"
     },
+    "tag44": {
+      "description": "A word such as the, a, those, or my that helps identify what a noun refers to",
+      "name": "Determiner"
+    },
     "tag5": {
       "description": "A word or phrase that identifies the recipient or beneficiary of an action",
       "name": "Indirect object"

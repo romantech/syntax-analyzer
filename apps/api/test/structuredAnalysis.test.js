@@ -297,6 +297,91 @@ test('serves structured basic analyses with existing quota and response fields',
   assert.equal(refunds, refundsBeforeMissingPrompt + 2);
 });
 
+test('keeps determiners inside the complete subject noun phrase', async (context) => {
+  const subject = { begin: 0, end: 2, tags: ['subject', 'noun phrase'] };
+  const determiner = { begin: 0, end: 1, tags: ['determiner'] };
+  const predicate = [
+    { begin: 2, end: 4, tags: ['verb'] },
+    { begin: 2, end: 3, tags: ['modal verb'] },
+    { begin: 3, end: 4, tags: ['verb'] },
+    { begin: 4, end: 5, tags: ['object'] },
+    { begin: 5, end: 6, tags: ['adverbial', 'adverb'] },
+    { begin: 6, end: 7, tags: ['adverbial', 'adverb'] },
+  ];
+  await assertAnalysisSpans(context, [
+    {
+      sentence: 'The volunteers will pack lunches together tomorrow .',
+      spans: [subject, determiner, ...predicate],
+      modelSpans: [{ begin: 1, end: 2, tags: ['subject'] }, ...predicate],
+    },
+    {
+      sentence: 'A volunteer arrived .',
+      spans: [
+        { ...subject, tags: ['noun phrase', 'subject'] },
+        determiner,
+        { begin: 2, end: 3, tags: ['verb'] },
+      ],
+      modelSpans: [
+        { ...subject, tags: ['noun phrase'] },
+        { begin: 1, end: 2, tags: ['subject'] },
+        { begin: 2, end: 3, tags: ['verb'] },
+      ],
+    },
+    {
+      sentence: 'An experienced volunteer arrived .',
+      spans: [
+        { ...subject, end: 3 },
+        determiner,
+        { begin: 1, end: 2, tags: ['adjective'] },
+        { begin: 3, end: 4, tags: ['verb'] },
+      ],
+    },
+    {
+      sentence: 'The volunteers from Seattle arrived .',
+      spans: [
+        { ...subject, end: 4 },
+        determiner,
+        { begin: 2, end: 4, tags: ['prepositional phrase'] },
+        { begin: 4, end: 5, tags: ['verb'] },
+      ],
+      modelSpans: [
+        { ...subject, end: 4 },
+        { begin: 1, end: 2, tags: ['subject'] },
+        { begin: 2, end: 4, tags: ['prepositional phrase'] },
+        { begin: 4, end: 5, tags: ['verb'] },
+      ],
+    },
+    {
+      sentence: 'Those volunteers arrived .',
+      spans: [subject, determiner, { begin: 2, end: 3, tags: ['verb'] }],
+      modelSpans: [
+        determiner,
+        { begin: 1, end: 2, tags: ['subject'] },
+        { begin: 2, end: 3, tags: ['verb'] },
+      ],
+    },
+    {
+      sentence: 'My two neighbors arrived .',
+      spans: [
+        { ...subject, end: 3 },
+        determiner,
+        { begin: 3, end: 4, tags: ['verb'] },
+      ],
+    },
+    {
+      sentence: 'I know that volunteers arrived .',
+      spans: [
+        { begin: 0, end: 1, tags: ['subject'] },
+        { begin: 1, end: 2, tags: ['verb'] },
+        { begin: 2, end: 5, tags: ['object', 'noun clause'] },
+        { begin: 2, end: 3, tags: ['conjunction'] },
+        { begin: 3, end: 4, tags: ['subject'] },
+        { begin: 4, end: 5, tags: ['verb'] },
+      ],
+    },
+  ]);
+});
+
 test('returns full prepositional objects and preserves the surrounding analysis', async (context) => {
   const rugSentence =
     'Under the rug , a loose thread is hiding in plain sight .';
@@ -341,6 +426,19 @@ test('returns full prepositional objects and preserves the surrounding analysis'
         { begin: 6, end: 9, tags: ['noun phrase', 'prepositional object'] },
       ],
       shortObject: { begin: 8, end: 9, tags: ['prepositional object'] },
+    },
+    {
+      sentence: 'She waited by the door .',
+      spans: [
+        { begin: 2, end: 5, tags: ['prepositional phrase'] },
+        { begin: 3, end: 5, tags: ['noun phrase', 'prepositional object'] },
+        { begin: 3, end: 4, tags: ['determiner'] },
+      ],
+      modelSpans: [
+        { begin: 2, end: 5, tags: ['prepositional phrase'] },
+        { begin: 3, end: 4, tags: ['determiner'] },
+        { begin: 4, end: 5, tags: ['prepositional object'] },
+      ],
     },
     {
       sentence: 'Yesterday , Omar corrected a typo on the meeting agenda .',
