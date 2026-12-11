@@ -98,6 +98,7 @@
     "tapToDelete": "지울 태그의 약어를 탭하세요.",
     "toolbar": "태깅 도구막대",
     "undo": "실행 취소",
+    "userSentenceNotFound": "이 저장 문장을 찾을 수 없어요",
     "userSentences": "추가한 문장",
     "wordLabel": "{{index}}번째 단어: {{token}}"
   },

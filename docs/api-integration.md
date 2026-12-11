@@ -78,6 +78,10 @@ pnpm --filter syntax-analyzer-web test:browser
 
 테스트는 목 개발 서버를 시작하거나 같은 주소에서 실행 중인 서버를 재사용한다.
 
+저장 문장 주소는 `/editor/user/<id>` 형식이다. 같은 브라우저에서 목록에 문장을 추가하거나 삭제해도 해당 ID의 문장이 남아 있으면 같은 주소로 다시 열 수 있다. 기존 숫자 주소는 열 때의 목록 순번(0부터 시작)으로 해석한다.
+
+`pnpm --filter syntax-analyzer-web test:browser --grep 'saved sentence URLs'`로 두 탭에서 목록을 변경한 뒤 새로고침과 주소 직접 방문, 기존 순번 주소, 삭제된 문장 안내를 확인한다.
+
 ### 샘플 분석 확인
 
 1. `/analyzer`에서 `랜덤 문장 생성`을 펼친 뒤 `문장 3개 생성`을 누른다. 수량을 조절하면 버튼 문구도 바뀐다. 첫 번째 예문 `The idea that she proposed was innovative.`의 `가져오기` 아이콘을 눌러 분석 입력에 넣는다.

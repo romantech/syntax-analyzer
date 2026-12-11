@@ -146,7 +146,7 @@ test('generated sentences can be reviewed, saved without analysis, and reopened 
   await page.reload();
   if (isMobile) await editSentence.tap({ position: { x: 40, y: 22 } });
   else await editSentence.click();
-  await expect(page).toHaveURL(/\/editor\/user\/0$/);
+  await expect(page).toHaveURL(/\/editor\/user\/[\w-]{21}$/);
   await expect(page.getByRole('link', { name: 'Editor', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
@@ -154,6 +154,71 @@ test('generated sentences can be reviewed, saved without analysis, and reopened 
   await expect(page.getByRole('region', { name: 'Sentence structure' })).toHaveText(
     example.replaceAll(' ', ''),
   );
+});
+
+test('saved sentence URLs survive list changes across tabs', async ({ page, context }) => {
+  await context.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.goto('/analyzer');
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'userAnalysisList',
+      JSON.stringify([
+        {
+          id: 'saved-fox',
+          source: 'user',
+          sentence: ['The', 'fox', 'left', '.'],
+          createdAt: '2026-12-01T00:00:00.000Z',
+          rootSegment: { id: 123456789, begin: 0, end: 4, constituents: [], children: [] },
+          isAnalyzedByGPT: false,
+        },
+      ]),
+    );
+  });
+  await page.reload();
+
+  const original = 'The fox left.';
+  const newer = 'The wolf stayed.';
+  const savedPath = '/editor/user/saved-fox';
+  const row = page.getByRole('link', { name: `Edit sentence: ${original}` });
+  const structure = page.getByRole('region', { name: 'Sentence structure' });
+  await expect(row).toHaveAttribute('href', savedPath);
+  await row.click();
+  await expect(page).toHaveURL(savedPath);
+  await expect(structure.getByText('fox', { exact: true })).toBeVisible();
+
+  const list = await context.newPage();
+  await list.goto('/analyzer');
+  await list.getByRole('textbox', { name: 'English sentence' }).fill(newer);
+  await list.getByRole('button', { name: 'Add to list' }).click();
+  await list.getByRole('alertdialog').getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(list.getByRole('link', { name: `Edit sentence: ${newer}` })).toBeVisible();
+
+  await page.reload();
+  await expect(structure.getByText('fox', { exact: true })).toBeVisible();
+  const reopened = await context.newPage();
+  const reopenedStructure = reopened.getByRole('region', { name: 'Sentence structure' });
+  await reopened.goto(savedPath);
+  await expect(reopenedStructure.getByText('fox', { exact: true })).toBeVisible();
+  await reopened.goto('/editor/user/0');
+  await expect(reopenedStructure.getByText('wolf', { exact: true })).toBeVisible();
+  await reopened.close();
+
+  for (const sentence of [newer, original]) {
+    await list.getByRole('button', { name: `Delete sentence: ${sentence}` }).press('Enter');
+    await list
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Delete', exact: true })
+      .click();
+    await expect(list.getByRole('link', { name: `Edit sentence: ${sentence}` })).toHaveCount(0);
+    await page.reload();
+    if (sentence === newer) {
+      await expect(structure.getByText('fox', { exact: true })).toBeVisible();
+    } else {
+      await expect(structure.getByRole('status')).toHaveText(
+        'This saved sentence could not be found',
+      );
+    }
+  }
 });
 
 test('delete all confirms before removing only added sentences and persists after reload', async ({
@@ -317,7 +382,7 @@ test('a failed quota lookup can be retried without losing the draft', async ({ p
   await expect(generate).toBeEnabled();
   await analyze.click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Analyze', exact: true }).click();
-  await expect(page).toHaveURL(/\/editor\/user\/0$/);
+  await expect(page).toHaveURL(/\/editor\/user\/[\w-]{21}$/);
   await expect(page.getByRole('region', { name: 'Sentence structure' })).toHaveText(
     sentence.replaceAll(' ', ''),
   );
