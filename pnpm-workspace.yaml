@@ -2,12 +2,6 @@ packages:
   - apps/*
   - packages/*
 
-#minimumReleaseAge: 10080
-
-overrides:
-  # shortcut: Workbox 7.4.1 still declares glob 11; remove when Workbox upgrades glob.
-  "workbox-build@7.4.1>glob": "14.0.6"
-
 allowBuilds:
   "@parcel/watcher": true
   # SWC uses the platform binary installed from its optional dependencies.
