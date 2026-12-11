@@ -160,7 +160,26 @@ Vercel 웹과 Koyeb API는 `main`에서 각각 자동 배포된다. 웹이 새 A
 
 ## 배포 전후 확인
 
+- 배포 전에 배포 대상 Redis에서 [필수 AI 프롬프트](#필수-ai-프롬프트-점검)를 확인한다.
 - 프리뷰를 포함한 운영 모드 빌드는 `VITE_API_BASE_URL_PROD`를 사용한다. 배포 환경에 맞는 값을 설정하고 브라우저 네트워크 탭에서 요청 주소를 확인한다.
 - 대상 API의 `/health`와 `/ready`가 HTTP 200을 반환하고, `/analyzer/remaining-counts`에 `analysis`와 `random_sentence` 잔여량이 있는지 확인한다.
+- 배포 후 새 API 인스턴스에서 [필수 AI 프롬프트](#필수-ai-프롬프트-점검)를 확인한 뒤 분석과 랜덤 문장 생성을 테스트한다.
 - 변경된 기능을 정상 입력과 오류 응답으로 확인한다. 분석 결과는 편집기에서 열고, 토큰과 세그먼트 형식이 바뀌었다면 기존에 저장한 분석도 다시 연다.
 - 웹에서 분석과 랜덤 문장 생성을 실행한다. 생성 요청의 문장 수와 주제, 성공 후 잔여량 갱신을 확인한다. 할당량을 차감하는 요청은 검증에 필요한 만큼 호출한다.
+
+### 필수 AI 프롬프트 점검
+
+배포 전에는 대상 Redis에 접속할 수 있는 환경에서 API와 동일한 `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD` 설정을 사용한다. 점검 명령은 환경 변수를 우선 사용하며, `apps/api/.env`가 있으면 거기서 빠진 설정을 읽는다. 설정을 생략하면 `localhost:6379`를 사용하므로 실행 전에 대상 호스트와 포트를 확인한다. 저장소 루트에서 실행한다.
+
+```bash
+pnpm --filter syntax-analyzer-api build
+pnpm --filter syntax-analyzer-api check:redis-prompts
+```
+
+배포 후에는 새 Koyeb 배포의 인스턴스 ID를 확인하고 아래 명령을 실행한다. 인스턴스에 설정된 Redis 연결 정보를 그대로 사용한다. [Koyeb 인스턴스 명령 실행](https://www.koyeb.com/docs/build-and-deploy/cli/reference#koyeb-instances-exec)
+
+```bash
+koyeb instances exec INSTANCE_ID node -- -r module-alias/register dist/scripts/checkRedisPrompts.js
+```
+
+점검은 `analyzer:prompt`에서 `analysis_structured`, `analysis_structured_retry`, `random_sentence`를 읽는다. 모델 호출과 할당량 차감 없이 세 값이 모두 있으면 종료 코드 `0`, 누락·공백 또는 Redis 조회 실패 시 종료 코드 `1`을 반환한다. 누락·공백은 해당 필드명만 출력한다. 프롬프트 원문은 출력하지 않는다. 지적된 필드를 등록하거나 조회 오류를 해결한 뒤 다시 실행한다.
