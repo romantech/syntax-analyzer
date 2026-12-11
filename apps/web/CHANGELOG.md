@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.13.1](https://github.com/romantech/syntax-analyzer/compare/v1.13.0...v1.13.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **web:** handle random sentence generation failures ([#373](https://github.com/romantech/syntax-analyzer/issues/373)) ([82a89fb](https://github.com/romantech/syntax-analyzer/commit/82a89fba5c30705af71c58758d6c97fb6ed1acc2))
+* **web:** open saved sentences by ID ([#371](https://github.com/romantech/syntax-analyzer/issues/371)) ([da39363](https://github.com/romantech/syntax-analyzer/commit/da39363bf16ceab50af50ba79e946e82f147368e)), closes [#362](https://github.com/romantech/syntax-analyzer/issues/362)
+* **web:** preserve navigation during sentence analysis ([#374](https://github.com/romantech/syntax-analyzer/issues/374)) ([69a112f](https://github.com/romantech/syntax-analyzer/commit/69a112f0cf1ba43957453335c3c6978dd168adc8)), closes [#365](https://github.com/romantech/syntax-analyzer/issues/365)
+* **web:** preserve sentence edits when local storage fails ([#372](https://github.com/romantech/syntax-analyzer/issues/372)) ([63a9a56](https://github.com/romantech/syntax-analyzer/commit/63a9a5684e8dd42ce2a591844336673bd7b47e89))
+* **web:** protect unsaved tags when leaving the editor ([#369](https://github.com/romantech/syntax-analyzer/issues/369)) ([34dee79](https://github.com/romantech/syntax-analyzer/commit/34dee791bcb2e7d13bbb947a4208115635c8981b)), closes [#361](https://github.com/romantech/syntax-analyzer/issues/361)
+
+
+### Performance Improvements
+
+* **web:** defer page-specific JavaScript ([#375](https://github.com/romantech/syntax-analyzer/issues/375)) ([2b6b531](https://github.com/romantech/syntax-analyzer/commit/2b6b53173ffdd36d554314e5718b51a088c42b12))
+
 ## [1.13.0](https://github.com/romantech/syntax-analyzer/compare/v1.12.1...v1.13.0) (2026-12-10)
 
 
