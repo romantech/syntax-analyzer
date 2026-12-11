@@ -27,12 +27,20 @@ const hasValidRanges = ({
   begin,
   end,
   children,
-}: z.infer<typeof segmentSchema>): boolean =>
-  begin < end &&
-  children.every(
-    (child) =>
-      child.begin >= begin && child.end <= end && hasValidRanges(child),
-  );
+}: z.infer<typeof segmentSchema>): boolean => {
+  if (begin >= end) return false;
+
+  let previousEnd = begin;
+  for (const child of children.toSorted(
+    (left, right) => left.begin - right.begin,
+  )) {
+    if (child.begin < previousEnd || child.end > end || !hasValidRanges(child))
+      return false;
+
+    previousEnd = child.end;
+  }
+  return true;
+};
 
 const sampleSchema = z
   .object({
