@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type Redis from 'ioredis';
 import { logger } from '@/config/logger';
 import { throwCustomError } from '@/utils/customError';
+import { runWithCancellation } from '@/utils/runWithCancellation';
 import { ANALYZER_INIT_COUNTS, ANALYZER_KEY_EXP } from './redisDefaults';
 import { ANALYZER_REDIS_SCHEMA } from './redisKeys';
 
@@ -83,12 +84,16 @@ const RESERVE_QUOTA = `${QUOTA_SETUP}
 local reservation_key = KEYS[4]
 local field = ARGV[12]
 local cost = tonumber(ARGV[13])
-local total_period = ensure_total_quota()
+local reservation = redis.call('GET', reservation_key)
 
-if redis.call('EXISTS', reservation_key) == 1 then
+if reservation == 'cancelled' then
+  return 0
+end
+if reservation then
   return 1
 end
 
+local total_period = ensure_total_quota()
 local total = tonumber(redis.call('HGET', total_key, field))
 if not total or total < cost then
   return 0
@@ -115,21 +120,24 @@ return 1
 
 const REFUND_QUOTA = `
 local reservation_key = KEYS[4]
-local field, cost, period_field = unpack(ARGV)
+local field, cost, period_field, ttl = unpack(ARGV)
 local reservation = redis.call('GET', reservation_key)
-if not reservation then
+if reservation == 'cancelled' then
   return 0
 end
 
-local periods = cjson.decode(reservation)
-for index = 1, 3 do
-  local key = KEYS[index]
-  local quota = redis.call('HMGET', key, period_field, field)
-  if quota[1] == periods[index] and tonumber(quota[2]) then
-    redis.call('HSET', key, field, tonumber(quota[2]) + tonumber(cost))
+if reservation then
+  local periods = cjson.decode(reservation)
+  for index = 1, 3 do
+    local key = KEYS[index]
+    local quota = redis.call('HMGET', key, period_field, field)
+    if quota[1] == periods[index] and tonumber(quota[2]) then
+      redis.call('HSET', key, field, tonumber(quota[2]) + tonumber(cost))
+    end
   end
 end
-return redis.call('DEL', reservation_key)
+-- A queued or replayed reserve may arrive after the refund.
+redis.call('SET', reservation_key, 'cancelled', 'EX', ttl)
 `;
 
 const READ_QUOTA = `${QUOTA_SETUP}
@@ -145,29 +153,6 @@ local ip = read_quota(ip_key, ip_analysis_limit, ip_sentence_limit)
 return {total[1], total[2], user[1], user[2], ip[1], ip[2]}
 `;
 
-const runWithCancellation = async <Result>(
-  run: () => Promise<Result>,
-  signal: AbortSignal,
-) => {
-  signal.throwIfAborted();
-
-  const { promise: cancelled, reject } = Promise.withResolvers<never>();
-  const cancel = () => reject(signal.reason);
-  signal.addEventListener('abort', cancel, { once: true });
-
-  try {
-    const operation = Promise.resolve().then(() => {
-      signal.throwIfAborted();
-      return run();
-    });
-    const result = await Promise.race([operation, cancelled]);
-    signal.throwIfAborted();
-    return result;
-  } finally {
-    signal.removeEventListener('abort', cancel);
-  }
-};
-
 export const createAnalyzerQuota = (redis: Pick<Redis, 'eval'>) => {
   const withAnalyzerQuota = async <Result>(
     client: AnalyzerClient,
@@ -181,21 +166,23 @@ export const createAnalyzerQuota = (redis: Pick<Redis, 'eval'>) => {
     const keys = [...quotaKeys(client), REMAINING.RESERVATION(id)];
 
     try {
-      // Keep the reservation until it expires so a replay cannot debit twice.
-      const reserved = await redis.eval(
-        RESERVE_QUOTA,
-        keys.length,
-        ...keys,
-        ...QUOTA_ARGS,
-        id,
-        field,
-        cost,
+      const reserved = await runWithCancellation(
+        () =>
+          redis.eval(
+            RESERVE_QUOTA,
+            keys.length,
+            ...keys,
+            ...QUOTA_ARGS,
+            id,
+            field,
+            cost,
+          ),
+        signal,
       );
 
       if (reserved === 1) {
-        return signal ? await runWithCancellation(run, signal) : await run();
+        return await runWithCancellation(run, signal);
       }
-      signal?.throwIfAborted();
     } catch (error) {
       // A lost Redis reply can leave a reservation even if the client saw an error.
       try {
@@ -206,6 +193,7 @@ export const createAnalyzerQuota = (redis: Pick<Redis, 'eval'>) => {
           field,
           cost,
           PERIOD_FIELD,
+          ANALYZER_KEY_EXP,
         );
       } catch {
         logger.error('Failed to refund analyzer quota.');
