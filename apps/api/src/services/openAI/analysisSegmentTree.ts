@@ -39,6 +39,10 @@ const isVerbGroupTag = ({ label }: Constituent) =>
 
 const hasTag = (segment: Segment, tag: CatalogEntry['label']) =>
   segment.constituents.some(({ label }) => label === tag);
+const isStandaloneDeterminer = (segment: Segment) =>
+  segment.end === segment.begin + 1 &&
+  segment.constituents.length === 1 &&
+  hasTag(segment, 'determiner');
 
 const buildSpanTree = (sentence: string[], orderedSpans: AnalysisSpan[]) => {
   const root: SpanNode = {
@@ -174,9 +178,13 @@ const correctSegmentTree = (
     }
 
     const begin = phrase.begin + 1;
+    const prefix = phrase.children.slice(0, -1);
     // shortcut: infer only an article and one modifier until longer preposition boundaries are known.
     if (
-      phrase.children.length !== 1 ||
+      prefix.length > 1 ||
+      prefix.some(
+        (child) => child.begin !== begin || !isStandaloneDeterminer(child),
+      ) ||
       !hasTag(tail, 'prepositional object') ||
       !/^(?:a|an|the)(?: [\p{L}\p{N}-]+)?$/iu.test(
         sentence.slice(begin, tail.begin).join(' '),
@@ -192,8 +200,51 @@ const correctSegmentTree = (
       ({ label }) =>
         label !== 'noun phrase' && label !== 'prepositional object',
     );
-    complement.children = tail.constituents.length ? [tail] : tail.children;
-    phrase.children[0] = complement;
+    complement.children = [
+      ...prefix,
+      ...(tail.constituents.length ? [tail] : tail.children),
+    ];
+    phrase.children = [complement];
+  };
+
+  const completeSubject = (
+    parent: Segment,
+    determiner: Segment,
+    head: Segment,
+  ) => {
+    // Only extend across a tagged determiner or one untagged article.
+    if (
+      head.end !== head.begin + 1 ||
+      !hasTag(head, 'subject') ||
+      determiner.end !== head.begin ||
+      determiner.end !== determiner.begin + 1 ||
+      (!isStandaloneDeterminer(determiner) &&
+        (determiner.constituents.length !== 0 ||
+          !/^(?:a|an|the)$/iu.test(sentence[determiner.begin])))
+    ) {
+      return;
+    }
+
+    const atParentStart = parent.begin === determiner.begin;
+    const sharesParentRange =
+      parent !== rootSegment && atParentStart && parent.end === head.end;
+    if (sharesParentRange && !hasTag(parent, 'noun phrase')) return;
+
+    const parentIsSubject =
+      atParentStart &&
+      hasTag(parent, 'subject') &&
+      hasTag(parent, 'noun phrase');
+    const subject =
+      sharesParentRange || parentIsSubject
+        ? parent
+        : makeSegment(determiner.begin, head.end);
+    addTag(subject, 'subject');
+    addTag(subject, 'noun phrase');
+    addTag(determiner, 'determiner');
+    head.constituents = head.constituents.filter(
+      ({ label }) => label !== 'subject',
+    );
+    return subject;
   };
 
   let hasUsableTags = false;
@@ -241,6 +292,13 @@ const correctSegmentTree = (
       for (const child of segment.children) {
         if (begin < child.begin) children.push(makeSegment(begin, child.begin));
         const previous = children.at(-1);
+        const subject = previous && completeSubject(segment, previous, child);
+        if (previous && subject && subject !== segment) {
+          subject.children = [previous, child];
+          children.splice(-1, 1, ...finalizeSegment(subject));
+          begin = child.end;
+          continue;
+        }
         // shortcut: extend a tagged to + verb only across one adjacent noun phrase or noun clause tagged as object.
         if (
           previous?.end === child.begin &&

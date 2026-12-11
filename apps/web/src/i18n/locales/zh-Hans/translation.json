@@ -302,6 +302,10 @@
       "description": "what、who 等在直接或间接疑问句中询问人或事物的代词",
       "name": "疑问代词"
     },
+    "tag44": {
+      "description": "放在名词前，用于限定名词所指对象的词，如 the、a、those、my",
+      "name": "限定词"
+    },
     "tag5": {
       "description": "表示动作的接受者或受益者的单词或短语",
       "name": "间接宾语"

@@ -261,4 +261,10 @@ export const SYNTAX_CONSTITUENTS = /** @type {const} */ ([
     abbreviation: 'int.pron',
     type: 'token',
   },
+  {
+    elementId: 44,
+    label: 'determiner',
+    abbreviation: 'det',
+    type: 'token',
+  },
 ]);

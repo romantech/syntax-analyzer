@@ -172,6 +172,36 @@ for (const { sentence, recipient, hasRelativeClause } of [
   });
 }
 
+test('shows the article on its own word in the full subject noun phrase', async ({ page }) => {
+  const sentence = ['The', 'volunteers', 'will', 'pack', 'lunches', 'together', 'tomorrow', '.'];
+  const region = await openAnalysis(page, {
+    id: 'volunteers',
+    source: 'user',
+    createdAt: '2026-12-10T00:00:00.000Z',
+    sentence,
+    isAnalyzedByGPT: true,
+    rootSegment: segment(
+      0,
+      sentence.length,
+      [],
+      [
+        segment(0, 2, ['subject', 'noun phrase'], [segment(0, 1, ['determiner'])]),
+        segment(2, 4, ['verb'], [segment(2, 3, ['modal verb']), segment(3, 4, ['verb'])]),
+        segment(4, 5, ['object']),
+      ],
+    ),
+  });
+  const subject = region.locator('[data-segment-begin="0"][data-segment-end="2"]');
+  const article = subject.locator('[data-segment-begin="0"][data-segment-end="1"]');
+  const details = region.getByRole('button', { name: '주어 상세 태그 (1~2 단어)' });
+
+  await expect(subject.getByText('주어', { exact: true })).toBeVisible();
+  await expect(article.getByText('한정사', { exact: true })).toBeHidden();
+  await details.click();
+  await expect(subject.getByText('명사구', { exact: true })).toBeVisible();
+  await expect(article.getByText('한정사', { exact: true })).toBeVisible();
+});
+
 test('analysis still requires two words', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
   await page.goto('/analyzer');

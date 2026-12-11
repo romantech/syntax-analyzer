@@ -302,6 +302,10 @@
       "description": "what, who처럼 질문이나 간접의문문에서 사람이나 사물을 묻는 대명사",
       "name": "의문대명사"
     },
+    "tag44": {
+      "description": "the, a, those, my처럼 명사 앞에서 대상의 범위를 정하는 말",
+      "name": "한정사"
+    },
     "tag5": {
       "description": "동사의 동작이 미치는 대상을 나타내는 단어나 구",
       "name": "간접 목적어"

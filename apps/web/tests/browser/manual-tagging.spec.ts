@@ -66,6 +66,13 @@ test('a duplicate drag shows feedback and leaves tags and undo history unchanged
   await word(1).dragTo(word(2));
   await expect(page.getByRole('alert')).toHaveText('Phrases and clauses cannot cross');
   await expect(subjects).toHaveCount(initialCount + 2);
+
+  await tags.getByRole('button', { name: 'Determiner', exact: true }).click();
+  await word(3).click();
+  const containedArticle = region.locator(
+    '[data-segment-begin="3"][data-segment-end="6"] [data-segment-begin="3"][data-segment-end="4"] [data-constituent-label="determiner"]',
+  );
+  await expect(containedArticle).toBeVisible();
 });
 
 test('tap picker disables tags on the current range and re-enables them after deletion', async ({
