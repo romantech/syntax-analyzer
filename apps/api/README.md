@@ -134,7 +134,7 @@ See [request errors](#request-errors) for query validation.
 <details><summary>502 Bad Gateway</summary>
 <br />
 
-If the model returns the wrong number of sentences, a blank sentence, or a sentence that exceeds the character limit, the API refunds eligible quota reservations and returns:
+If the model output cannot be parsed as JSON, does not match the sentence schema, or violates the count, non-blank, or character limit requirements, the API refunds eligible quota reservations, logs `invalid-model-output`, and returns:
 
 ```json
 {
