@@ -2,6 +2,12 @@ packages:
   - apps/*
   - packages/*
 
+overrides:
+  # Remove once Workbox and i18next CLI resolve patched releases.
+  "workbox-build>glob": 14.0.6
+  "glob@14.0.6>minimatch": 11.0.12
+  "i18next-cli>minimatch": 11.0.12
+
 allowBuilds:
   "@parcel/watcher": true
   # SWC uses the platform binary installed from its optional dependencies.
