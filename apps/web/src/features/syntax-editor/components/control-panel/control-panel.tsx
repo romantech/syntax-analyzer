@@ -54,7 +54,7 @@ export default function ControlPanel() {
       loading={!isMounted}
       borderRadius={6}
     >
-      <Card.Root p={3} variant="outline">
+      <Card.Root p="14px" variant="outline">
         <VStack align="stretch" gap={2}>
           <TagDisplayControls />
           <Separator />

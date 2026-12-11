@@ -23,7 +23,7 @@ export default function EditorSentenceList({ isTapMode = false }: { isTapMode?: 
 
   if (!isTapMode) {
     return (
-      <Card.Root variant="outline" p={3}>
+      <Card.Root variant="outline" p="14px">
         <SentenceList activeTab={activeTab} onTabChange={setActiveTab} editor={{ current }} />
       </Card.Root>
     );
