@@ -49,13 +49,12 @@ export default function ControlPanel() {
   return (
     <Skeleton
       h={isMounted ? undefined : 129}
-      w={{ base: 'full', lg: 288 }}
-      maxW="full"
+      w="full"
       flexShrink={0}
       loading={!isMounted}
       borderRadius={6}
     >
-      <Card.Root p={3} variant="outline">
+      <Card.Root p="14px" variant="outline">
         <VStack align="stretch" gap={2}>
           <TagDisplayControls />
           <Separator />

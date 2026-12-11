@@ -269,19 +269,28 @@ test('long saved sentences fit their rows and scroll beside the list', async ({
       ),
     )
     .toBe(true);
-  await expect
-    .poll(() => saved.evaluate((panel) => panel.scrollHeight > panel.clientHeight))
-    .toBe(true);
-  const rowRight = await rows.first().evaluate((row) => row.getBoundingClientRect().right);
-  const panelRight = await saved.evaluate((panel) => panel.getBoundingClientRect().right);
-  expect(panelRight - rowRight).toBeGreaterThanOrEqual(isMobile ? 12 : 8);
-  if (!isMobile) {
-    const cardRight = await page
-      .locator('.chakra-card__root')
-      .filter({ has: saved })
-      .evaluate((card) => card.getBoundingClientRect().right);
-    expect(cardRight - panelRight).toBeGreaterThan(0);
-    expect(cardRight - panelRight).toBeLessThanOrEqual(8);
+  if (isMobile) {
+    await expect
+      .poll(() => saved.evaluate((panel) => panel.scrollHeight > panel.clientHeight))
+      .toBe(true);
+    const rowRight = await rows.first().evaluate((row) => row.getBoundingClientRect().right);
+    const panelRight = await saved.evaluate((panel) => panel.getBoundingClientRect().right);
+    expect(panelRight - rowRight).toBeGreaterThanOrEqual(12);
+  } else {
+    const scrollbar = saved.locator('[data-part="scrollbar"]');
+    const viewport = saved.locator('[data-part="viewport"]');
+    await expect(scrollbar).toBeVisible();
+    const track = await scrollbar.boundingBox();
+    const row = await rows.first().boundingBox();
+    const card = await page.locator('.chakra-card__root').filter({ has: saved }).boundingBox();
+    assert(track && row && card);
+    expect(track.x).toBeGreaterThanOrEqual(row.x + row.width);
+    expect(track.x + track.width).toBeLessThan(card.x + card.width);
+    expect(row.x - card.x).toBeCloseTo(card.x + card.width - row.x - row.width, 0);
+    await page.getByRole('tab', { name: 'My sentences' }).press('Tab');
+    await expect(viewport).toBeFocused();
+    await viewport.press('PageDown');
+    await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   }
   await rows.last().scrollIntoViewIfNeeded();
   await expect(rows.last()).toBeInViewport({ ratio: 1 });
@@ -313,16 +322,25 @@ test('the sentence list keeps its size while samples load and when switching tab
   await expect(samplePanel).toHaveJSProperty('clientHeight', loadingSize.height);
   await expect(samplePanel).toHaveJSProperty('clientWidth', loadingSize.width);
 
+  const divider = await page.getByTestId('sentence-tab-divider').boundingBox();
+  const firstRow = await samplePanel.getByRole('link').first().boundingBox();
+  assert(divider && firstRow);
+  expect(divider.x).toBeCloseTo(firstRow.x, 0);
+  expect(divider.width).toBeCloseTo(firstRow.width, 0);
+
   if (isMobile) {
     const drawer = page.getByRole('dialog', { name: 'Sentence list' });
-    const divider = await drawer.getByTestId('sentence-tab-divider').boundingBox();
-    const firstRow = await samplePanel.getByRole('link').first().boundingBox();
     const close = await drawer.getByRole('button', { name: 'Close', exact: true }).boundingBox();
-    assert(divider && firstRow && close);
-    expect(divider.x).toBeCloseTo(firstRow.x, 0);
-    expect(divider.width).toBeCloseTo(firstRow.width, 0);
+    assert(close);
     expect(divider.x + divider.width).toBeGreaterThan(close.x + close.width / 2);
     expect(divider.y).toBeGreaterThanOrEqual(close.y + close.height);
+  } else {
+    const card = await page
+      .locator('.chakra-card__root')
+      .filter({ has: samplePanel })
+      .boundingBox();
+    assert(card);
+    expect(firstRow.x - card.x).toBeCloseTo(card.x + card.width - firstRow.x - firstRow.width, 0);
   }
 
   await page.getByRole('tab', { name: 'My sentences' }).click();
