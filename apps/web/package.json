@@ -59,7 +59,7 @@
     "@playwright/test": "1.65.1",
     "@rolldown/plugin-babel": "^0.3.2",
     "@tanstack/react-query-devtools": "^5.108.7",
-    "@types/node": "^25.9.12",
+    "@types/node": "catalog:",
     "@types/qs": "^6.15.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

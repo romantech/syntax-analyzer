@@ -50,7 +50,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/module-alias": "^2.0.4",
-    "@types/node": "^24.19.4",
+    "@types/node": "catalog:",
     "tsx": "^4.23.15",
     "typescript": "catalog:"
   },
