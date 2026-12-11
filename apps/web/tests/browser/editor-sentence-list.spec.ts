@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { expect, type Page, test } from '@playwright/test';
 import samples from '../../../api/data/editor-samples.json' with { type: 'json' };
 
@@ -285,6 +286,18 @@ test('the sentence list keeps its size while samples load and when switching tab
   await expect(samplePanel.getByRole('link').first()).toBeInViewport();
   await expect(samplePanel).toHaveJSProperty('clientHeight', loadingSize.height);
   await expect(samplePanel).toHaveJSProperty('clientWidth', loadingSize.width);
+
+  if (isMobile) {
+    const drawer = page.getByRole('dialog', { name: 'Sentence list' });
+    const divider = await drawer.getByTestId('sentence-tab-divider').boundingBox();
+    const firstRow = await samplePanel.getByRole('link').first().boundingBox();
+    const close = await drawer.getByRole('button', { name: 'Close', exact: true }).boundingBox();
+    assert(divider && firstRow && close);
+    expect(divider.x).toBeCloseTo(firstRow.x, 0);
+    expect(divider.width).toBeCloseTo(firstRow.width, 0);
+    expect(divider.x + divider.width).toBeGreaterThan(close.x + close.width / 2);
+    expect(divider.y).toBeGreaterThanOrEqual(close.y + close.height);
+  }
 
   await page.getByRole('tab', { name: 'My sentences' }).click();
   const empty = page.getByRole('tabpanel', { name: 'My sentences' });

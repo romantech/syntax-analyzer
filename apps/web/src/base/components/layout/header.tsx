@@ -11,21 +11,30 @@ import {
 } from '@chakra-ui/react';
 import { Coffee, Ellipsis, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
+import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BsGithub } from 'react-icons/bs';
 import { NavLink, useLocation, useMatch } from 'react-router';
 
 import { SITE_URLS } from '@/routes/paths';
 
+import { ElasticIndicator } from '../ui/elastic-indicator';
 import { LanguageMenu } from './language-menu';
+import { PreviousNavTab } from './previous-nav-tab';
 
 export function Header() {
   const { t } = useTranslation();
   const editorRoute = useMatch(SITE_URLS.EDITOR.EDIT);
+  const analyzerMatch = useMatch({ path: SITE_URLS.ANALYZER.ROOT, end: false });
+  const editorMatch = useMatch({ path: SITE_URLS.EDITOR.ROOT, end: false });
+  const homeMatch = useMatch(SITE_URLS.ROOT);
+  const activeTab =
+    homeMatch?.pattern.path ?? analyzerMatch?.pattern.path ?? editorMatch?.pattern.path ?? null;
+  const previousNavTab = useContext(PreviousNavTab);
   const navLinks = [
     { label: t('nav.home'), path: SITE_URLS.ROOT },
     { label: t('nav.analyzer'), path: SITE_URLS.ANALYZER.ROOT },
-    { label: t('nav.editor'), path: editorRoute?.pathname ?? SITE_URLS.EDITOR.ROOT },
+    { label: t('nav.editor'), path: SITE_URLS.EDITOR.ROOT },
   ] as const;
 
   const externalLinks = [
@@ -63,7 +72,12 @@ export function Header() {
       boxShadow="sm"
     >
       <HStack maxW="8xl" mx="auto" gap={{ base: 0, sm: 2 }}>
-        <HStack gap={{ base: 'clamp(0px, calc(8vw - 26px), 4px)', sm: 2 }}>
+        <HStack
+          gap={{ base: 'clamp(0px, calc(8vw - 26px), 4px)', sm: 2 }}
+          position="relative"
+          isolation="isolate"
+        >
+          <ElasticIndicator value={activeTab} previousValueRef={previousNavTab} />
           {navLinks.map(({ label, path }) => (
             <Flex
               asChild
@@ -73,8 +87,6 @@ export function Header() {
               transitionProperty="background-color, color"
               transitionDuration="0.3s"
               color="fg.muted"
-              px={{ base: 0, lg: 4 }}
-              py={{ base: 0, lg: 2 }}
               minW={{ base: '44px', lg: 'auto' }}
               minH={{ base: '44px', lg: 10 }}
               borderRadius="xl"
@@ -88,21 +100,23 @@ export function Header() {
                   '& > span': { bg: { base: 'bg.muted', lg: 'transparent' } },
                 },
               }}
-              _currentPage={{
-                color: 'fg',
-                bg: { lg: 'gray.muted' },
-                '& > span': { bg: { base: 'gray.muted', lg: 'transparent' } },
-              }}
+              _currentPage={{ color: 'fg' }}
             >
-              <NavLink to={path} end={path === SITE_URLS.ROOT}>
+              <NavLink
+                to={path === SITE_URLS.EDITOR.ROOT ? (editorRoute?.pathname ?? path) : path}
+                end={path === SITE_URLS.ROOT}
+              >
                 <Box
                   as="span"
+                  data-indicator-value={path}
                   display="flex"
                   alignItems="center"
                   justifyContent="center"
                   minW={{ base: '44px', lg: 'auto' }}
                   h={{ base: 10, lg: 'auto' }}
-                  px={{ base: 'clamp(4px, calc(8vw - 22px), 12px)', sm: 4, lg: 0 }}
+                  px={{ base: 'clamp(4px, calc(8vw - 22px), 12px)', sm: 4 }}
+                  py={{ lg: 2 }}
+                  minH={{ lg: 10 }}
                   borderRadius="xl"
                 >
                   {label}
