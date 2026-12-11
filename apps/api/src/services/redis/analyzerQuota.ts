@@ -10,6 +10,7 @@ const { FIELDS, KEYS } = ANALYZER_REDIS_SCHEMA;
 const { REMAINING } = KEYS;
 const { ANALYSIS, RANDOM_SENTENCE } = ANALYZER_INIT_COUNTS;
 const PERIOD_FIELD = '__quota_period';
+const INVALID_QUOTA = -1;
 const QUOTA_ARGS = [
   PERIOD_FIELD,
   FIELDS.ANALYSIS,
@@ -33,6 +34,18 @@ const quotaKeys = ({ ip, browserId }: AnalyzerClient) => [
   browserId ? REMAINING.BROWSER(browserId) : REMAINING.USER(ip),
   REMAINING.IP(ip),
 ];
+
+const invalidQuotaData = () =>
+  throwCustomError('Invalid stored analyzer quota.', 500, 'invalid-quota-data');
+
+const parseQuotaCount = (value: unknown) => {
+  const count =
+    typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
+  if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) {
+    return invalidQuotaData();
+  }
+  return count;
+};
 
 const QUOTA_SETUP = `
 local total_key, user_key, ip_key = unpack(KEYS)
@@ -73,10 +86,11 @@ local function ensure_quota(key, analysis, sentences)
 end
 
 local function read_quota(key, analysis, sentences)
-  if redis.call('EXISTS', key) == 0 then
+  local counts = redis.call('HMGET', key, analysis_field, sentence_field)
+  if not counts[1] and not counts[2] and redis.call('EXISTS', key) == 0 then
     return {analysis, sentences}
   end
-  return redis.call('HMGET', key, analysis_field, sentence_field)
+  return counts
 end
 `;
 
@@ -93,21 +107,35 @@ if reservation then
   return 1
 end
 
+local function parse_count(value)
+  if value and string.match(value, '^%d+$') then
+    local count = tonumber(value)
+    if count and count <= ${Number.MAX_SAFE_INTEGER} then
+      return count
+    end
+  end
+end
+
 local total_period = ensure_total_quota()
-local total = tonumber(redis.call('HGET', total_key, field))
-if not total or total < cost then
+local field_index = field == analysis_field and 1 or 2
+local total = parse_count(redis.call('HGET', total_key, field))
+local ip = parse_count(read_quota(ip_key, ip_analysis_limit, ip_sentence_limit)[field_index])
+local user = parse_count(read_quota(user_key, user_analysis_limit, user_sentence_limit)[field_index])
+if not total or not ip or not user then
+  return ${INVALID_QUOTA}
+end
+
+if total < cost then
   return 0
 end
 
 local ip_period = ensure_quota(ip_key, ip_analysis_limit, ip_sentence_limit)
-local ip = tonumber(redis.call('HGET', ip_key, field))
-if not ip or ip < cost then
+if ip < cost then
   return 0
 end
 
 local user_period = ensure_quota(user_key, user_analysis_limit, user_sentence_limit)
-local user = tonumber(redis.call('HGET', user_key, field))
-if not user or user < cost then
+if user < cost then
   return 0
 end
 
@@ -165,8 +193,9 @@ export const createAnalyzerQuota = (redis: Pick<Redis, 'eval'>) => {
     const id = randomUUID();
     const keys = [...quotaKeys(client), REMAINING.RESERVATION(id)];
 
+    let reserved: unknown;
     try {
-      const reserved = await runWithCancellation(
+      reserved = await runWithCancellation(
         () =>
           redis.eval(
             RESERVE_QUOTA,
@@ -201,11 +230,23 @@ export const createAnalyzerQuota = (redis: Pick<Redis, 'eval'>) => {
       throw error;
     }
 
+    if (reserved === INVALID_QUOTA) return invalidQuotaData();
     return throwCustomError('No remaining request count available.', 400);
   };
 
   const getAnalyzerRemainingCounts = async (client: AnalyzerClient) => {
     const keys = quotaKeys(client);
+    const counts = await redis.eval(
+      READ_QUOTA,
+      keys.length,
+      ...keys,
+      ...QUOTA_ARGS,
+      randomUUID(),
+      client.browserId ? 'browser' : 'legacy',
+    );
+    if (!Array.isArray(counts) || counts.length !== 6)
+      return invalidQuotaData();
+
     const [
       totalAnalysis,
       totalSentences,
@@ -213,36 +254,10 @@ export const createAnalyzerQuota = (redis: Pick<Redis, 'eval'>) => {
       userSentences,
       ipAnalysis,
       ipSentences,
-    ] = (await redis.eval(
-      READ_QUOTA,
-      keys.length,
-      ...keys,
-      ...QUOTA_ARGS,
-      randomUUID(),
-      client.browserId ? 'browser' : 'legacy',
-    )) as (string | null)[];
-
-    const missingFields = [
-      totalAnalysis === null && FIELDS.ANALYSIS,
-      totalSentences === null && FIELDS.RANDOM_SENTENCE,
-    ].filter(Boolean);
-    if (missingFields.length) {
-      throwCustomError(
-        `Invalid counts for key: ${REMAINING.TOTAL}. Missing fields: ${missingFields.join(', ')}.`,
-      );
-    }
-
+    ] = counts.map(parseQuotaCount);
     return {
-      analysis: Math.min(
-        Number(totalAnalysis),
-        Number(userAnalysis),
-        Number(ipAnalysis),
-      ),
-      random_sentence: Math.min(
-        Number(totalSentences),
-        Number(userSentences),
-        Number(ipSentences),
-      ),
+      analysis: Math.min(totalAnalysis, userAnalysis, ipAnalysis),
+      random_sentence: Math.min(totalSentences, userSentences, ipSentences),
     };
   };
 
