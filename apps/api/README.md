@@ -13,15 +13,13 @@ Readiness responses are served with `Cache-Control: no-store`.
 
 ### List editor samples
 
-`GET /editor/samples` is a public read-only endpoint. HTTP 200 returns an array of [`TAnalysis`](../web/src/features/syntax-editor/types/analysis.ts) objects with `source: "sample"`. The API sorts the `editor:samples` hash entries by ascending `order` and breaks ties by ID. The stored `order` field is omitted from the response. Each hash field name must match the sample's stable 21-character ID containing letters, digits, underscores, or hyphens. An empty catalog returns `[]`, including when the hash key is absent. If Redis is unavailable or a stored entry is invalid, the endpoint returns HTTP 503 with `{"status":"error","message":"Editor samples are unavailable."}`. Responses use `Cache-Control: no-store`.
+`GET /editor/samples` is a public read-only endpoint. HTTP 200 returns [`TAnalysis` objects](#analysis-response-format) in display order, with ties broken by ID. Each sample has `source: "sample"` and a stable ID. An empty catalog returns `[]`. If the catalog is unavailable or contains an invalid sample, the endpoint returns HTTP 503 with `{"status":"error","message":"Editor samples are unavailable."}`. Responses use `Cache-Control: no-store`.
 
-Segment ranges use exclusive end indexes. Each child range must fit inside its parent. Sibling ranges must be disjoint at every depth, so adjacent ranges may share an endpoint.
-
-The endpoint allows 60 requests per minute per client IP per API instance, grouping IPv6 clients by /56. Requests over the limit return HTTP 429 with `Retry-After`. Redis is queried only after the request passes this limit.
+The endpoint allows 60 requests per minute per client IP per API instance, grouping IPv6 clients by /56. Requests over the limit return HTTP 429 with `Retry-After`.
 
 ### Analyze Sentence Syntax
 
-Analyzes the syntax of a tokenized English sentence using GPT-6 Luna by default.
+Analyzes the syntax of a tokenized English sentence.
 
 #### Endpoint
 
@@ -51,7 +49,7 @@ Each successful analysis uses one credit. All accepted request keys use the conf
 
 #### Response
 
-HTTP 200 returns [`TAnalysis`](../web/src/features/syntax-editor/types/analysis.ts), with [constituent types](../web/src/features/syntax-editor/types/constituent.ts) including `token-group` for multi-word spans of token tags. The analysis ID is a UUID. Segment ranges use zero-based token indices with an exclusive end.
+HTTP 200 returns a [`TAnalysis` object](#analysis-response-format) with `source: "user"`, a UUID, and at least one tag.
 
 ```json
 {
@@ -89,7 +87,7 @@ HTTP 200 returns [`TAnalysis`](../web/src/features/syntax-editor/types/analysis.
 }
 ```
 
-An analysis must contain at least one tag after redundant tags are removed. The API retries once if ranges are invalid or no usable tags remain. If the model fails to produce a valid analysis, the API can return HTTP 502 with `{"status":"error","message":"Invalid sentence analysis."}` and refunds the reserved credit. See [request errors](#request-errors) for input validation.
+If the model fails to produce a valid analysis, the API can return HTTP 502 with `{"status":"error","message":"Invalid sentence analysis."}` and refunds eligible quota reservations. See [request errors](#request-errors) for input validation.
 
 ### Generate random sentences
 
@@ -134,7 +132,7 @@ See [request errors](#request-errors) for query validation.
 <details><summary>502 Bad Gateway</summary>
 <br />
 
-If the model output cannot be parsed as JSON, does not match the sentence schema, or violates the count, non-blank, or character limit requirements, the API refunds eligible quota reservations, logs `invalid-model-output`, and returns:
+If the model returns invalid sentence data, the API refunds eligible quota reservations and returns the following response.
 
 ```json
 {
@@ -143,6 +141,12 @@ If the model output cannot be parsed as JSON, does not match the sentence schema
 }
 ```
 </details>
+
+### Analysis response format
+
+Editor samples and generated analyses use [`TAnalysis`](../web/src/features/syntax-editor/types/analysis.ts). [Constituent types](../web/src/features/syntax-editor/types/constituent.ts) include `token-group` for multi-word spans of token tags.
+
+Segment ranges use zero-based token indices with an exclusive end. Each child range must fit inside its parent. Sibling ranges must be disjoint at every depth, so adjacent ranges such as `[0, 2)` and `[2, 3)` are valid.
 
 ### Request errors
 
@@ -174,12 +178,12 @@ Field validation returns HTTP 400 with an `errors` array. The `location` is `bod
 | Syntax analysis | 100 | 10 | 20 |
 | Random sentence generation | 100 | 20 | 20 |
 
-- After validation, each analysis or generation request reserves one credit from all three quotas before calling the model. This also applies to requests that generate multiple sentences.
+- After validation, each analysis or generation request reserves one credit from each of the three quotas, including when a request generates multiple sentences.
 - If any quota has insufficient credits, the API returns HTTP 400 with `{"status":"error","message":"No remaining request count available."}`.
-- Stored balances must be decimal digits representing non-negative safe integers. An invalid balance or a missing field in an existing quota hash causes HTTP 500 with `{"status":"error","message":"Invalid stored analyzer quota."}` and the request log records `invalid-quota-data`. Lookups validate both operations. Reservations validate the requested operation across all three balances before any debit or model call.
-- The first balance lookup or reservation on a new date in Korea Standard Time resets both shared balances atomically. Redis provides the clock and stores the period across API restarts.
-- Per-client and IP quotas expire 24 hours after initialization. A failed operation returns credits to the quota buckets that still match the reservation without extending their expiry.
-- Analysis and generation share a 45-second deadline across reservation, prompt lookup, model calls and retries, and quota refund. At the deadline the API returns HTTP 504 with `{"status":"error","message":"Analyzer request timed out."}`. An unfinished refund can complete after the response. Redis uses the same reservation ID to prevent duplicate debits and refunds when commands are replayed.
+- An invalid stored quota balance can cause HTTP 500 with `{"status":"error","message":"Invalid stored analyzer quota."}`.
+- Both shared balances reset at the first balance lookup or reservation on a new date in Korea Standard Time.
+- Per-client and IP quotas expire 24 hours after initialization. Refunds for failed requests apply only to quota periods that are still active.
+- Analysis and generation requests have a 45-second deadline. At the deadline the API returns HTTP 504 with `{"status":"error","message":"Analyzer request timed out."}`. A refund may take effect after the response.
 
 ### Check remaining counts
 
@@ -209,10 +213,12 @@ GET /analyzer/remaining-counts
 <details><summary>400 Bad Request</summary>
 <br />
 
+The server could not identify the client IP address.
+
 ```json
 {
   "status": "error",
-  "message": "Error description"
+  "message": "Client IP address not found or unidentifiable."
 }
 ```
 </details>
