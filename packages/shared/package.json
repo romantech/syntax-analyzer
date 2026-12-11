@@ -3,6 +3,11 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
+  "exports": {
+    "./analysis-limits.js": "./analysis-limits.js",
+    "./syntax-constituents.js": "./syntax-constituents.js",
+    "./syntax-tags.js": "./syntax-tags.js"
+  },
   "scripts": {
     "lint": "tsc --ignoreConfig --noEmit --strict --allowJs --checkJs --target esnext *.js"
   },
