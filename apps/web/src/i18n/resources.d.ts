@@ -88,6 +88,7 @@ export default interface Resources {
       "saveConfirm": "현재 태깅 내용을 저장하시겠습니까?",
       "saved": "저장 성공",
       "selectedRange": "{{range}}번째 단어",
+      "sentenceChangesSaveError": "이 브라우저에 문장 변경 사항을 저장하지 못했어요.",
       "sentenceList": "문장 목록",
       "sentenceRegion": "구문 문장",
       "sentenceRemoved": "다른 탭에서 문장이 삭제되어 저장할 수 없어요.",

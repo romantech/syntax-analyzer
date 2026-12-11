@@ -86,6 +86,7 @@
     "saveConfirm": "タグの変更を保存しますか？",
     "saved": "タグを保存しました",
     "selectedRange": "選択範囲：{{range}}語目",
+    "sentenceChangesSaveError": "このブラウザーに文の変更を保存できませんでした。",
     "sentenceList": "英文の一覧",
     "sentenceRegion": "英文の構造",
     "sentenceRemoved": "別のタブで英文が削除されたため保存できません。",

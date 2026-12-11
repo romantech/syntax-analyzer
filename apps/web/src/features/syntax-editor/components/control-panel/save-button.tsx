@@ -22,8 +22,11 @@ export default function SaveButton() {
   const [isLoading, setIsLoading] = useState(false);
 
   const onSave = () => {
-    if (!saveHistorySegment()) {
-      showToast({ title: t('editor.sentenceRemoved'), status: 'error' });
+    const result = saveHistorySegment();
+    if (result !== 'saved') {
+      const title =
+        result === 'missing' ? t('editor.sentenceRemoved') : t('editor.sentenceChangesSaveError');
+      showToast({ title, status: 'error' });
       return;
     }
 

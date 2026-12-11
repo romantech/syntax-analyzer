@@ -13,6 +13,7 @@ import {
   removeUserAnalysisActionAtom,
   userAnalysisListAtom,
 } from '@/features/syntax-editor/store';
+import { showToast } from '@/lib';
 import { getSyntaxEditorPath } from '@/routes';
 import SampleStatus from '../sample-status';
 
@@ -137,7 +138,9 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
               isOpen={clearConfirmation.open}
               onClose={clearConfirmation.onClose}
               onConfirm={() => {
-                clearUserAnalyses();
+                if (!clearUserAnalyses()) {
+                  showToast({ title: t('editor.sentenceChangesSaveError'), status: 'error' });
+                }
                 clearConfirmation.onClose();
               }}
               finalFocusEl={() =>
@@ -247,7 +250,11 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                     createdAt={source === 'user' ? analysis.createdAt : undefined}
                     sentence={analysis.sentence}
                     hideDeleteButton={source === 'sample'}
-                    onDelete={() => removeUserAnalysis(analysis.id)}
+                    onDelete={() => {
+                      if (!removeUserAnalysis(analysis.id)) {
+                        showToast({ title: t('editor.sentenceChangesSaveError'), status: 'error' });
+                      }
+                    }}
                     showGPTBadge={analysis.isAnalyzedByGPT}
                   />
                 );

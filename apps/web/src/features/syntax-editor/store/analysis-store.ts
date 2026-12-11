@@ -1,5 +1,5 @@
 import { atom, createStore, type Getter, type Setter } from 'jotai';
-import { atomWithStorage, createJSONStorage } from 'jotai/utils';
+import { createJSONStorage } from 'jotai/utils';
 
 import { debounce, type Nullable } from '@/base';
 import { INVALID_POPUP_DELAY } from '@/features/syntax-editor/constants/settings';
@@ -8,9 +8,50 @@ import type { TAnalysis, TSegment } from '@/features/syntax-editor/types/analysi
 export const analysisStore = createStore();
 
 const userAnalysisListKey = 'userAnalysisList';
-const userAnalysisStorage = createJSONStorage<TAnalysis[]>();
+const userAnalysisStorage = createJSONStorage<TAnalysis[]>(() => window.localStorage);
+const emptyUserAnalyses: TAnalysis[] = [];
+const userAnalysesAtom = atom(emptyUserAnalyses);
 
-export const userAnalysisListAtom = atomWithStorage(userAnalysisListKey, [], userAnalysisStorage);
+userAnalysesAtom.onMount = (setAnalyses) => {
+  const refresh = (event?: StorageEvent) => {
+    try {
+      if (
+        event &&
+        (event.key !== userAnalysisListKey || event.storageArea !== window.localStorage)
+      ) {
+        return;
+      }
+      setAnalyses(userAnalysisStorage.getItem(userAnalysisListKey, emptyUserAnalyses));
+    } catch {
+      // Keep the last loaded list if the browser blocks storage access.
+    }
+  };
+  refresh();
+  window.addEventListener('storage', refresh);
+  return () => window.removeEventListener('storage', refresh);
+};
+
+export const userAnalysisListAtom = atom((get) => get(userAnalysesAtom));
+
+const updateUserAnalysesAtom = atom(
+  null,
+  (_, set, update: (latest: TAnalysis[]) => TAnalysis[] | null) => {
+    let updatedAnalyses: TAnalysis[];
+    try {
+      // A storage event from another tab may still be pending.
+      const latest = userAnalysisStorage.getItem(userAnalysisListKey, emptyUserAnalyses);
+      const next = update(latest);
+      if (!next) return 'missing' as const;
+      userAnalysisStorage.setItem(userAnalysisListKey, next);
+      updatedAnalyses = next;
+    } catch {
+      return 'storage-error' as const;
+    }
+
+    set(userAnalysesAtom, updatedAnalyses);
+    return updatedAnalyses;
+  },
+);
 
 type SampleSegmentEdit = Pick<TAnalysis, 'sentence' | 'rootSegment'>;
 
@@ -18,42 +59,44 @@ export const sampleSegmentEditsAtom = atom<ReadonlyMap<string, SampleSegmentEdit
 
 export const selectedAnalysisAtom = atom<Nullable<TAnalysis>>(null);
 
-export const addUserAnalysisActionAtom = atom(null, (_get, set, analysis: TAnalysis) => {
-  // The editor's storage atom may be unmounted while the analyzer is open.
-  const latestAnalyses = userAnalysisStorage.getItem(userAnalysisListKey, []);
-  set(userAnalysisListAtom, [analysis, ...latestAnalyses]);
-});
+export const addUserAnalysisActionAtom = atom(null, (_, set, analysis: TAnalysis) =>
+  Array.isArray(set(updateUserAnalysesAtom, (latest) => [analysis, ...latest])),
+);
 
-export const removeUserAnalysisActionAtom = atom(null, (_, set, sentenceId: string) => {
-  set(userAnalysisListAtom, (prev) => prev.filter((analysis) => analysis.id !== sentenceId));
-});
+export const removeUserAnalysisActionAtom = atom(null, (_, set, sentenceId: string) =>
+  Array.isArray(
+    set(updateUserAnalysesAtom, (latest) => latest.filter(({ id }) => id !== sentenceId)),
+  ),
+);
 
-export const clearUserAnalysesActionAtom = atom(null, (_, set) => {
-  set(userAnalysisListAtom, []);
-});
+export const clearUserAnalysesActionAtom = atom(null, (_, set) =>
+  Array.isArray(set(updateUserAnalysesAtom, () => [])),
+);
 
 export const saveSelectedAnalysisSegmentAtom = atom(null, (get, set, rootSegment: TSegment) => {
   const selectedAnalysis = get(selectedAnalysisAtom);
-  if (!selectedAnalysis) return false;
+  if (!selectedAnalysis) return 'missing' as const;
 
   if (selectedAnalysis.source === 'sample') {
     const { id, sentence } = selectedAnalysis;
     set(sampleSegmentEditsAtom, (previous) => new Map(previous).set(id, { sentence, rootSegment }));
     set(selectedAnalysisAtom, { ...selectedAnalysis, rootSegment });
-    return true;
+    return 'saved' as const;
   }
 
-  // Read storage directly in case the other tab's storage event has not arrived yet.
-  const analyses = userAnalysisStorage.getItem(userAnalysisListKey, []);
-  const index = analyses.findIndex(({ id }) => id === selectedAnalysis.id);
-  if (index === -1) return false;
+  const result = set(updateUserAnalysesAtom, (latest) => {
+    const index = latest.findIndex(({ id }) => id === selectedAnalysis.id);
+    if (index === -1) return null;
+    const updated = [...latest];
+    updated[index] = { ...latest[index], rootSegment };
+    return updated;
+  });
+  if (typeof result === 'string') return result;
 
-  const updatedAnalysis = { ...analyses[index], rootSegment };
-  const updatedAnalyses = [...analyses];
-  updatedAnalyses[index] = updatedAnalysis;
-  set(userAnalysisListAtom, updatedAnalyses);
+  const updatedAnalysis = result.find(({ id }) => id === selectedAnalysis.id);
+  if (!updatedAnalysis) return 'missing' as const;
   set(selectedAnalysisAtom, updatedAnalysis);
-  return true;
+  return 'saved' as const;
 });
 
 type TaggingFeedback = { begin: number; end: number; reason: 'crossing' | 'duplicate' };
