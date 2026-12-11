@@ -86,6 +86,7 @@
     "saveConfirm": "要保存当前的标注吗？",
     "saved": "标签已保存",
     "selectedRange": "已选单词：第 {{range}} 个",
+    "sentenceChangesSaveError": "无法在此浏览器中保存对句子的更改。",
     "sentenceList": "句子列表",
     "sentenceRegion": "句子结构",
     "sentenceRemoved": "句子已在其他标签页中删除，无法保存。",

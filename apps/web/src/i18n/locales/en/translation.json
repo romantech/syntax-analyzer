@@ -86,6 +86,7 @@
     "saveConfirm": "Save your changes to the tags?",
     "saved": "Tags saved",
     "selectedRange": "Word selection: {{range}}",
+    "sentenceChangesSaveError": "Couldn't save changes to your sentences in this browser.",
     "sentenceList": "Sentence list",
     "sentenceRegion": "Sentence structure",
     "sentenceRemoved": "This sentence was deleted in another tab and can't be saved.",

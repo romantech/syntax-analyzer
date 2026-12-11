@@ -118,8 +118,9 @@ export const isSegmentTouchedAtom = atom((get) => {
 
 export const saveHistorySegmentAtom = atom(null, (get, set) => {
   const segment = get(currentSegmentFromHistoryAtom);
-  if (!segment || !set(saveSelectedAnalysisSegmentAtom, segment)) return false;
+  if (!segment) return 'missing' as const;
 
-  set(resetControlPanelAtom);
-  return true;
+  const result = set(saveSelectedAnalysisSegmentAtom, segment);
+  if (result === 'saved') set(resetControlPanelAtom);
+  return result;
 });

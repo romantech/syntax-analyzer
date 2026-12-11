@@ -18,6 +18,7 @@ import {
   addUserAnalysisActionAtom,
   analysisStore,
 } from '@/features/syntax-editor/store/analysis-store';
+import type { TAnalysis } from '@/features/syntax-editor/types/analysis';
 import i18n from '@/i18n';
 import { showToast } from '@/lib';
 import { getSyntaxEditorPath } from '@/routes';
@@ -27,6 +28,12 @@ import { addSentenceFormSchema } from '../schemes/analysis-form-schema';
 export type AnalysisFormValues = InferType<typeof createAnalysisFormSchema>;
 
 type Confirmation = { action: 'analyze' | 'add' | 'replace'; sentence: string };
+
+function saveUserAnalysis(analysis: TAnalysis) {
+  const saved = analysisStore.set(addUserAnalysisActionAtom, analysis);
+  if (!saved) showToast({ title: i18n.t('editor.sentenceChangesSaveError'), status: 'error' });
+  return saved;
+}
 
 export const useAnalysisForm = (onSentenceAdded: () => void) => {
   const navigate = useNavigate();
@@ -44,7 +51,7 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
   const { mutate, isPending } = useCreateAnalysisMutation({
     onSuccess: (data) => {
       const analysis = updateAnalysisMetaData(data);
-      analysisStore.set(addUserAnalysisActionAtom, analysis);
+      if (!saveUserAnalysis(analysis)) return;
 
       navigate(getSyntaxEditorPath('user', analysis.id));
       showToast({ title: i18n.t('analyzer.success'), status: 'success', duration: 4000 });
@@ -94,7 +101,7 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
         if (canAnalyze) mutate({ sentence: tokenizeAnalysisSentence(sentence) });
         break;
       case 'add':
-        analysisStore.set(addUserAnalysisActionAtom, generateAnalysis(sentence, 'user'));
+        if (!saveUserAnalysis(generateAnalysis(sentence, 'user'))) break;
         resetField('sentence');
         onSentenceAdded();
         showToast({ title: i18n.t('analyzer.added'), status: 'success' });
