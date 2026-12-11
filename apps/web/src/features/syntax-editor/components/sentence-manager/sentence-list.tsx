@@ -6,6 +6,7 @@ import { type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ConfirmModal, TextPlaceholder, tokenJoiner } from '@/base';
+import { ElasticIndicator } from '@/base/components/ui/elastic-indicator';
 import { useEditorSamples } from '@/features/syntax-editor/hooks/use-editor-samples';
 import {
   clearUserAnalysesActionAtom,
@@ -59,12 +60,30 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
         flexShrink={0}
         flexWrap={editor ? undefined : 'wrap'}
         containerType={editor ? undefined : 'inline-size'}
+        position={closeButton ? 'relative' : undefined}
       >
+        {closeButton && (
+          <Box
+            aria-hidden
+            position="absolute"
+            insetInlineStart={0}
+            insetInlineEnd={-scrollbarInset}
+            bottom={0}
+            pe={scrollbarInset}
+            // Match the scrollable panel's right padding and reserved scrollbar space.
+            overflowY="hidden"
+            scrollbarGutter="stable"
+            pointerEvents="none"
+          >
+            <Box data-testid="sentence-tab-divider" h="2px" bg="border" />
+          </Box>
+        )}
         <Tabs.List
           aria-label={t('editor.sentenceList')}
           flex={editor ? 1 : '1 0 max-content'}
           maxW={editor ? undefined : 'full'}
           flexWrap="wrap"
+          borderColor={closeButton ? 'transparent' : undefined}
           _before={
             editor
               ? undefined
@@ -87,11 +106,14 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
               fontSize={editor ? 'sm' : undefined}
               ref={source === 'user' ? userTabRef : undefined}
               value={source}
+              data-indicator-value={source}
+              css={{ '&[aria-selected=true]::before': { display: 'none' } }}
               key={source}
             >
               {label}
             </Tabs.Trigger>
           ))}
+          <ElasticIndicator value={activeTab} underline />
         </Tabs.List>
         {closeButton}
         {!editor && activeTab === 'user' && (

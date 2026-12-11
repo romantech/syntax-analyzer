@@ -1,0 +1,98 @@
+import { expect, type Locator, test } from '@playwright/test';
+
+async function switchTab(tab: Locator) {
+  return tab.evaluate(async (control) => {
+    const link = control instanceof HTMLAnchorElement;
+    const target = link ? control.querySelector('[data-indicator-value]') : control;
+    const value = target?.getAttribute('data-indicator-value');
+    const selector = `[data-indicator-value="${value}"]`;
+    const selected = link
+      ? `a[aria-current="page"] > ${selector}`
+      : `${selector}[aria-selected=true]`;
+    const deadline = performance.now() + 5000;
+
+    (control as HTMLElement).click();
+    // Sample the actual animation on the first frame with the new selection.
+    while (performance.now() < deadline) {
+      await new Promise(requestAnimationFrame);
+      const active = document.querySelector(selected);
+      const track = link ? active?.parentElement?.parentElement : active?.parentElement;
+      const indicator = track?.querySelector(':scope > [aria-hidden=true]');
+      if (!active || !indicator) continue;
+
+      const animations = indicator.getAnimations();
+      for (const animation of animations) animation.pause();
+      const boundsAt = (time: number) => {
+        for (const animation of animations) animation.currentTime = time;
+        const { left, right } = indicator.getBoundingClientRect();
+        return { left, right };
+      };
+      const start = boundsAt(0);
+      const middle = boundsAt(65);
+      for (const animation of animations) animation.finish();
+      const end = boundsAt(250);
+      const { left, right } = active.getBoundingClientRect();
+      return { start, middle, end, target: { left, right }, animated: animations.length > 0 };
+    }
+
+    throw new Error('The selected tab indicator did not appear');
+  });
+}
+
+function expectElasticMotion(frames: Awaited<ReturnType<typeof switchTab>>, movesRight: boolean) {
+  const { start, middle, end } = frames;
+  expect(frames.animated).toBe(true);
+  expect(end.left).toBeCloseTo(frames.target.left, 0);
+  expect(end.right).toBeCloseTo(frames.target.right, 0);
+  const leftProgress = (middle.left - start.left) / (end.left - start.left);
+  const rightProgress = (middle.right - start.right) / (end.right - start.right);
+  expect(movesRight ? rightProgress - leftProgress : leftProgress - rightProgress).toBeGreaterThan(
+    0.05,
+  );
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+});
+
+test('navigation and sentence tabs stretch toward their destination', async ({
+  page,
+  isMobile,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/analyzer');
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const editor = nav.getByRole('link', { name: 'Editor' });
+  const sentences = nav.getByRole('link', { name: 'Sentences' });
+  await expect(sentences).toHaveAttribute('aria-current', 'page');
+  expectElasticMotion(await switchTab(editor), true);
+  await expect(page).toHaveURL(/\/editor\/sample\//);
+
+  if (isMobile) await page.getByRole('button', { name: 'Sentence list', exact: true }).tap();
+  const tabs = page.getByRole('tablist', { name: 'Sentence list' });
+  const samples = tabs.getByRole('tab', { name: 'Sample sentences' });
+  const saved = tabs.getByRole('tab', { name: 'My sentences' });
+  await expect(samples).toHaveAttribute('aria-selected', 'true');
+  expectElasticMotion(await switchTab(saved), false);
+  expectElasticMotion(await switchTab(samples), true);
+  if (isMobile) await page.getByRole('button', { name: 'Close', exact: true }).tap();
+  expectElasticMotion(await switchTab(sentences), false);
+});
+
+test('reduced motion moves both indicators directly to the selected tab', async ({ page }) => {
+  await page.goto('/analyzer');
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const editor = nav.getByRole('link', { name: 'Editor' });
+  const tabs = page.getByRole('tablist', { name: 'Sentence list' });
+  await expect(tabs.getByRole('tab', { name: 'My sentences' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+
+  for (const tab of [tabs.getByRole('tab', { name: 'Sample sentences' }), editor]) {
+    const frames = await switchTab(tab);
+    expect(frames.animated).toBe(false);
+    expect(frames.start.left).toBeCloseTo(frames.target.left, 0);
+    expect(frames.start.right).toBeCloseTo(frames.target.right, 0);
+  }
+});
