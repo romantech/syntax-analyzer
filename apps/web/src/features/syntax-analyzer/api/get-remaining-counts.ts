@@ -1,4 +1,4 @@
-import { type QueryClient, type UseQueryOptions, useQuery } from '@tanstack/react-query';
+import { type UseQueryOptions, useQuery } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
 
 import { axios } from '@/lib/axios';
@@ -27,17 +27,4 @@ export const useRemainingCountQuery = <TQueryFnData = RemainingCountResponse, TD
     queryFn: getRemainingCounts,
     ...options,
   });
-};
-
-/**
- * React Router loader 사용시 활용
- * @see https://reactrouter.com/en/main/guides/data-libs
- * */
-export const analysisCountLoader = (queryClient: QueryClient) => {
-  return () => {
-    return queryClient.fetchQuery({
-      queryKey: REMAINING_COUNT_BASE_KEY,
-      queryFn: getRemainingCounts,
-    });
-  };
 };
