@@ -4,15 +4,9 @@ import { Suspense, useRef } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { Outlet } from 'react-router';
 
-import { Layout, ThreeDotsWave } from '@/base';
+import { PageLoading } from '@/base/components/layout/page-loading';
 import { PreviousNavTab } from '@/base/components/layout/previous-nav-tab';
 import ErrorComponent from '@/features/misc/pages/error-component';
-
-const Fallback = () => (
-  <Layout h="calc(100vh - 72px)" centerContent justifyContent="center">
-    <ThreeDotsWave />
-  </Layout>
-);
 
 export const App = () => {
   const { reset } = useQueryErrorResetBoundary();
@@ -21,11 +15,11 @@ export const App = () => {
   return (
     <LazyMotion features={domAnimation}>
       <ErrorBoundary FallbackComponent={ErrorComponent} onReset={reset}>
-        <Suspense fallback={<Fallback />}>
-          <PreviousNavTab.Provider value={previousNavTab}>
+        <PreviousNavTab.Provider value={previousNavTab}>
+          <Suspense fallback={<PageLoading />}>
             <Outlet />
-          </PreviousNavTab.Provider>
-        </Suspense>
+          </Suspense>
+        </PreviousNavTab.Provider>
       </ErrorBoundary>
     </LazyMotion>
   );

@@ -8,13 +8,14 @@ import {
   Menu,
   Portal,
   Spacer,
+  Spinner,
 } from '@chakra-ui/react';
 import { Coffee, Ellipsis, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useContext } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BsGithub } from 'react-icons/bs';
-import { NavLink, useLocation, useMatch } from 'react-router';
+import { matchPath, NavLink, useLocation, useMatch, useNavigation } from 'react-router';
 
 import { SITE_URLS } from '@/routes/paths';
 
@@ -22,11 +23,35 @@ import { ElasticIndicator } from '../ui/elastic-indicator';
 import { LanguageMenu } from './language-menu';
 import { PreviousNavTab } from './previous-nav-tab';
 
+function EditorTabSpinner() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => setVisible(true), 200);
+    return () => clearTimeout(timeout);
+  }, []);
+
+  return visible ? (
+    <Spinner
+      data-testid="editor-tab-spinner"
+      size="xs"
+      display="block"
+      _motionReduce={{ animation: 'none' }}
+    />
+  ) : null;
+}
+
 export function Header() {
   const { t } = useTranslation();
   const editorRoute = useMatch(SITE_URLS.EDITOR.EDIT);
   const analyzerMatch = useMatch({ path: SITE_URLS.ANALYZER.ROOT, end: false });
-  const editorMatch = useMatch({ path: SITE_URLS.EDITOR.ROOT, end: false });
+  const editorPattern = { path: SITE_URLS.EDITOR.ROOT, end: false };
+  const editorMatch = useMatch(editorPattern);
+  const navigation = useNavigation();
+  const isEditorPending =
+    !editorMatch &&
+    !!navigation.location &&
+    !!matchPath(editorPattern, navigation.location.pathname);
   const homeMatch = useMatch(SITE_URLS.ROOT);
   const activeTab =
     homeMatch?.pattern.path ?? analyzerMatch?.pattern.path ?? editorMatch?.pattern.path ?? null;
@@ -94,17 +119,21 @@ export function Header() {
               fontSize={{ base: '0.875rem', sm: '0.9375rem', lg: 'md' }}
               lineHeight={{ base: '1.25rem', lg: 'base' }}
               _hover={{
-                '&:not([aria-current=page])': {
+                '&:not([aria-current=page], [aria-busy=true])': {
                   color: 'fg',
                   bg: { lg: 'bg.muted' },
                   '& > span': { bg: { base: 'bg.muted', lg: 'transparent' } },
                 },
               }}
               _currentPage={{ color: 'fg' }}
+              css={{
+                '&[aria-busy=true]': { color: 'teal.fg', '& > span': { bg: 'teal.subtle' } },
+              }}
             >
               <NavLink
                 to={path === SITE_URLS.EDITOR.ROOT ? (editorRoute?.pathname ?? path) : path}
                 end={path === SITE_URLS.ROOT}
+                aria-busy={(path === SITE_URLS.EDITOR.ROOT && isEditorPending) || undefined}
               >
                 <Box
                   as="span"
@@ -120,6 +149,11 @@ export function Header() {
                   borderRadius="xl"
                 >
                   {label}
+                  {path === SITE_URLS.EDITOR.ROOT && (
+                    <Box as="span" aria-hidden boxSize="3" ms="1" flexShrink={0}>
+                      {isEditorPending && <EditorTabSpinner />}
+                    </Box>
+                  )}
                 </Box>
               </NavLink>
             </Flex>
