@@ -64,16 +64,16 @@ curl --fail --silent http://localhost:3001/editor/samples
 
 ## 로컬 목 모드
 
-`pnpm dev:mock`을 실행하고 <http://localhost:5173/analyzer>를 연다. Vite가 `/api`로 시작하는 세 분석 API와 편집기 샘플 목록에 직접 응답한다. 샘플 목록에는 최초 등록용 JSON을 사용한다.
+`pnpm dev:mock`을 실행하고 <http://localhost:5173/analyzer>를 연다. Vite가 `/api`로 시작하는 네 분석 API와 편집기 샘플 목록에 직접 응답한다. 샘플 목록에는 최초 등록용 JSON을 사용한다.
 
-| 실행 명령                                   | 확인할 동작                                                                  |
-| ------------------------------------------- | ---------------------------------------------------------------------------- |
-| `pnpm dev:mock`                             | 초기 잔여 횟수, 요청 개수만큼 샘플 문장 생성, 입력 토큰을 유지한 편집기 이동 |
-| `MOCK_API_SCENARIO=slow pnpm dev:mock`      | 약 1.5초 동안 잔여 횟수 숫자만 로딩 표시, 이후 생성·분석 요청의 진행 표시    |
-| `MOCK_API_SCENARIO=error pnpm dev:mock`     | 분석·생성 요청의 HTTP 500, 재시도 안내, 요청 종료 후 버튼 복구               |
-| `MOCK_API_SCENARIO=exhausted pnpm dev:mock` | 두 잔여 횟수 0회, 분석·생성 버튼 비활성화, 소진 안내                         |
+| 실행 명령                                   | 확인할 동작                                                                    |
+| ------------------------------------------- | ------------------------------------------------------------------------------ |
+| `pnpm dev:mock`                             | 초기 잔여 횟수, 요청 개수만큼 샘플 문장 생성, 입력 토큰을 유지한 편집기 이동   |
+| `MOCK_API_SCENARIO=slow pnpm dev:mock`      | 약 1.5초 동안 잔여 횟수 숫자만 로딩 표시, 이후 생성·분석·해설 요청의 진행 표시 |
+| `MOCK_API_SCENARIO=error pnpm dev:mock`     | 분석·생성·해설 요청의 HTTP 500, 재시도 안내, 요청 종료 후 버튼 복구            |
+| `MOCK_API_SCENARIO=exhausted pnpm dev:mock` | 세 잔여 횟수 0회, 분석·생성·해설 버튼 비활성화, 소진 안내                      |
 
-- 분석과 문장 생성은 각각 성공한 요청당 1회 차감한다. 횟수는 개발 서버 메모리에 저장하며 서버를 다시 시작하면 초기화된다.
+- 분석, 문장 생성, 해설은 각각 성공한 요청당 1회 차감한다. 횟수는 개발 서버 메모리에 저장하며 서버를 다시 시작하면 초기화된다.
 - 생성에는 주제와 무관한 고정 문장을 사용한다. 첫 번째 샘플과 입력 토큰이 일치하면 편집기 샘플의 세그먼트 트리를 반환한다. 다른 입력에는 입력 토큰 전체를 감싸는 루트 세그먼트만 반환한다.
 - 생성 버튼을 한 번 누르면 요청 한 건을 보내며, 실패하면 버튼을 다시 눌러 재시도할 수 있다. 결과에서는 요청 당시 제출한 주제를 강조한다.
 - 분석 결과는 내 문장에 저장한다. 요청을 시작한 분석 화면에 계속 머물렀을 때 편집기를 자동으로 연다. 응답 전에 홈으로 이동하거나 홈에서 뒤로 돌아오면 현재 화면을 유지한다. `pnpm --filter syntax-analyzer-web test:browser --grep 'a delayed analysis'`로 각 경우에 저장한 결과를 다시 열 수 있는지 확인한다.
@@ -98,6 +98,14 @@ pnpm --filter syntax-analyzer-web test:browser
 `pnpm --filter syntax-analyzer-web test:browser user-sentence-storage.spec.ts`는 브라우저의 사용자 문장 저장을 거부하도록 설정해 추가, 분석 결과 저장, 개별·전체 삭제, 태그 저장 실패를 재현한다. 오류 안내와 화면 상태, 새로고침 후 저장된 목록을 확인한다.
 
 `pnpm --filter syntax-analyzer-web test:browser editor-sentence-list.spec.ts`로 상단 편집기 메뉴의 마지막 문장 복원과 삭제 후 첫 샘플 전환을 확인한다. 샘플 응답을 지연시켜 로딩 전후와 탭 전환 시 문장 목록 크기가 같은지 확인한다. 긴 문장의 줄바꿈과 짧은 모바일 화면에서 목록 내부 스크롤도 확인한다.
+
+### 번역과 해설 확인
+
+- 목 모드에서 [관계절 샘플](http://localhost:5173/editor/sample/1)을 한국어로 열고 **AI 번역과 해설 보기**를 누른다. 다른 문장이나 언어에서는 번역만 있는 상태를 테스트용 문구로 확인한다.
+- 해설이 없으면 번역만 표시한다. 단어가 없어도 표현이나 문법이 있으면 첫 번째 탭을 열고 관련 단어를 강조한다.
+- **표현** 탭에서 `idea`와 `proposed`가 함께 강조되는지 확인한다. **해설 접기**를 누르면 강조가 사라지고 번역은 남는다.
+- [해설 요청](../apps/web/src/features/syntax-analyzer/api/get-explanation.ts)은 첫 클릭에만 전송한다. 결과는 탭 메모리에 문장 토큰, 언어, 버전별로 보관한다. 문장을 떠난 뒤 30분간 사용하지 않거나 페이지를 새로고침하면 다음 조회 시 다시 차감된다. 프롬프트 변경으로 이전 결과와 구분해야 할 때 쿼리 키의 버전을 올린다.
+- `pnpm --filter syntax-analyzer-web test:browser sentence-explanation.spec.ts`로 강조, 언어 전환, 횟수 소진, 재시도를 확인한다.
 
 ### 샘플 분석 확인
 
@@ -160,13 +168,13 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 
 #### AI 요청 시간 제한과 서버 종료
 
-- 분석과 랜덤 문장 생성은 Redis 예약·프롬프트 조회, 모델 호출·재시도, 실패 시 원복까지 45초를 공유한다. 시간이 지나면 모델 호출을 취소하고 HTTP 504를 반환한다. 끝나지 않은 원복은 응답 후에도 이어진다. 예약 응답을 받지 못한 경우에도 같은 ID로 원복하며, Redis는 취소 기록을 24시간 유지해 늦게 도착하거나 재전송된 예약·원복이 중복 적용되는 것을 막는다. 클라이언트가 먼저 연결을 닫아도 호출을 취소하고 원복한다.
+- 분석, 랜덤 문장 생성, 해설은 Redis 예약과 필요한 프롬프트 조회, 모델 호출·재시도, 실패 시 원복까지 45초를 공유한다. 시간이 지나면 모델 호출을 취소하고 HTTP 504를 반환한다. 끝나지 않은 원복은 응답 후에도 이어진다. 예약 응답을 받지 못한 경우에도 같은 ID로 원복하며, Redis는 취소 기록을 24시간 유지해 늦게 도착하거나 재전송된 예약·원복이 중복 적용되는 것을 막는다. 클라이언트가 먼저 연결을 닫아도 호출을 취소하고 원복한다.
 - `SIGTERM` 또는 `SIGINT`를 받으면 신규 연결 수신을 중단하고 진행 중인 요청에 최대 20초를 준다. 그때까지 끝나지 않은 AI 요청은 취소하고, 아직 연결된 클라이언트에는 HTTP 503을 반환한다. 완료된 요청의 차감은 유지한다.
 - HTTP 연결과 할당량 원복을 기다린 뒤 Redis 연결을 닫는다. Redis 장애 등으로 신호 수신 후 25초 안에 정리가 끝나지 않으면 남은 연결을 강제로 닫고 오류를 기록한다. 이때 Redis에 반영되기 전인 원복은 유실될 수 있다. [Koyeb 인스턴스 종료](https://www.koyeb.com/docs/reference/instances#what-happened-when-an-instance-stops)
 
 ### IP별 할당량과 운영 도메인
 
-- Koyeb가 주입하는 `KOYEB_APP_ID`가 있으면 분석·문장 생성·잔여량 조회는 공용 HTTP 엣지가 추가한 `X-Forwarded-For`의 마지막 주소만 사용한다. 이 주소가 없거나 IP 형식이 아니면 HTTP 400을 반환한다. `KOYEB_APP_ID`는 로컬이나 다른 환경에 수동으로 설정하지 않는다. [엣지 헤더 정책](https://www.koyeb.com/docs/reference/edge-network#headers-that-koyeb-sets) · [Koyeb 기본 환경 변수](https://www.koyeb.com/docs/build-and-deploy/environment-variables)
+- Koyeb가 주입하는 `KOYEB_APP_ID`가 있으면 분석·문장 생성·해설·잔여량 조회는 공용 HTTP 엣지가 추가한 `X-Forwarded-For`의 마지막 주소만 사용한다. 이 주소가 없거나 IP 형식이 아니면 HTTP 400을 반환한다. `KOYEB_APP_ID`는 로컬이나 다른 환경에 수동으로 설정하지 않는다. [엣지 헤더 정책](https://www.koyeb.com/docs/reference/edge-network#headers-that-koyeb-sets) · [Koyeb 기본 환경 변수](https://www.koyeb.com/docs/build-and-deploy/environment-variables)
 - `koyeb-api.romantech.net`을 Cloudflare `DNS only`로 운영할 때는 CNAME을 Koyeb Domains에 표시된 값으로 지정하고 `ANALYZER_CLOUDFLARE_CIDRS`를 비운다. 사용자 요청은 Koyeb 공용 HTTP 엣지로 전달한다. [Koyeb 도메인 연결](https://www.koyeb.com/docs/run-and-scale/domains) · [Cloudflare 프록시 상태](https://developers.cloudflare.com/dns/proxy-status/)
 - Cloudflare 프록시를 켤 때는 Koyeb의 `ANALYZER_CLOUDFLARE_CIDRS`에 Cloudflare가 공표한 IPv4·IPv6 CIDR을 쉼표로 구분해 설정하고 변경 시 갱신한다. Koyeb가 확인한 마지막 주소가 이 대역에 속한 경우에만 `CF-Connecting-IP`를 사용한다. 이 헤더가 없거나 유효한 IP가 아니면 HTTP 400을 반환한다. 방문자 IP 헤더를 제거하거나 `CF-Connecting-IP`를 덮어쓰는 Cloudflare 설정은 끈다. `/analyzer` 경로는 프록시에서 캐시하지 않는다. [Cloudflare IP 대역](https://www.cloudflare.com/ips/) · [Cloudflare 방문자 IP 헤더](https://developers.cloudflare.com/fundamentals/reference/http-headers/#cf-connecting-ip)
 
@@ -189,7 +197,7 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 
 - 배포 전에 배포 대상 Redis에서 [필수 AI 프롬프트](#필수-ai-프롬프트-점검)를 확인한다.
 - 프리뷰를 포함한 운영 모드 빌드는 `VITE_API_BASE_URL_PROD`를 사용한다. 배포 환경에 맞는 값을 설정하고 브라우저 네트워크 탭에서 요청 주소를 확인한다.
-- 대상 API의 `/health`와 `/ready`가 HTTP 200을 반환하고, `/analyzer/remaining-counts`에 `analysis`와 `random_sentence` 잔여량이 있는지 확인한다.
+- 대상 API의 `/health`와 `/ready`가 HTTP 200을 반환하고, `/analyzer/remaining-counts`에 `analysis`, `random_sentence`, `explanation` 잔여량이 있는지 확인한다.
 - 배포 후 새 API 인스턴스에서 [필수 AI 프롬프트](#필수-ai-프롬프트-점검)를 확인한 뒤 분석과 랜덤 문장 생성을 테스트한다.
 - 변경된 기능을 정상 입력과 오류 응답으로 확인한다. 분석 결과는 편집기에서 열고, 토큰과 세그먼트 형식이 바뀌었다면 기존에 저장한 분석도 다시 연다.
 - 웹에서 분석과 랜덤 문장 생성을 실행한다. 생성 요청의 문장 수와 주제, 성공 후 잔여량 갱신을 확인한다. 할당량을 차감하는 요청은 검증에 필요한 만큼 호출한다.

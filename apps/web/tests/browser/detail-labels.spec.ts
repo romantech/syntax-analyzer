@@ -439,7 +439,9 @@ test('sentence tag descriptions stay out of range selection and deletion', async
 
   await applyRange('warming');
   await expect(
-    page.getByRole('alert').filter({ hasText: '구/절은 서로 교차할 수 없어요' }),
+    page.getByRole('alert').filter({
+      hasText: isMobile ? '기존 구·절과 범위가 교차해요' : '구/절은 서로 교차할 수 없어요',
+    }),
   ).toBeVisible();
   const addedTag = region.getByText('간접 목적어', { exact: true });
   await expect(addedTag).toHaveCount(0);
