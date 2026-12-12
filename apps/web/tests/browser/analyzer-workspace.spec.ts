@@ -151,9 +151,9 @@ test('generated sentences can be reviewed, saved without analysis, and reopened 
     'aria-current',
     'page',
   );
-  await expect(page.getByRole('region', { name: 'Sentence structure' })).toHaveText(
-    example.replaceAll(' ', ''),
-  );
+  const structure = page.getByRole('region', { name: 'Sentence structure' });
+  await expect(structure.locator('p[lang="en"]')).toHaveText(example.replaceAll(' ', ''));
+  await expect(structure.getByRole('button', { name: 'Analyze with AI' })).toBeVisible();
 });
 
 test('saved sentence URLs survive list changes across tabs', async ({ page, context }) => {
@@ -448,9 +448,9 @@ test('a failed quota lookup can be retried without losing the draft', async ({ p
   await analyze.click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Analyze', exact: true }).click();
   await expect(page).toHaveURL(/\/editor\/user\/[\w-]{21}$/);
-  await expect(page.getByRole('region', { name: 'Sentence structure' })).toHaveText(
-    sentence.replaceAll(' ', ''),
-  );
+  await expect(
+    page.getByRole('region', { name: 'Sentence structure' }).locator('p[lang="en"]'),
+  ).toHaveText(sentence.replaceAll(' ', ''));
 });
 
 test('generation reports a failed request and only retries on another click', async ({ page }) => {

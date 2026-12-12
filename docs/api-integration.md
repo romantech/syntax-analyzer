@@ -77,6 +77,7 @@ curl --fail --silent http://localhost:3001/editor/samples
 - 생성 버튼을 한 번 누르면 요청 한 건을 보내며, 실패하면 버튼을 다시 눌러 재시도할 수 있다. 결과에서는 요청 당시 제출한 주제를 강조한다.
 - 분석 결과는 내 문장에 저장한다. 요청을 시작한 분석 화면에 계속 머물렀을 때 편집기를 자동으로 연다. 응답 전에 홈으로 이동하거나 홈에서 뒤로 돌아오면 현재 화면을 유지한다. `pnpm --filter syntax-analyzer-web test:browser --grep 'a delayed analysis'`로 각 경우에 저장한 결과를 다시 열 수 있는지 확인한다.
 - 잔여 횟수 조회의 지연과 실패 후 재시도는 `pnpm --filter syntax-analyzer-web test:browser --grep 'quota lookup'`으로 확인한다.
+- 편집기에서 분석을 확인하려면 `The idea that she proposed was innovative.`를 **목록에 추가**한 뒤 편집기에서 연다. 문장 아래 **AI로 분석하기** 옆에 잔여 횟수가 표시된다. 요청을 확인하면 태그가 표시되며, **태깅 저장**으로 같은 문장에 저장할 수 있다.
 
 ### 브라우저 테스트
 

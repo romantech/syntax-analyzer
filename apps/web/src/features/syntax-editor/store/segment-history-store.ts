@@ -12,6 +12,7 @@ import {
   saveSelectedAnalysisSegmentAtom,
   selectedAnalysisAtom,
   showTaggingFeedbackAtom,
+  type TAnalysis,
   type TSegment,
   validateSelectionBounds,
 } from '@/features/syntax-editor';
@@ -31,9 +32,11 @@ export const segmentHistoryIndexAtom = atomWithReset(0);
  * @see https://jotai.org/docs/utilities/resettable#atomwithdefault
  * */
 
-export const segmentHistoryAtom = atomWithDefault<TSegment[]>((get) => {
+type SegmentEdit = Pick<TAnalysis, 'rootSegment' | 'isAnalyzedByGPT'>;
+
+export const segmentHistoryAtom = atomWithDefault<SegmentEdit[]>((get) => {
   const selectedAnalysis = get(selectedAnalysisAtom);
-  return selectedAnalysis ? [selectedAnalysis.rootSegment] : [];
+  return selectedAnalysis ? [selectedAnalysis] : [];
 });
 
 export const resetSegmentHistoryAtom = atom(null, (_, set) => {
@@ -41,21 +44,37 @@ export const resetSegmentHistoryAtom = atom(null, (_, set) => {
   set(segmentHistoryIndexAtom, RESET);
 });
 
-export const currentSegmentFromHistoryAtom = atom<Nullable<TSegment>>((get) => {
+const currentSegmentEditAtom = atom((get) => {
   const history = get(segmentHistoryAtom);
   const index = get(segmentHistoryIndexAtom);
   return history[index] ?? null;
 });
 
+export const currentSegmentFromHistoryAtom = atom<Nullable<TSegment>>(
+  (get) => get(currentSegmentEditAtom)?.rootSegment ?? null,
+);
+
+export const isCurrentSegmentAiAnalyzedAtom = atom(
+  (get) => get(currentSegmentEditAtom)?.isAnalyzedByGPT ?? false,
+);
+
 export const updateSegmentHistoryAndIndexAtom = atom(
   (get) => get(currentSegmentFromHistoryAtom),
-  (get, set, updatedSegment: TSegment) => {
+  (
+    get,
+    set,
+    updatedSegment: TSegment,
+    isAnalyzedByGPT: boolean = get(isCurrentSegmentAiAnalyzedAtom),
+  ) => {
     set(selectedTokenRangeAtom, RESET);
     const cleanedSegment = removeEmptySegment(updatedSegment);
     const filledSegment = fillSegment(cleanedSegment, updatedSegment.end);
 
     set(segmentHistoryAtom, (prev) => {
-      const newHistory = [...prev.slice(0, get(segmentHistoryIndexAtom) + 1), filledSegment];
+      const newHistory = [
+        ...prev.slice(0, get(segmentHistoryIndexAtom) + 1),
+        { rootSegment: filledSegment, isAnalyzedByGPT },
+      ];
       set(segmentHistoryIndexAtom, newHistory.length - 1);
       return newHistory;
     });
@@ -117,10 +136,10 @@ export const isSegmentTouchedAtom = atom((get) => {
 });
 
 export const saveHistorySegmentAtom = atom(null, (get, set) => {
-  const segment = get(currentSegmentFromHistoryAtom);
-  if (!segment) return 'missing' as const;
+  const edit = get(currentSegmentEditAtom);
+  if (!edit) return 'missing' as const;
 
-  const result = set(saveSelectedAnalysisSegmentAtom, segment);
+  const result = set(saveSelectedAnalysisSegmentAtom, edit.rootSegment, edit.isAnalyzedByGPT);
   if (result === 'saved') set(resetControlPanelAtom);
   return result;
 });

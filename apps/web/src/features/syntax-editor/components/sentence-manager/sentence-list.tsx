@@ -1,4 +1,5 @@
 import {
+  Badge,
   Box,
   Button,
   Flex,
@@ -276,6 +277,11 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                           lang="en"
                         >
                           {tokenJoiner(analysis.sentence)}
+                          {source === 'user' && analysis.isAnalyzedByGPT && (
+                            <Badge ms={1.5} colorPalette="orange" aria-hidden>
+                              AI
+                            </Badge>
+                          )}
                         </Link>
                       </Box>
                     );

@@ -24,8 +24,11 @@ export default function SaveButton() {
   const onSave = () => {
     const result = saveHistorySegment();
     if (result !== 'saved') {
-      const title =
-        result === 'missing' ? t('editor.sentenceRemoved') : t('editor.sentenceChangesSaveError');
+      const title = {
+        missing: t('editor.sentenceRemoved'),
+        conflict: t('editor.sentenceSaveConflict'),
+        'storage-error': t('editor.sentenceChangesSaveError'),
+      }[result];
       showToast({ title, status: 'error' });
       return;
     }
