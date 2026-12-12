@@ -12,7 +12,7 @@ import {
 } from '@chakra-ui/react';
 import { Coffee, Ellipsis, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useContext, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BsGithub } from 'react-icons/bs';
 import { matchPath, NavLink, useLocation, useMatch, useNavigation } from 'react-router';
@@ -21,7 +21,6 @@ import { SITE_URLS } from '@/routes/paths';
 
 import { ElasticIndicator } from '../ui/elastic-indicator';
 import { LanguageMenu } from './language-menu';
-import { PreviousNavTab } from './previous-nav-tab';
 
 function EditorTabSpinner() {
   const [visible, setVisible] = useState(false);
@@ -34,8 +33,12 @@ function EditorTabSpinner() {
   return visible ? (
     <Spinner
       data-testid="editor-tab-spinner"
+      aria-hidden
       size="xs"
-      display="block"
+      position="absolute"
+      insetEnd={{ base: 0, sm: '-4' }}
+      top={{ base: '-1', sm: 'auto' }}
+      pointerEvents="none"
       _motionReduce={{ animation: 'none' }}
     />
   ) : null;
@@ -55,7 +58,6 @@ export function Header() {
   const homeMatch = useMatch(SITE_URLS.ROOT);
   const activeTab =
     homeMatch?.pattern.path ?? analyzerMatch?.pattern.path ?? editorMatch?.pattern.path ?? null;
-  const previousNavTab = useContext(PreviousNavTab);
   const navLinks = [
     { label: t('nav.home'), path: SITE_URLS.ROOT },
     { label: t('nav.analyzer'), path: SITE_URLS.ANALYZER.ROOT },
@@ -102,7 +104,7 @@ export function Header() {
           position="relative"
           isolation="isolate"
         >
-          <ElasticIndicator value={activeTab} previousValueRef={previousNavTab} />
+          <ElasticIndicator value={activeTab} />
           {navLinks.map(({ label, path }) => (
             <Flex
               asChild
@@ -138,6 +140,7 @@ export function Header() {
                 <Box
                   as="span"
                   data-indicator-value={path}
+                  position="relative"
                   display="flex"
                   alignItems="center"
                   justifyContent="center"
@@ -149,11 +152,7 @@ export function Header() {
                   borderRadius="xl"
                 >
                   {label}
-                  {path === SITE_URLS.EDITOR.ROOT && (
-                    <Box as="span" aria-hidden boxSize="3" ms="1" flexShrink={0}>
-                      {isEditorPending && <EditorTabSpinner />}
-                    </Box>
-                  )}
+                  {path === SITE_URLS.EDITOR.ROOT && isEditorPending && <EditorTabSpinner />}
                 </Box>
               </NavLink>
             </Flex>
