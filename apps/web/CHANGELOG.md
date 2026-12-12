@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.15.1](https://github.com/romantech/syntax-analyzer/compare/v1.15.0...v1.15.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **editor:** keep expanded tags above the translation ([#424](https://github.com/romantech/syntax-analyzer/issues/424)) ([7b2293a](https://github.com/romantech/syntax-analyzer/commit/7b2293af491032321e8ee77fa78adb19fca1df82))
+* refine analyzer prompts and preserve ambiguous contractions ([#426](https://github.com/romantech/syntax-analyzer/issues/426)) ([0b9460c](https://github.com/romantech/syntax-analyzer/commit/0b9460ceb817a772c26b3a03023ca2099164c1a3))
+
 ## [1.15.0](https://github.com/romantech/syntax-analyzer/compare/v1.14.0...v1.15.0) (2026-12-12)
 
 
