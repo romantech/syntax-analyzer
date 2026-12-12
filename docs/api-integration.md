@@ -27,9 +27,11 @@ Node.js 26.x와 루트 [package.json](../package.json)에 지정된 pnpm 버전�
 
 기본 분석 모델을 바꾸려면 `MODEL_ANALYSIS_BASIC`에 Structured Outputs를 지원하는 모델 ID를 지정한다.
 
-실제 API를 실행하거나 배포하기 전에 Redis의 `analyzer:prompt` 해시에 `analysis_structured`와 `analysis_structured_retry`를 등록한다. 첫 필드에는 분석용 시스템 프롬프트를, 두 번째 필드에는 범위가 유효하지 않거나 사용 가능한 태그가 없을 때 덧붙일 재시도 지시문을 입력한다. 요청마다 두 필드를 함께 읽으므로 저장값이 바뀌면 다음 요청부터 적용된다. 필드가 없거나 공백이면 HTTP 500을 반환하고 할당량을 복구한다.
+실제 API를 실행하거나 배포하기 전에 Redis의 `analyzer:prompt` 해시에 `analysis_structured`와 `analysis_structured_retry`를 등록한다. 첫 필드에는 분석용 시스템 프롬프트를, 두 번째 필드에는 범위가 유효하지 않거나 사용 가능한 태그가 없을 때 덧붙일 [재시도 지시문](../apps/api/data/analysis-structured-retry-prompt.txt)을 입력한다. 요청마다 두 필드를 함께 읽으므로 저장값이 바뀌면 다음 요청부터 적용된다. 필드가 없거나 공백이면 HTTP 500을 반환하고 할당량을 복구한다.
 
-서버는 두 분석 프롬프트에 [학습용 태그 규칙](../apps/api/src/services/openAI/structuredAnalysis.ts)을 덧붙인다. [문장 성분 목록](syntax-tags.md)과 [서버의 태깅 보정 테스트](../apps/api/test/structuredAnalysis.test.js)에서 분석 예시를 확인할 수 있다. 랜덤 문장 생성용 프롬프트는 같은 해시의 `random_sentence` 필드에 등록한다. [번역과 해설](#번역과-해설-api-배포)은 `explanation` 필드를 사용한다.
+서버는 두 분석 프롬프트에 [학습용 태그 규칙](../apps/api/src/services/openAI/structuredAnalysis.ts)을 덧붙인다. [문장 성분 목록](syntax-tags.md)과 [서버의 태깅 보정 테스트](../apps/api/test/structuredAnalysis.test.js)에서 분석 예시를 확인할 수 있다.
+
+[랜덤 문장 생성 프롬프트](../apps/api/data/random-sentence-prompt.txt)는 같은 해시의 `random_sentence` 필드에 등록한다. 서버는 시스템 메시지에 `{sent_count}`와 `{max_chars}`를 채우고 `{topics}`에는 사용자 메시지를 참조하라는 안내를 넣는다. 실제 주제 목록은 별도 사용자 메시지에 JSON으로 전달한다. [번역과 해설](#번역과-해설-api-배포)은 `explanation` 필드를 사용한다.
 
 관용적인 `open the door to`에서는 `the door`를 동사의 목적어로 두고 뒤따르는 전치사구를 별도로 표시한다. 실제 문을 가리키는 `the door to the basement`에서는 `to the basement`가 문을 특정하므로 전체가 하나의 목적어 명사구다. 전치사구가 이어질 때는 수식 대상에 따라 태그를 중첩한다. 예를 들어 `a broader range of offerings from Meta`에서 `from Meta`가 `offerings`를 수식하면 `offerings from Meta` 전체가 `of`의 목적어다. [전치사구 회귀 사례](../apps/api/test-support/prepositionalAttachmentCases.js)에서 기대 범위를 확인할 수 있다.
 
@@ -217,4 +219,4 @@ pnpm --filter syntax-analyzer-api check:redis-prompts
 koyeb instances exec INSTANCE_ID node -- -r module-alias/register dist/scripts/checkRedisPrompts.js
 ```
 
-점검은 `analyzer:prompt`에서 `analysis_structured`, `analysis_structured_retry`, `random_sentence`, `explanation`을 읽는다. 모델 호출과 할당량 차감 없이 네 값이 모두 있으면 종료 코드 `0`, 누락·공백 또는 Redis 조회 실패 시 종료 코드 `1`을 반환한다. 누락·공백은 해당 필드명만 출력한다. 프롬프트 원문은 출력하지 않는다. 지적된 필드를 등록하거나 조회 오류를 해결한 뒤 다시 실행한다.
+저장소의 프롬프트 파일은 Redis에 자동으로 반영되지 않는다. 기존 값을 교체할 때는 대상 환경에서 원문을 백업하고 변경한 필드만 갱신한다. 점검은 `analyzer:prompt`에서 `analysis_structured`, `analysis_structured_retry`, `random_sentence`, `explanation`을 읽는다. 모델 호출과 할당량 차감 없이 네 값이 모두 있으면 종료 코드 `0`, 누락·공백 또는 Redis 조회 실패 시 종료 코드 `1`을 반환한다. 누락·공백은 해당 필드명만 출력한다. 프롬프트 원문은 출력하지 않는다. 지적된 필드를 등록하거나 조회 오류를 해결한 뒤 다시 실행한다.

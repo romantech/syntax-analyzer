@@ -124,6 +124,7 @@ test('explain a sentence on demand and refund invalid model output', async (cont
     '{}',
     JSON.stringify({ ...simple, translation: ' ' }),
     JSON.stringify({ ...simple, words: Array(6).fill(word) }),
+    JSON.stringify({ ...simple, words: [{ ...word, partOfSpeech: null }] }),
     ...[[], [4], [7], [1, 1]].map((indices) =>
       JSON.stringify({ ...explanation, words: [{ ...word, indices }] }),
     ),

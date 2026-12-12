@@ -20,4 +20,9 @@ export const PUNCTUATION_PATTERN = /([.,!?])/g;
 export const TWO_WORDS_PATTERN = /(\b\w+\b[,\s]+)\b\w+\b/;
 export const ENGLISH_INPUT_PATTERN = /^[a-zA-Z0-9 .,!?'":;\-()/@#$%^&*_+=|<>{}[\]~`]*$/;
 
-export const ABBREVIATIONS_PATTERNS = new RegExp(Object.keys(ABBREVIATIONS).join('|'), 'g');
+export const ABBREVIATIONS_PATTERNS = new RegExp(
+  `(?:${Object.keys(ABBREVIATIONS)
+    .map((key) => (key.startsWith("'") || key === "n't" ? key : `\\b${key}`))
+    .join('|')})\\b`,
+  'gi',
+);
