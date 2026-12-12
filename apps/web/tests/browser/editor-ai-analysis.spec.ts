@@ -63,7 +63,7 @@ test.beforeEach(async ({ context }) => {
   );
 });
 
-test('the Korean AI button and remaining count fit side by side', async ({ page }) => {
+test('the Korean AI button and remaining count fit side by side', async ({ page, isMobile }) => {
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'ko'));
   await page.route('**/api/analyzer/remaining-counts', (route) =>
     route.fulfill({ json: { analysis: 10, random_sentence: 20 } }),
@@ -82,6 +82,10 @@ test('the Korean AI button and remaining count fit side by side', async ({ page 
   assert(buttonBounds && remainingBounds);
   expect(remainingBounds.x).toBeGreaterThanOrEqual(buttonBounds.x + buttonBounds.width);
   expect(remainingBounds.y).toBeLessThan(buttonBounds.y + buttonBounds.height);
+  if (isMobile) {
+    const toggleLabel = await page.getByText('약칭', { exact: true }).boundingBox();
+    expect(buttonBounds.x).toBeCloseTo(toggleLabel?.x ?? Number.NaN, 1);
+  }
 });
 
 test('AI analysis updates the same saved sentence after review and save', async ({

@@ -95,10 +95,15 @@ export default function SyntaxEditor() {
         css={
           isTapMode
             ? {
-                '--vertical-scrollbar-offset': '8px',
+                // Keep the outer scroller from clipping labels before the first word.
+                '--sentence-viewport-start-offset': 'var(--chakra-spacing-4)',
+                // Reserve the 6px scrollbar and its two 2px margins outside the sentence.
+                '--vertical-scrollbar-offset': '10px',
                 '--horizontal-scrollbar-overlap': '5.5px',
+                marginInlineStart: 'calc(-1 * var(--sentence-viewport-start-offset))',
                 marginInlineEnd: 'calc(-1 * var(--vertical-scrollbar-offset))',
                 marginBlockEnd: 'calc(-1 * var(--horizontal-scrollbar-overlap))',
+                paddingInlineStart: 'var(--sentence-viewport-start-offset)',
                 paddingInlineEnd: 'var(--vertical-scrollbar-offset)',
                 [SHORT_VIEWPORT]: { gridTemplateRows: `auto ${SENTENCE_ROW}`, pt: 2 },
               }
@@ -130,12 +135,20 @@ export default function SyntaxEditor() {
             alignSelf="stretch"
             size="sm"
             variant="always"
-            w="calc(100% + var(--vertical-scrollbar-offset))"
-            pe="calc(var(--scrollbar-click-area) + var(--vertical-scrollbar-offset))"
+            w="calc(100% + var(--sentence-viewport-start-offset) + var(--vertical-scrollbar-offset))"
+            ms="calc(-1 * var(--sentence-viewport-start-offset))"
+            pe="var(--scrollbar-click-area)"
             pb="calc(var(--scrollbar-click-area) + var(--horizontal-scrollbar-overlap))"
           >
-            <ScrollArea.Viewport {...sentenceRegionProps}>
-              <ScrollArea.Content px={4} pt={1} pb={4}>
+            <ScrollArea.Viewport
+              {...sentenceRegionProps}
+              css={{
+                // Reveal the leading tag at the start, then clip scrolling text at the gutter.
+                clipPath:
+                  'inset(0 0 0 min(var(--scroll-area-overflow-x-start, 0px), var(--sentence-viewport-start-offset)))',
+              }}
+            >
+              <ScrollArea.Content ps="var(--sentence-viewport-start-offset)" pt={1} pb={4}>
                 {sentenceContent}
               </ScrollArea.Content>
             </ScrollArea.Viewport>
@@ -151,6 +164,7 @@ export default function SyntaxEditor() {
               bg="transparent"
               zIndex="calc(var(--chakra-z-index-sticky) + 1)"
               style={{
+                insetInlineStart: 'var(--sentence-viewport-start-offset)',
                 insetInlineEnd: 'calc(var(--corner-width) + var(--vertical-scrollbar-offset))',
               }}
             >

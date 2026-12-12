@@ -139,7 +139,13 @@ function AnalysisSentence({
   return (
     <>
       {hasOverview && (
-        <Box position="sticky" insetInlineStart={0} w="fit-content" mb={2} zIndex={3}>
+        <Box
+          position="sticky"
+          insetInlineStart={isTapMode ? 'var(--sentence-viewport-start-offset)' : 0}
+          w="fit-content"
+          mb={2}
+          zIndex={3}
+        >
           <AllTagsButton
             expanded={allTagsVisible}
             sentenceId={sentenceId}
