@@ -165,7 +165,9 @@ const fitInsidePhrase = (
 };
 
 const placeLabelCards = (sentence: HTMLElement, cards: LabelCard[]) => {
-  const { left: sentenceLeft, right: sentenceRight } = sentence.getBoundingClientRect();
+  const { left: sentenceLeft, right: sentenceRight, bottom } = sentence.getBoundingClientRect();
+  // Clearing the padding mid-measurement can shift the viewport at the end of the page.
+  const textBottom = bottom - Number.parseFloat(getComputedStyle(sentence).paddingBottom);
   const viewport = sentence.closest<HTMLElement>('[role="region"]');
   const start = viewport
     ? viewport.getBoundingClientRect().left + viewport.clientLeft - viewport.scrollLeft
@@ -234,7 +236,7 @@ const placeLabelCards = (sentence: HTMLElement, cards: LabelCard[]) => {
     }
     labelBottom = Math.max(labelBottom, bounds.bottom);
   }
-  return labelBottom;
+  return Math.max(0, labelBottom - textBottom);
 };
 
 export const calculateNestingLevel = (ref: RefObject<HTMLElement | null>, isTapMode = false) => {
@@ -251,10 +253,6 @@ export const calculateNestingLevel = (ref: RefObject<HTMLElement | null>, isTapM
 
   const cards: LabelCard[] = [];
   assignCalculatedLevel(sentence, cards);
-  const labelBottom = placeLabelCards(sentence, cards);
-
-  // 절대 위치 라벨도 모바일 문장 스크롤 영역의 높이에 포함한다.
-  sentence.style.paddingBottom = '0px';
-  const bottom = sentence.getBoundingClientRect().bottom;
-  sentence.style.paddingBottom = `${Math.max(0, labelBottom - bottom) + (isTapMode ? 16 : 8)}px`;
+  const labelHeight = placeLabelCards(sentence, cards);
+  sentence.style.paddingBottom = `${labelHeight + (isTapMode ? 16 : 8)}px`;
 };
