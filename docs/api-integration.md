@@ -4,6 +4,7 @@
 
 요청 필드, 응답 형식, 검증 규칙을 바꿀 때는 프런트엔드 호출부와 Express 구현을 함께 확인한다. [서버 라우트](../apps/api/src/routes/analyzer.ts) · [입력 검증](../apps/api/src/validators/analyzer.ts) · [API 명세](../apps/api/README.md)
 
+- `POST /analyzer/explanation` [번역과 해설](../apps/api/README.md#explain-a-sentence) · [응답 검증](../apps/api/src/services/openAI/explanation.ts) · [초기 프롬프트](../apps/api/data/explanation-prompt.txt)
 - `POST /analyzer` [분석 요청](../apps/web/src/features/syntax-analyzer/api/create-analysis.ts) · [응답 타입](../apps/web/src/features/syntax-editor/types/analysis.ts)
 - `GET /analyzer/random-sentences` [랜덤 문장 요청](../apps/web/src/features/syntax-analyzer/api/get-random-sentences.ts)
 - `GET /analyzer/remaining-counts` [잔여 횟수 요청](../apps/web/src/features/syntax-analyzer/api/get-remaining-counts.ts)
@@ -22,13 +23,13 @@ Node.js 26.x와 루트 [package.json](../package.json)에 지정된 pnpm 버전�
 
 실제 API와 연동하려면 [서버 환경 변수 예제](../apps/api/.env.example)를 기준으로 `apps/api/.env`에 개발용 Redis와 OpenAI 설정을 입력한다. 루트에서 별도 터미널로 `pnpm dev:api`와 `pnpm dev`를 실행한 뒤 <http://localhost:5173/>을 연다.
 
-`NODE_ENV`, `OPENAI_API_KEY`, 랜덤 문장 생성용 `MODEL_FAST`가 필요하다. 개발에서 `PORT`를 생략하면 3001을 사용하고, 운영에서는 서비스 포트를 명시한다. Redis 호스트와 포트를 생략하면 `localhost:6379`를 사용한다. 잘못된 필수 설정이 있으면 API는 변수 이름을 기록하고 Redis에 연결하기 전에 종료한다.
+`NODE_ENV`, `OPENAI_API_KEY`, 랜덤 문장 생성과 해설용 `MODEL_FAST`가 필요하다. 개발에서 `PORT`를 생략하면 3001을 사용하고, 운영에서는 서비스 포트를 명시한다. Redis 호스트와 포트를 생략하면 `localhost:6379`를 사용한다. 잘못된 필수 설정이 있으면 API는 변수 이름을 기록하고 Redis에 연결하기 전에 종료한다.
 
 기본 분석 모델을 바꾸려면 `MODEL_ANALYSIS_BASIC`에 Structured Outputs를 지원하는 모델 ID를 지정한다.
 
 실제 API를 실행하거나 배포하기 전에 Redis의 `analyzer:prompt` 해시에 `analysis_structured`와 `analysis_structured_retry`를 등록한다. 첫 필드에는 분석용 시스템 프롬프트를, 두 번째 필드에는 범위가 유효하지 않거나 사용 가능한 태그가 없을 때 덧붙일 재시도 지시문을 입력한다. 요청마다 두 필드를 함께 읽으므로 저장값이 바뀌면 다음 요청부터 적용된다. 필드가 없거나 공백이면 HTTP 500을 반환하고 할당량을 복구한다.
 
-서버는 두 분석 프롬프트에 [학습용 태그 규칙](../apps/api/src/services/openAI/structuredAnalysis.ts)을 덧붙인다. [문장 성분 목록](syntax-tags.md)과 [서버의 태깅 보정 테스트](../apps/api/test/structuredAnalysis.test.js)에서 분석 예시를 확인할 수 있다. 랜덤 문장 생성용 프롬프트는 같은 해시의 `random_sentence` 필드에 등록한다.
+서버는 두 분석 프롬프트에 [학습용 태그 규칙](../apps/api/src/services/openAI/structuredAnalysis.ts)을 덧붙인다. [문장 성분 목록](syntax-tags.md)과 [서버의 태깅 보정 테스트](../apps/api/test/structuredAnalysis.test.js)에서 분석 예시를 확인할 수 있다. 랜덤 문장 생성용 프롬프트는 같은 해시의 `random_sentence` 필드에 등록한다. [번역과 해설](#번역과-해설-api-배포)은 `explanation` 필드를 사용한다.
 
 관용적인 `open the door to`에서는 `the door`를 동사의 목적어로 두고 뒤따르는 전치사구를 별도로 표시한다. 실제 문을 가리키는 `the door to the basement`에서는 `to the basement`가 문을 특정하므로 전체가 하나의 목적어 명사구다. 전치사구가 이어질 때는 수식 대상에 따라 태그를 중첩한다. 예를 들어 `a broader range of offerings from Meta`에서 `from Meta`가 `offerings`를 수식하면 `offerings from Meta` 전체가 `of`의 목적어다. [전치사구 회귀 사례](../apps/api/test-support/prepositionalAttachmentCases.js)에서 기대 범위를 확인할 수 있다.
 
@@ -117,6 +118,21 @@ pnpm --filter syntax-analyzer-web test:browser
 
 Vercel 웹과 Koyeb API는 `main`에서 각각 자동 배포된다. 웹이 새 API 계약에 의존하면 API 변경과 웹 전환을 별도 PR로 나눈다. Vercel은 저장소 루트의 [설정](../vercel.json)으로 웹을 빌드하고 `apps/web/dist`를 배포한다.
 
+### 번역과 해설 API 배포
+
+- API 배포 전에 대상 Redis의 `analyzer:prompt` 해시에 `explanation` 필드를 추가한다. 값은 [초기 프롬프트](../apps/api/data/explanation-prompt.txt) 전체다. 기존 `MODEL_FAST`를 사용하고 새 환경 변수는 필요 없다.
+- Redis 관리 화면에서 필드를 추가하거나 저장소 루트에서 아래 명령을 실행한다. 대상 서버 연결과 인증은 `redis-cli`에 별도로 설정한다. `redis-cli`는 API의 `.env`를 읽지 않는다.
+
+```bash
+redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanation < apps/api/data/explanation-prompt.txt
+```
+
+- 반환값이 `1`이면 등록 완료, `0`이면 기존 값 유지다. [필수 AI 프롬프트 점검](#필수-ai-프롬프트-점검)을 통과한 뒤 API를 먼저 배포한다.
+- API는 요청마다 Redis에서 프롬프트를 읽고 대상 언어를 덧붙인다. 누락 또는 공백이면 모델을 호출하지 않고 HTTP 500을 반환하며 예약을 복구한다. 프롬프트 변경은 다음 API 호출부터 반영된다. 이미 열어 본 해설은 새로고침 후 확인한다.
+- 기본 프롬프트는 CEFR B1 이상을 우선하고 쉬운 단어도 문맥상 특별한 뜻일 때 포함한다. 단어·표현·문법은 모두 빈 배열일 수 있다.
+- `GET /analyzer/remaining-counts`에서 기존 두 필드와 `explanation`을 확인한다. 기존 Redis 해시는 잔액과 만료 시간을 유지하고 해설 횟수만 기본값으로 시작한다.
+- [해설 요청 예제](../apps/api/README.md#explain-a-sentence)로 번역과 원문 인덱스를 확인한다. 성공 시 해설만 1회 차감되고 잘못된 언어로 요청하면 차감 없이 400을 반환한다. 확인 후 웹을 전환한다.
+
 ### API 선배포와 웹 전환
 
 1. **API PR을 먼저 머지한다.** 기존 웹이 읽는 응답 필드를 유지하고 두 계약의 요청·응답과 기존 웹 동작을 검증한다. 현재 정상인 Vercel·Koyeb 배포 ID와 커밋 SHA를 PR에 기록한다.
@@ -201,4 +217,4 @@ pnpm --filter syntax-analyzer-api check:redis-prompts
 koyeb instances exec INSTANCE_ID node -- -r module-alias/register dist/scripts/checkRedisPrompts.js
 ```
 
-점검은 `analyzer:prompt`에서 `analysis_structured`, `analysis_structured_retry`, `random_sentence`를 읽는다. 모델 호출과 할당량 차감 없이 세 값이 모두 있으면 종료 코드 `0`, 누락·공백 또는 Redis 조회 실패 시 종료 코드 `1`을 반환한다. 누락·공백은 해당 필드명만 출력한다. 프롬프트 원문은 출력하지 않는다. 지적된 필드를 등록하거나 조회 오류를 해결한 뒤 다시 실행한다.
+점검은 `analyzer:prompt`에서 `analysis_structured`, `analysis_structured_retry`, `random_sentence`, `explanation`을 읽는다. 모델 호출과 할당량 차감 없이 네 값이 모두 있으면 종료 코드 `0`, 누락·공백 또는 Redis 조회 실패 시 종료 코드 `1`을 반환한다. 누락·공백은 해당 필드명만 출력한다. 프롬프트 원문은 출력하지 않는다. 지적된 필드를 등록하거나 조회 오류를 해결한 뒤 다시 실행한다.
