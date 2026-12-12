@@ -26,7 +26,7 @@ Syntax Analyzer is a web app that automatically analyzes English sentence struct
 ## Features
 
 - Use the **syntax analyzer** to identify subjects, verbs, objects, phrases, and clauses. View detailed tags all at once or for individual constituents.
-- Use the **syntax editor** to visualize and edit sentence structure with more than 30 grammar tags. Sentences you add are stored in your browser.
+- Use the **syntax editor** to visualize and edit sentence structure with more than 30 grammar tags. Sentences you add are stored in your browser. Select **Editor** in the top navigation to reopen the last sentence you viewed in the same browser tab.
 - Use the **sentence generator** to get random English sentences on a topic you enter.
 
 > [!NOTE]

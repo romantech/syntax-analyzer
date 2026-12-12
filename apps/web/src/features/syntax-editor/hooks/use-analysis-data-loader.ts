@@ -11,14 +11,45 @@ import {
   userAnalysisListAtom,
   useSyntaxEditorInitializer,
 } from '@/features/syntax-editor';
-import { LEGACY_SAMPLE_IDS } from '@/routes/paths';
+import { getSyntaxEditorPath, LEGACY_SAMPLE_IDS, SITE_URLS } from '@/routes/paths';
+import { readStoredUserAnalyses } from '../store/analysis-store';
 import { useEditorSamples } from './use-editor-samples';
+
+const lastOpenedEditorPathKey = 'syntax-analyzer-last-editor-path';
+
+function getLastOpenedEditorPath() {
+  try {
+    return window.sessionStorage.getItem(lastOpenedEditorPathKey);
+  } catch {
+    return null;
+  }
+}
+
+function findLastOpenedUserAnalysis(path: string | null) {
+  if (!path?.startsWith(`${SITE_URLS.EDITOR.ROOT}/user/`)) return undefined;
+
+  try {
+    // The list atom can still be refreshing when /editor first renders.
+    return readStoredUserAnalyses().find(({ id }) => getSyntaxEditorPath('user', id) === path);
+  } catch {
+    return undefined;
+  }
+}
 
 export const useAnalysisDataLoader = () => {
   const { source, entry } = useParams<AnalysisPathParams>();
   const { pathname } = useLocation();
   const loaded = useRef<{ pathname: string; sample?: TAnalysis }>(null);
-  const samples = useEditorSamples(source === 'sample' || !source);
+  const lastOpenedPath = source ? null : getLastOpenedEditorPath();
+  const lastOpenedUserAnalysis = findLastOpenedUserAnalysis(lastOpenedPath);
+  const samples = useEditorSamples(source === 'sample' || (!source && !lastOpenedUserAnalysis));
+  const loadingSamples = samples.isFetching || samples.isPending;
+  const entrySample =
+    !source && !loadingSamples
+      ? (samples.data?.find(({ id }) => getSyntaxEditorPath('sample', id) === lastOpenedPath) ??
+        samples.data?.[0])
+      : undefined;
+  const editorEntry = lastOpenedUserAnalysis ?? entrySample;
   const userAnalyses = useAtomValue(userAnalysisListAtom);
   const sampleEdits = useAtomValue(sampleSegmentEditsAtom);
   const [selectedAnalysis, setSelectedAnalysis] = useAtom(selectedAnalysisAtom);
@@ -60,6 +91,16 @@ export const useAnalysisDataLoader = () => {
     );
     initializer();
     loaded.current = analysis ? { pathname, sample } : null;
+    if (analysis) {
+      try {
+        window.sessionStorage.setItem(
+          lastOpenedEditorPathKey,
+          getSyntaxEditorPath(analysis.source, analysis.id),
+        );
+      } catch {
+        // The editor still works when session storage is unavailable.
+      }
+    }
   }, [
     activeDraft,
     initializer,
@@ -75,6 +116,8 @@ export const useAnalysisDataLoader = () => {
     source,
     sample: activeDraft ?? sample,
     samples,
+    loadingSamples,
+    editorEntry,
     userAnalysisMissing: source === 'user' && !userAnalysis && !selectedAnalysis,
   };
 };

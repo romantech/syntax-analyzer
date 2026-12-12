@@ -98,6 +98,99 @@ test('opening the editor keeps the sentence region visible while the first sampl
   );
 });
 
+test('the Editor link remembers the last sample in the same tab', async ({ context, page }) => {
+  await context.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  const [first, second] = samples;
+  let current = [first, second];
+  await context.route('**/api/editor/samples', (route) => route.fulfill({ json: current }));
+  const firstPath = `/editor/sample/${first.id}`;
+  const secondPath = `/editor/sample/${second.id}`;
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const editor = nav.getByRole('link', { name: 'Editor', exact: true });
+  const home = nav.getByRole('link', { name: 'Home', exact: true });
+  const structure = page.getByRole('region', { name: 'Sentence structure' });
+
+  await page.goto('/editor');
+  await expect(page).toHaveURL(firstPath);
+  await expect(structure.getByText('Global', { exact: true })).toBeVisible();
+
+  await page.goto('/editor/sample/1');
+  await expect(structure.getByText('innovative', { exact: true })).toBeVisible();
+  await home.click();
+  await expect(page).toHaveURL('/');
+  await page.reload();
+  await editor.click();
+  await expect(page).toHaveURL(secondPath);
+  await expect(structure.getByText('innovative', { exact: true })).toBeVisible();
+
+  const otherTab = await context.newPage();
+  await otherTab.goto('/editor');
+  await expect(otherTab).toHaveURL(firstPath);
+  await otherTab.close();
+
+  await home.click();
+  current = [first];
+  await editor.click();
+  await expect(page).toHaveURL(firstPath);
+  await expect(structure.getByText('Global', { exact: true })).toBeVisible();
+});
+
+test('the Editor link reopens saved user tags and falls back after deletion', async ({
+  page,
+  isMobile,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  const [first] = samples;
+  const userPath = '/editor/user/climate';
+  const sentence = 'Global warming is a significant issue that needs our immediate attention.';
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  const editor = nav.getByRole('link', { name: 'Editor', exact: true });
+  const sentences = nav.getByRole('link', { name: 'Sentences', exact: true });
+  const structure = page.getByRole('region', { name: 'Sentence structure' });
+  const subjects = structure.locator('[data-constituent-label="subject"]');
+  const save = page.getByRole('button', { name: 'Save tags', exact: true });
+  const confirmation = page.getByRole('alertdialog');
+
+  await page.goto('/analyzer');
+  await page.evaluate(
+    (analysis) => localStorage.setItem('userAnalysisList', JSON.stringify([analysis])),
+    { ...first, source: 'user', id: 'climate' },
+  );
+  await page.goto('/editor/user/0');
+  await expect(subjects).toHaveCount(1);
+  await addSubjectTag(page, isMobile);
+  await save.click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(save).toBeDisabled();
+
+  await sentences.click();
+  await expect(page).toHaveURL('/analyzer');
+  await page.reload();
+  await editor.click();
+  await expect(page).toHaveURL(userPath);
+  await expect(subjects).toHaveCount(2);
+  await expect(save).toBeDisabled();
+  if (isMobile) await page.getByRole('button', { name: 'Sentence list', exact: true }).tap();
+  await expect(page.getByRole('tab', { name: 'My sentences' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  if (isMobile) {
+    await page
+      .getByRole('dialog', { name: 'Sentence list' })
+      .getByRole('button', { name: 'Close', exact: true })
+      .tap();
+  }
+
+  await sentences.click();
+  await page.getByRole('button', { name: `Delete sentence: ${sentence}` }).click();
+  await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('link', { name: `Edit sentence: ${sentence}` })).toBeHidden();
+  await editor.click();
+  await expect(page).toHaveURL(`/editor/sample/${first.id}`);
+  await expect(subjects).toHaveCount(1);
+});
+
 test('sample URLs keep their original identity after the list changes', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
   const [first, second] = samples;
