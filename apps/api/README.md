@@ -182,33 +182,24 @@ Field validation returns HTTP 400 with an `errors` array. The `location` is `bod
 
 ### Explain a sentence
 
-`POST /analyzer/explanation` accepts the same tokenized `sentence` as syntax analysis and a required `language` of `ko`, `en`, `ja` or `zh-Hans`. The server uses `MODEL_FAST`. English requests get a plain English paraphrase.
+`POST /analyzer/explanation` accepts the same tokenized `sentence` as syntax analysis and a required `language` of `ko`, `en`, `ja` or `zh-Hans`. The server uses `MODEL_FAST` and reads `analyzer:prompt` field `explanation` on every request. [Register the prompt](../../docs/api-integration.md#번역과-해설-api-배포) before deployment. A missing or blank prompt returns HTTP 500 and refunds the reservation. English requests get a plain English paraphrase.
 
 ```json
 { "sentence": ["Birds", "fly", "."], "language": "ko" }
 ```
 
-HTTP 200 returns one translation and three lists. Each entry uses zero-based token indices in ascending order. Nonadjacent tokens can belong to one expression. Each word has one index and a part of speech. Examples and non-word parts of speech may be null.
+HTTP 200 returns one translation and three lists. Each entry contains `term`, `partOfSpeech`, `meaning`, `detail`, `example` and `indices`. Indices are zero-based and sorted in ascending order. Nonadjacent tokens can belong to one expression. Each word has one index and a part of speech. Examples and non-word parts of speech may be null.
 
 ```json
 {
   "translation": "새들은 난다.",
-  "words": [
-    {
-      "term": "fly",
-      "partOfSpeech": "동사",
-      "meaning": "날다",
-      "detail": "새들이 하는 동작을 나타내요.",
-      "example": null,
-      "indices": [1]
-    }
-  ],
+  "words": [],
   "expressions": [],
   "grammar": []
 }
 ```
 
-The response contains 1–5 words, up to 3 expressions and up to 2 grammar notes. Invalid output returns HTTP 502 and refunds the reservation. Each successful request uses one explanation credit.
+The response contains 0–5 words, 0–3 expressions and 0–2 grammar notes. All three arrays may be empty when the translation is sufficient. The initial prompt favors CEFR B1 and above, including familiar words with less familiar meanings. Invalid output returns HTTP 502 and refunds the reservation. Each successful request uses one explanation credit.
 
 ### Shared quota behavior
 

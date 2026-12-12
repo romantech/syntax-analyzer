@@ -12,6 +12,8 @@ import { ANALYZER_REDIS_SCHEMA } from '@/services/redis/redisKeys';
 import { throwCustomError } from '@/utils';
 import { checkSentenceField } from '@/validators';
 
+const { KEYS, FIELDS } = ANALYZER_REDIS_SCHEMA;
+
 export const createExplanation: RequestHandler[] = [
   checkSentenceField,
   body('language').isString().isIn(explanationLanguages),
@@ -26,15 +28,28 @@ export const createExplanation: RequestHandler[] = [
     const result = await analyzerRequests.run(res, (signal) =>
       analyzerQuota.withAnalyzerQuota(
         client,
-        ANALYZER_REDIS_SCHEMA.FIELDS.EXPLANATION,
+        FIELDS.EXPLANATION,
         1,
-        () =>
-          generateExplanation(
+        async () => {
+          const prompt = await analyzer.redis.hget(
+            KEYS.PROMPT,
+            FIELDS.EXPLANATION,
+          );
+          signal.throwIfAborted();
+          if (!prompt?.trim()) {
+            return throwCustomError(
+              ERROR_MESSAGES.RETRIEVE_FAILED('explanation prompt'),
+              500,
+            );
+          }
+          return generateExplanation(
             analyzer.createModel,
             analyzer.models.fast,
             request,
+            prompt,
             signal,
-          ),
+          );
+        },
         signal,
       ),
     );

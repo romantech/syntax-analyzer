@@ -7,6 +7,7 @@ const requiredFields = [
   PROMPT_FIELDS.STRUCTURED_ANALYSIS,
   PROMPT_FIELDS.STRUCTURED_ANALYSIS_RETRY,
   FIELDS.RANDOM_SENTENCE,
+  FIELDS.EXPLANATION,
 ];
 
 const checkRedisPrompts = async () => {
