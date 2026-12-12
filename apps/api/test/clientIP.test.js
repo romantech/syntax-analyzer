@@ -13,7 +13,7 @@ const { ANALYZER_REDIS_SCHEMA } = require('../dist/services/redis/redisKeys');
 const { KEYS } = ANALYZER_REDIS_SCHEMA;
 const analysisTokens = ['I', 'walk.'];
 const sentences = ['I walk.'];
-const counts = { analysis: 4, random_sentence: 3 };
+const counts = { analysis: 4, random_sentence: 3, explanation: 2 };
 const quotaKeys = [];
 const cloudflarePeers = new BlockList();
 cloudflarePeers.addSubnet('198.51.100.0', 24, 'ipv4');
@@ -120,10 +120,13 @@ test('analyzer endpoints use the same quota IP policy', async (context) => {
               ? [
                   counts.analysis,
                   counts.random_sentence,
+                  counts.explanation,
                   counts.analysis,
                   counts.random_sentence,
+                  counts.explanation,
                   counts.analysis,
                   counts.random_sentence,
+                  counts.explanation,
                 ]
               : 1;
           },

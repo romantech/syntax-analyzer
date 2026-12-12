@@ -136,7 +136,11 @@ test('analyzer quotas on Redis', { skip: !redisPort }, async (context) => {
       assert.match(setCookie, /^__Host-analyzer_browser=/);
       assert.match(setCookie, /; Path=\/;.*; HttpOnly; Secure; SameSite=Lax$/);
       const cookie = setCookie.split(';')[0];
-      const initialCounts = { analysis: 10, random_sentence: 20 };
+      const initialCounts = {
+        analysis: 10,
+        random_sentence: 20,
+        explanation: 10,
+      };
       assert.deepEqual(await first.json(), initialCounts);
 
       const analysisBody = { model: 'primary', sentence: ['I', 'walk.'] };
@@ -181,6 +185,7 @@ test('analyzer quotas on Redis', { skip: !redisPort }, async (context) => {
       const moved = await request(remaining, { cookie, ip: secondIP });
       assert.deepEqual(await moved.json(), {
         analysis: 9,
+        explanation: 10,
         random_sentence: 19,
       });
 
@@ -192,6 +197,7 @@ test('analyzer quotas on Redis', { skip: !redisPort }, async (context) => {
       assert.notEqual(secondCookie, cookie);
       assert.deepEqual(await second.json(), {
         analysis: 10,
+        explanation: 10,
         random_sentence: 19,
       });
 
@@ -205,8 +211,42 @@ test('analyzer quotas on Redis', { skip: !redisPort }, async (context) => {
       assert.equal(legacy.headers.has('set-cookie'), false);
       assert.deepEqual(await legacy.json(), {
         analysis: 10,
+        explanation: 10,
         random_sentence: 19,
       });
+      await clearKeys();
+    },
+  );
+
+  await context.test(
+    'charges and refunds explanations independently on existing keys',
+    async () => {
+      await clearKeys();
+      await withAnalyzerQuota(firstClient, FIELDS.ANALYSIS, 1, async () => {});
+      const userKey = REMAINING.USER(firstIP);
+      const expiry = await redis.pexpiretime(userKey);
+      for (const key of [REMAINING.TOTAL, userKey, REMAINING.IP(firstIP)]) {
+        await redis.hdel(key, FIELDS.EXPLANATION);
+      }
+      await withAnalyzerQuota(
+        firstClient,
+        FIELDS.EXPLANATION,
+        1,
+        async () => {},
+      );
+      await assert.rejects(
+        withAnalyzerQuota(firstClient, FIELDS.EXPLANATION, 1, async () => {
+          throw new Error('invalid explanation');
+        }),
+        /invalid explanation/,
+      );
+      assert.deepEqual(await getAnalyzerRemainingCounts(firstClient), {
+        analysis: 9,
+        random_sentence: 20,
+        explanation: 9,
+      });
+      assert.equal(await redis.pexpiretime(userKey), expiry);
+      assert.equal(await redis.hget(REMAINING.TOTAL, FIELDS.EXPLANATION), '99');
       await clearKeys();
     },
   );
@@ -226,6 +266,7 @@ test('analyzer quotas on Redis', { skip: !redisPort }, async (context) => {
       const [secondsBefore] = await redis.time();
       assert.deepEqual(await getAnalyzerRemainingCounts(firstClient), {
         analysis: 10,
+        explanation: 10,
         random_sentence: 20,
       });
       const [secondsAfter] = await redis.time();
@@ -336,12 +377,14 @@ test('analyzer quotas on Redis', { skip: !redisPort }, async (context) => {
       await redis.hset(REMAINING.TOTAL, FIELDS.RANDOM_SENTENCE, 0);
       assert.deepEqual(await getAnalyzerRemainingCounts(firstClient), {
         analysis: 0,
+        explanation: 10,
         random_sentence: 0,
       });
 
       now = midnight;
       assert.deepEqual(await getAnalyzerRemainingCounts(firstClient), {
         analysis: 2,
+        explanation: 10,
         random_sentence: 20,
       });
       assert.deepEqual(
@@ -580,6 +623,7 @@ test('analyzer quotas on Redis', { skip: !redisPort }, async (context) => {
       assert.equal(await redis.hget(REMAINING.TOTAL, field), '90');
       assert.deepEqual(await getAnalyzerRemainingCounts(firstClient), {
         analysis: 0,
+        explanation: 10,
         random_sentence: 20,
       });
       assert.equal(await redis.pexpiretime(userKey), expiresAt);

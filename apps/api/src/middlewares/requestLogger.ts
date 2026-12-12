@@ -6,6 +6,7 @@ import { logger } from '@/config/logger';
 const loggedPaths = new Set([
   '/',
   '/analyzer',
+  '/analyzer/explanation',
   '/analyzer/random-sentences',
   '/analyzer/remaining-counts',
   '/editor/samples',

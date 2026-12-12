@@ -4,6 +4,7 @@
 
 요청 필드, 응답 형식, 검증 규칙을 바꿀 때는 프런트엔드 호출부와 Express 구현을 함께 확인한다. [서버 라우트](../apps/api/src/routes/analyzer.ts) · [입력 검증](../apps/api/src/validators/analyzer.ts) · [API 명세](../apps/api/README.md)
 
+- `POST /analyzer/explanation` [번역과 해설](../apps/api/README.md#explain-a-sentence) · [응답 검증과 프롬프트](../apps/api/src/services/openAI/explanation.ts)
 - `POST /analyzer` [분석 요청](../apps/web/src/features/syntax-analyzer/api/create-analysis.ts) · [응답 타입](../apps/web/src/features/syntax-editor/types/analysis.ts)
 - `GET /analyzer/random-sentences` [랜덤 문장 요청](../apps/web/src/features/syntax-analyzer/api/get-random-sentences.ts)
 - `GET /analyzer/remaining-counts` [잔여 횟수 요청](../apps/web/src/features/syntax-analyzer/api/get-remaining-counts.ts)
@@ -22,7 +23,7 @@ Node.js 26.x와 루트 [package.json](../package.json)에 지정된 pnpm 버전�
 
 실제 API와 연동하려면 [서버 환경 변수 예제](../apps/api/.env.example)를 기준으로 `apps/api/.env`에 개발용 Redis와 OpenAI 설정을 입력한다. 루트에서 별도 터미널로 `pnpm dev:api`와 `pnpm dev`를 실행한 뒤 <http://localhost:5173/>을 연다.
 
-`NODE_ENV`, `OPENAI_API_KEY`, 랜덤 문장 생성용 `MODEL_FAST`가 필요하다. 개발에서 `PORT`를 생략하면 3001을 사용하고, 운영에서는 서비스 포트를 명시한다. Redis 호스트와 포트를 생략하면 `localhost:6379`를 사용한다. 잘못된 필수 설정이 있으면 API는 변수 이름을 기록하고 Redis에 연결하기 전에 종료한다.
+`NODE_ENV`, `OPENAI_API_KEY`, 랜덤 문장 생성과 해설용 `MODEL_FAST`가 필요하다. 개발에서 `PORT`를 생략하면 3001을 사용하고, 운영에서는 서비스 포트를 명시한다. Redis 호스트와 포트를 생략하면 `localhost:6379`를 사용한다. 잘못된 필수 설정이 있으면 API는 변수 이름을 기록하고 Redis에 연결하기 전에 종료한다.
 
 기본 분석 모델을 바꾸려면 `MODEL_ANALYSIS_BASIC`에 Structured Outputs를 지원하는 모델 ID를 지정한다.
 
@@ -108,6 +109,12 @@ pnpm --filter syntax-analyzer-web test:browser
 ## 호환성과 배포 순서
 
 Vercel 웹과 Koyeb API는 `main`에서 각각 자동 배포된다. 웹이 새 API 계약에 의존하면 API 변경과 웹 전환을 별도 PR로 나눈다. Vercel은 저장소 루트의 [설정](../vercel.json)으로 웹을 빌드하고 `apps/web/dist`를 배포한다.
+
+### 번역과 해설 API 배포
+
+- API를 먼저 배포한다. 기존 `MODEL_FAST`와 코드 내 프롬프트를 사용하며 새 환경 변수나 Redis 프롬프트 등록은 필요 없다.
+- `GET /analyzer/remaining-counts`에서 기존 두 필드와 `explanation`을 확인한다. 기존 Redis 해시는 잔액과 만료 시간을 유지하고 해설 횟수만 기본값으로 시작한다.
+- [해설 요청 예제](../apps/api/README.md#explain-a-sentence)로 번역과 원문 인덱스를 확인한다. 성공 시 해설만 1회 차감되고 잘못된 언어로 요청하면 차감 없이 400을 반환한다. 확인 후 웹을 전환한다.
 
 ### API 선배포와 웹 전환
 

@@ -4,6 +4,7 @@ enum Namespace {
 
 enum AnalyzerFields {
   ANALYSIS = 'analysis',
+  EXPLANATION = 'explanation',
   RANDOM_SENTENCE = 'random_sentence',
 }
 
