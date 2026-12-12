@@ -1,0 +1,214 @@
+import { Button, Flex, Icon, Skeleton, Stack, Text } from '@chakra-ui/react';
+import { useIsMutating, useQueryClient } from '@tanstack/react-query';
+import { useAtomValue } from 'jotai';
+import { Sparkles } from 'lucide-react';
+import { type RefObject, useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router';
+
+import { ConfirmModal } from '@/base';
+import {
+  CREATE_ANALYSIS_BASE_KEY,
+  getAnalysisTokenError,
+  REMAINING_COUNT_BASE_KEY,
+  useCreateAnalysisMutation,
+  useRemainingCountQuery,
+} from '@/features/syntax-analyzer';
+import { translateValidationMessage } from '@/features/syntax-analyzer/schemes/validation-messages';
+import { showToast } from '@/lib/toast';
+import { router } from '@/routes';
+import {
+  analysisStore,
+  hasAddedTagAtom,
+  isCurrentStoredUserAnalysis,
+  isSameUserAnalysis,
+  isSegmentTouchedAtom,
+  resetControlPanelAtom,
+  segmentHistoryAtom,
+  selectedAnalysisAtom,
+  updateSegmentHistoryAndIndexAtom,
+  userAnalysisListAtom,
+} from '../store';
+
+export default function EditorAiAnalysis({
+  isTapMode = false,
+  sentenceRegionRef,
+}: {
+  isTapMode?: boolean;
+  sentenceRegionRef: RefObject<HTMLDivElement | null>;
+}) {
+  const { t } = useTranslation();
+  const location = useLocation();
+  const queryClient = useQueryClient();
+  const selected = useAtomValue(selectedAnalysisAtom);
+  const savedList = useAtomValue(userAnalysisListAtom);
+  const isTouched = useAtomValue(isSegmentTouchedAtom);
+  const hasTags = useAtomValue(hasAddedTagAtom);
+  const descriptionId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [confirmation, setConfirmation] = useState<typeof selected>(null);
+  const shouldShow =
+    selected?.source === 'user' &&
+    !isTouched &&
+    !hasTags &&
+    isSameUserAnalysis(
+      savedList.find(({ id }) => id === selected.id),
+      selected,
+    );
+  const inputError = selected && shouldShow ? getAnalysisTokenError(selected.sentence) : undefined;
+  const {
+    data: remaining,
+    isPending: isQuotaPending,
+    isError: isQuotaError,
+    isFetching: isQuotaFetching,
+    refetch,
+  } = useRemainingCountQuery({
+    enabled: shouldShow,
+    select: ({ analysis }) => analysis,
+  });
+  const mutationKey = [...CREATE_ANALYSIS_BASE_KEY, 'editor', selected?.id];
+  const isAnalyzing = useIsMutating({ mutationKey, exact: true }) > 0;
+  const canAnalyze =
+    shouldShow && !inputError && !isQuotaError && !isAnalyzing && (remaining ?? 0) > 0;
+  const { mutate } = useCreateAnalysisMutation({
+    mutationKey,
+    meta: { invalidateQueries: REMAINING_COUNT_BASE_KEY },
+    onMutate: () => ({
+      selected,
+      location: router.state.location,
+      history: analysisStore.get(segmentHistoryAtom),
+    }),
+    onSuccess: (result, { sentence }, request) => {
+      if (
+        !request?.selected ||
+        router.state.location !== request.location ||
+        router.state.navigation.state !== 'idle'
+      ) {
+        return;
+      }
+      if (
+        request.selected !== analysisStore.get(selectedAnalysisAtom) ||
+        request.history !== analysisStore.get(segmentHistoryAtom) ||
+        analysisStore.get(isSegmentTouchedAtom) ||
+        !isCurrentStoredUserAnalysis(request.selected)
+      ) {
+        showToast({ title: t('editor.aiAnalysisSkipped'), status: 'error' });
+        return;
+      }
+      if (
+        result.sentence.length !== sentence.length ||
+        result.sentence.some((token, index) => token !== sentence[index])
+      ) {
+        showToast({ title: t('common.requestError'), status: 'error' });
+        return;
+      }
+      analysisStore.set(resetControlPanelAtom);
+      analysisStore.set(updateSegmentHistoryAndIndexAtom, result.rootSegment, true);
+      sentenceRegionRef.current?.focus({ preventScroll: true });
+      showToast({ title: t('editor.aiAnalysisApplied'), status: 'success' });
+    },
+    onError: () => void queryClient.invalidateQueries({ queryKey: REMAINING_COUNT_BASE_KEY }),
+  });
+
+  if (!shouldShow) return null;
+
+  const remainingText =
+    remaining === undefined
+      ? t('analyzer.remainingLabel')
+      : t('editor.aiAnalysisRemaining', { remaining });
+  const message = inputError
+    ? translateValidationMessage(t, inputError)
+    : remaining === 0 && !isQuotaError
+      ? t('analyzer.exhausted')
+      : undefined;
+  const closeConfirmation = () => setConfirmation(null);
+
+  return (
+    <Stack
+      position="sticky"
+      insetInlineStart={isTapMode ? 4 : 0}
+      maxW={isTapMode ? 'calc(100cqi - 2rem)' : '100cqi'}
+      align="start"
+      gap={1}
+      mt={isTapMode ? 0 : 3}
+    >
+      <Flex align="center" gapX={2} gapY={1} flexWrap="wrap">
+        <Button
+          ref={triggerRef}
+          type="button"
+          colorPalette="teal"
+          variant="subtle"
+          size="sm"
+          minH={isTapMode ? 11 : 9}
+          disabled={!canAnalyze}
+          loading={isAnalyzing}
+          loadingText={t('analyzer.loading')}
+          aria-describedby={descriptionId}
+          onClick={() => setConfirmation(selected)}
+        >
+          <Icon as={Sparkles} aria-hidden />
+          {t('editor.aiAnalyze')}
+        </Button>
+        <Text role="status" fontSize="sm" color="fg.muted" fontVariantNumeric="tabular-nums">
+          {remainingText}
+          {isQuotaPending && (
+            <Skeleton as="span" display="inline-block" boxSize={3} ms={1} aria-hidden />
+          )}
+        </Text>
+      </Flex>
+      <Stack id={descriptionId} align="start" gap={1}>
+        {message && (
+          <Text fontSize="sm" color="fg.muted">
+            {message}
+          </Text>
+        )}
+        {isQuotaError && (
+          <Flex align="center" flexWrap="wrap" gap={2}>
+            <Text role="alert" fontSize="sm" color="fg.error">
+              {t('analyzer.quotaError')}
+            </Text>
+            <Button
+              type="button"
+              size="sm"
+              minH={isTapMode ? 11 : undefined}
+              variant="ghost"
+              loading={isQuotaFetching}
+              onClick={() => void refetch()}
+            >
+              {t('common.tryAgain')}
+            </Button>
+          </Flex>
+        )}
+      </Stack>
+      <ConfirmModal
+        isOpen={confirmation === selected}
+        onClose={closeConfirmation}
+        onConfirm={() => {
+          closeConfirmation();
+          if (
+            !canAnalyze ||
+            confirmation !== selected ||
+            router.state.location.key !== location.key
+          ) {
+            return;
+          }
+          if (!isCurrentStoredUserAnalysis(selected)) {
+            showToast({ title: t('editor.aiAnalysisSkipped'), status: 'error' });
+            return;
+          }
+          mutate({ sentence: selected.sentence });
+        }}
+        finalFocusEl={() =>
+          triggerRef.current?.disabled ? sentenceRegionRef.current : triggerRef.current
+        }
+        headerContent={t('analyzer.confirmTitle')}
+        bodyContent={
+          <>
+            {t('editor.aiAnalysisConfirm')} {remainingText}
+          </>
+        }
+        confirmLabel={t('analyzer.analyze')}
+      />
+    </Stack>
+  );
+}

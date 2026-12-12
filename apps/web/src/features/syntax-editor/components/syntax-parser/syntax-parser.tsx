@@ -30,7 +30,7 @@ import '@/features/syntax-editor/styles/constituent.scss';
 
 export default function SyntaxParser({ isTapMode = false }: { isTapMode?: boolean }) {
   const { t } = useTranslation();
-  const { analysis, segment } = useSyntaxParserAnalysis();
+  const { analysis, segment, isAnalyzedByGPT } = useSyntaxParserAnalysis();
   const isLoading = useTransitionLoading([analysis, segment]);
 
   if (isLoading) return <ThreeDotsWave delay={300} />;
@@ -52,6 +52,7 @@ export default function SyntaxParser({ isTapMode = false }: { isTapMode?: boolea
       key={analysis.id}
       analysis={analysis}
       segment={segment}
+      isAnalyzedByGPT={isAnalyzedByGPT}
       isTapMode={isTapMode}
     />
   );
@@ -60,10 +61,12 @@ export default function SyntaxParser({ isTapMode = false }: { isTapMode?: boolea
 function AnalysisSentence({
   analysis,
   segment,
+  isAnalyzedByGPT,
   isTapMode,
 }: {
   analysis: TAnalysis;
   segment: TSegment;
+  isAnalyzedByGPT: boolean;
   isTapMode: boolean;
 }) {
   const { i18n } = useTranslation();
@@ -78,10 +81,10 @@ function AnalysisSentence({
   const isEditing = !!selectedTag || deleteMode;
   const showTagDescriptions = useAtomValue(tagInfoModeAtom) && !isEditing;
   const learningSegment = useMemo(
-    () => (analysis.isAnalyzedByGPT ? getLearningSegment(segment, analysis.sentence) : segment),
-    [analysis.isAnalyzedByGPT, analysis.sentence, segment],
+    () => (isAnalyzedByGPT ? getLearningSegment(segment, analysis.sentence) : segment),
+    [isAnalyzedByGPT, analysis.sentence, segment],
   );
-  const hasOverview = analysis.isAnalyzedByGPT && hasOverviewTags(learningSegment);
+  const hasOverview = isAnalyzedByGPT && hasOverviewTags(learningSegment);
   const displayedSegment = isEditing ? segment : learningSegment;
   const overviewDetails = useMemo(
     () =>

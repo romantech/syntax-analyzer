@@ -15,6 +15,7 @@ import {
   useAnalysisDataLoader,
 } from '@/features/syntax-editor';
 import { getSyntaxEditorPath, SITE_URLS } from '@/routes/paths';
+import EditorAiAnalysis from '../components/editor-ai-analysis';
 import SampleStatus from '../components/sample-status';
 import EditorSentenceList from '../components/sentence-manager/editor-sentence-list';
 
@@ -68,7 +69,14 @@ export default function SyntaxEditor() {
     role: 'region',
     'aria-label': t('editor.sentenceRegion'),
     _focusVisible: { outlineOffset: '-2px' },
+    containerType: 'inline-size',
   };
+  const sentenceContent = sentenceStatus || (
+    <>
+      <SyntaxParser isTapMode={isTapMode} />
+      <EditorAiAnalysis isTapMode={isTapMode} sentenceRegionRef={sentenceRegionRef} />
+    </>
+  );
 
   return (
     <Flex direction="column" flex={1} minH={isTapMode ? 0 : undefined}>
@@ -127,8 +135,8 @@ export default function SyntaxEditor() {
             pb="calc(var(--scrollbar-click-area) + var(--horizontal-scrollbar-overlap))"
           >
             <ScrollArea.Viewport {...sentenceRegionProps}>
-              <ScrollArea.Content px={4} pt={2} pb={4}>
-                {sentenceStatus || <SyntaxParser isTapMode />}
+              <ScrollArea.Content px={4} pt={1} pb={4}>
+                {sentenceContent}
               </ScrollArea.Content>
             </ScrollArea.Viewport>
             <ScrollArea.Scrollbar
@@ -151,16 +159,8 @@ export default function SyntaxEditor() {
             <ScrollArea.Corner bg="transparent" />
           </ScrollArea.Root>
         ) : (
-          <Box
-            gridColumn={1}
-            minW={0}
-            overflow="auto"
-            pb={4}
-            px={4}
-            pt={2}
-            {...sentenceRegionProps}
-          >
-            {sentenceStatus || <SyntaxParser />}
+          <Box gridColumn={1} minW={0} overflow="auto" pb={4} px={4} {...sentenceRegionProps}>
+            {sentenceContent}
           </Box>
         )}
       </Grid>

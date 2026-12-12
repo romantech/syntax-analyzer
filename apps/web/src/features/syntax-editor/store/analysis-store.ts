@@ -33,15 +33,31 @@ userAnalysesAtom.onMount = (setAnalyses) => {
 
 export const userAnalysisListAtom = atom((get) => get(userAnalysesAtom));
 
+export function isSameUserAnalysis(saved: TAnalysis | undefined, opened: TAnalysis) {
+  return saved?.id === opened.id && JSON.stringify(saved) === JSON.stringify(opened);
+}
+
+export function isCurrentStoredUserAnalysis(opened: TAnalysis) {
+  try {
+    const latest = userAnalysisStorage.getItem(userAnalysisListKey, emptyUserAnalyses);
+    return isSameUserAnalysis(
+      latest.find(({ id }) => id === opened.id),
+      opened,
+    );
+  } catch {
+    return false;
+  }
+}
+
 const updateUserAnalysesAtom = atom(
   null,
-  (_, set, update: (latest: TAnalysis[]) => TAnalysis[] | null) => {
+  (_, set, update: (latest: TAnalysis[]) => TAnalysis[] | 'missing' | 'conflict') => {
     let updatedAnalyses: TAnalysis[];
     try {
       // A storage event from another tab may still be pending.
       const latest = userAnalysisStorage.getItem(userAnalysisListKey, emptyUserAnalyses);
       const next = update(latest);
-      if (!next) return 'missing' as const;
+      if (typeof next === 'string') return next;
       userAnalysisStorage.setItem(userAnalysisListKey, next);
       updatedAnalyses = next;
     } catch {
@@ -73,31 +89,37 @@ export const clearUserAnalysesActionAtom = atom(null, (_, set) =>
   Array.isArray(set(updateUserAnalysesAtom, () => [])),
 );
 
-export const saveSelectedAnalysisSegmentAtom = atom(null, (get, set, rootSegment: TSegment) => {
-  const selectedAnalysis = get(selectedAnalysisAtom);
-  if (!selectedAnalysis) return 'missing' as const;
+export const saveSelectedAnalysisSegmentAtom = atom(
+  null,
+  (get, set, rootSegment: TSegment, isAnalyzedByGPT: boolean) => {
+    const selectedAnalysis = get(selectedAnalysisAtom);
+    if (!selectedAnalysis) return 'missing' as const;
 
-  if (selectedAnalysis.source === 'sample') {
-    const { id, sentence } = selectedAnalysis;
-    set(sampleSegmentEditsAtom, (previous) => new Map(previous).set(id, { sentence, rootSegment }));
-    set(selectedAnalysisAtom, { ...selectedAnalysis, rootSegment });
+    if (selectedAnalysis.source === 'sample') {
+      const { id, sentence } = selectedAnalysis;
+      set(sampleSegmentEditsAtom, (previous) =>
+        new Map(previous).set(id, { sentence, rootSegment }),
+      );
+      set(selectedAnalysisAtom, { ...selectedAnalysis, rootSegment });
+      return 'saved' as const;
+    }
+
+    const result = set(updateUserAnalysesAtom, (latest) => {
+      const index = latest.findIndex(({ id }) => id === selectedAnalysis.id);
+      if (index === -1) return 'missing';
+      if (!isSameUserAnalysis(latest[index], selectedAnalysis)) return 'conflict';
+      const updated = [...latest];
+      updated[index] = { ...latest[index], rootSegment, isAnalyzedByGPT };
+      return updated;
+    });
+    if (typeof result === 'string') return result;
+
+    const updatedAnalysis = result.find(({ id }) => id === selectedAnalysis.id);
+    if (!updatedAnalysis) return 'missing' as const;
+    set(selectedAnalysisAtom, updatedAnalysis);
     return 'saved' as const;
-  }
-
-  const result = set(updateUserAnalysesAtom, (latest) => {
-    const index = latest.findIndex(({ id }) => id === selectedAnalysis.id);
-    if (index === -1) return null;
-    const updated = [...latest];
-    updated[index] = { ...latest[index], rootSegment };
-    return updated;
-  });
-  if (typeof result === 'string') return result;
-
-  const updatedAnalysis = result.find(({ id }) => id === selectedAnalysis.id);
-  if (!updatedAnalysis) return 'missing' as const;
-  set(selectedAnalysisAtom, updatedAnalysis);
-  return 'saved' as const;
-});
+  },
+);
 
 type TaggingFeedback = { begin: number; end: number; reason: 'crossing' | 'duplicate' };
 
