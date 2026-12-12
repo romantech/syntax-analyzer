@@ -5,7 +5,7 @@ $constituent-label-y-pos: 1.4rem; // 문장 성분 라벨의 y축 위치
 $constituent-label-padding-inline: 0.4375rem;
 $constituent-disclosure-padding-inline: 0.5rem;
 $constituent-height: 2.2rem; // 문장 성분 전체 영역 높이
-$constituent-initial-pos-factor: 0.48; // 첫번째 문장 성분과 글자 사이 간격 (낮을수록 간격 벌어짐)
+$constituent-first-label-offset: $constituent-height * 0.52; // 첫 번째 라벨 위치
 $constituent-border-width: 2px;
 $constituent-dashed-border: $constituent-border-width dashed;
 $constituent-dashed-border-start: 10px; // 점선 상단 길이 (글자 상단을 기준으로 높을수록 짧아짐)
@@ -18,6 +18,7 @@ $token-initial-pos-factor: 1; // 첫번째 토큰과 글자 사이 간격 (낮�
 .constituent {
   --constituent-label-size: 2rem;
   --constituent-label-surface-inset: 3px;
+  --constituent-label-top-offset: 0px;
   --constituent-label-inline-offset: 0px;
   --constituent-label-offset: 0px;
   position: relative;
@@ -186,10 +187,12 @@ button.constituent-label,
 
 @for $i from 1 through $max-styling-count {
   $offset: calc(
-    var(--constituent-height, #{$constituent-height}) * #{$i - $constituent-initial-pos-factor}
+    #{$constituent-first-label-offset} +
+      var(--constituent-height, #{$constituent-height}) * #{$i - 1}
   );
   $line-center: calc(
     #{$offset} + #{$constituent-label-y-pos} + var(--constituent-label-size) / 2 +
+      var(--constituent-label-top-offset) +
       var(--constituent-label-offset)
   );
 
@@ -225,7 +228,10 @@ button.constituent-label,
   .constituent.token[data-token-lv="#{$i}"] {
     // 문장 성분 라벨
     > .constituent-labels {
-      top: calc(#{$token-top} + #{$offset} + var(--constituent-label-offset));
+      top: calc(
+        #{$token-top} + #{$offset} + var(--constituent-label-top-offset) +
+          var(--constituent-label-offset)
+      );
     }
   }
 }
@@ -286,6 +292,7 @@ button.constituent-label,
     --constituent-label-size: 44px;
     --constituent-grouped-label-min-width: 44px;
     --constituent-label-surface-inset: 8px;
+    --constituent-label-top-offset: -12px;
     --constituent-height: 2.75rem;
     --token-spacing: 2.75rem;
   }
@@ -310,12 +317,17 @@ button.constituent-label,
 
   @media (forced-colors: none) {
     .constituent.token-group[data-token-group-lv]::before {
-      // Anchor both vertical strokes at the top so adjacent brackets share the same dash pattern.
-      --vertical-dashes: repeating-linear-gradient(currentColor 0 6px, transparent 6px 12px);
+      // Use one dash pattern for all sides and align neighboring vertical strokes at the top.
+      --connector-dashes: currentColor 0 4px, transparent 4px 6px;
+      --vertical-dashes: repeating-linear-gradient(var(--connector-dashes));
+      --horizontal-dashes: repeating-linear-gradient(90deg, var(--connector-dashes));
       border-inline-width: 0;
+      border-bottom-color: transparent;
       background:
+        var(--horizontal-dashes) left bottom / 100% #{$constituent-border-width} no-repeat,
         var(--vertical-dashes) left top / #{$constituent-border-width} 100% no-repeat,
         var(--vertical-dashes) right top / #{$constituent-border-width} 100% no-repeat;
+      background-origin: border-box;
     }
   }
 }

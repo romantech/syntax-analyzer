@@ -543,6 +543,18 @@ test('individual disclosures toggle independently after expanding all tags', asy
   await expect(subject).toHaveAttribute('aria-expanded', 'false');
   await expect(adverbial).toHaveAttribute('aria-expanded', 'false');
   await expect(adverbialClause).toBeHidden();
+
+  if (isMobile) {
+    const toggle = await page.getByText('약칭', { exact: true }).boundingBox();
+    const scrolled = await region.evaluate((element) => {
+      element.scrollLeft = element.scrollWidth;
+      return element.scrollLeft;
+    });
+    expect(scrolled).toBeGreaterThan(0);
+    await expect
+      .poll(async () => (await expandAll.boundingBox())?.x)
+      .toBeCloseTo(toggle?.x ?? Number.NaN, 1);
+  }
 });
 
 test('conditional cards that fit stay on the same row', async ({ page }) => {
@@ -555,6 +567,60 @@ test('conditional cards that fit stay on the same row', async ({ page }) => {
     .getByText('주어', { exact: true })
     .boundingBox();
   expect(conjunction?.y).toBeCloseTo(subject?.y ?? Number.NaN, 1);
+});
+
+test('the mobile sentence has balanced end spacing and keeps the first subject visible', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Mobile sentence scroll area');
+  const sentence = 'I am a boy who likes to play the piano .'.split(' ');
+  const analysis: TAnalysis = {
+    id: 'first-subject',
+    source: 'user',
+    createdAt: '2026-12-12T00:00:00.000Z',
+    sentence,
+    isAnalyzedByGPT: false,
+    rootSegment: segment(0, sentence.length, [], [segment(0, 1, ['subject'])]),
+  };
+  await page.addInitScript((record) => {
+    localStorage.setItem('syntax-analyzer-language', 'ko');
+    localStorage.setItem('userAnalysisList', JSON.stringify([record]));
+  }, analysis);
+  await page.goto('/editor/user/first-subject');
+  const region = page.getByRole('region', { name: '구문 문장' });
+  const subject = region.getByText('주어', { exact: true });
+  await expect(subject).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => region.evaluate((element) => element.scrollLeft)).toBe(0);
+  await expect
+    .poll(() =>
+      subject.evaluate((element) => {
+        const { left, top, height } = element.getBoundingClientRect();
+        return element.contains(document.elementFromPoint(left + 1, top + height / 2));
+      }),
+    )
+    .toBe(true);
+
+  const line = region.locator('p[lang="en"]');
+  const leftGap = await line.evaluate((element) => element.getBoundingClientRect().left);
+  const scrolled = await region.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth;
+    return element.scrollLeft;
+  });
+  expect(scrolled).toBeGreaterThan(0);
+  const rightGap = await line.evaluate(
+    (element) => innerWidth - element.getBoundingClientRect().right,
+  );
+  expect(Math.abs(rightGap - leftGap)).toBeLessThanOrEqual(1);
+  await expect
+    .poll(() =>
+      region.evaluate((element, gap) => {
+        const y = element.getBoundingClientRect().top + 10;
+        return element.contains(document.elementFromPoint(gap - 1, y));
+      }, leftGap),
+    )
+    .toBe(false);
 });
 
 function dawnAnalysis(firstWords: [string, string] = ['Before', 'dawn']): TAnalysis {
@@ -684,7 +750,8 @@ for (const theme of ['light', 'dark']) {
         const connector = getComputedStyle(element, '::before');
         return {
           wordColor: getComputedStyle(word).color,
-          connectorColor: connector.borderBottomColor,
+          connectorColor:
+            connector.backgroundImage === 'none' ? connector.borderBottomColor : connector.color,
           labelColors: Array.from(
             frame.querySelectorAll('.constituent-label'),
             (label) => getComputedStyle(label).color,
