@@ -504,6 +504,37 @@ for (const language of ['ko', 'en'] as const) {
   });
 }
 
+test('all tags stay above the translation at the bottom of the page', async ({
+  page,
+  isMobile,
+}) => {
+  if (!isMobile) await page.setViewportSize({ width: 1440, height: 540 });
+  await page.addInitScript((record) => {
+    localStorage.setItem('syntax-analyzer-language', 'ko');
+    localStorage.setItem('userAnalysisList', JSON.stringify([record]));
+  }, conditionalAnalysis('If I am late'));
+  await page.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({ json: { explanation: 1 } }),
+  );
+  const translation = '내가 늦으면 카페에서 10분 동안 자리를 맡아 준다.';
+  await page.route('**/api/analyzer/explanation', (route) =>
+    route.fulfill({ json: { translation, words: [], expressions: [], grammar: [] } }),
+  );
+  await page.goto('/editor/user/conditional');
+  const region = page.getByRole('region', { name: '구문 문장' });
+  await region.getByRole('button', { name: 'AI 번역과 해설 보기' }).click();
+  await expect(region.getByText(translation)).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const name of ['전체 태그 펼치기', '전체 태그 접기']) {
+    await region.evaluate((viewport) => {
+      window.scrollTo(0, document.body.scrollHeight);
+      viewport.scrollTop = viewport.scrollHeight;
+    });
+    await region.getByRole('button', { name }).click();
+    await expectCardLayout(region);
+  }
+});
+
 test('individual disclosures toggle independently after expanding all tags', async ({
   page,
   isMobile,
