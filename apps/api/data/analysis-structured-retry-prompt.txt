@@ -1,0 +1,5 @@
+Reanalyze the entire sentence from scratch. Count all input tokens, including punctuation, from zero. Check every [begin, end) against the original tokens and the input length.
+
+Return a complete analysis. Preserve identifiable subjects, verbs, objects and complements in every clause. Do not discard core roles just to avoid a conflict. Merge identical ranges and keep valid nesting. Correct crossing boundaries first, omitting an uncertain secondary tag only if necessary.
+
+Verify that the result contains meaningful grammatical tags on non-punctuation ranges. A single isolated tag is insufficient when the sentence has other identifiable constituents.

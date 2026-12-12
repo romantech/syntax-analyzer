@@ -55,7 +55,14 @@ export const kebabToCamel = (str: string): string => {
  * @return {string} The sentence with abbreviations expanded.
  */
 export const expandAbbreviations = (sentence: string): string => {
-  return sentence.replace(ABBREVIATIONS_PATTERNS, (match) => ABBREVIATIONS[match]);
+  const question = sentence.trimEnd().endsWith('?');
+  return sentence.replace(ABBREVIATIONS_PATTERNS, (match) => {
+    const key = match.toLowerCase();
+    // Expanding "Won't they" in place would put "not" before the subject.
+    if (question && key.endsWith("n't")) return match;
+    const expanded = ABBREVIATIONS[key];
+    return /^[A-Z]/.test(match) ? expanded[0].toUpperCase() + expanded.slice(1) : expanded;
+  });
 };
 
 /**

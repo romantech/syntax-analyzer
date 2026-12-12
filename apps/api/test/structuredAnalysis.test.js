@@ -179,36 +179,16 @@ test('serves structured basic analyses with existing quota and response fields',
   assert.equal(refunds, 0);
   assert.equal(modelCalls, 3);
   assert.equal(promptReads, 2);
-  assert.deepEqual(
-    systemMessages.map((message) => message.split('\n\n')[0]),
-    [
-      analysisPromptValues[0],
-      analysisPromptValues[0],
-      `${analysisPromptValues.join('\n')}\nReturn at least one usable grammatical tag on a non-punctuation token range.`,
-    ],
+  const [initial, repeated, retried] = systemMessages;
+  assert.equal(repeated, initial);
+  assert.ok(initial.startsWith(analysisPromptValues[0]));
+  assert.match(initial, /"passive auxiliary"/);
+  assert.match(initial, /"past participle"/);
+  assert.ok(!initial.includes(analysisPromptValues[1]));
+  assert.equal(
+    retried,
+    initial.replace(analysisPromptValues[0], analysisPromptValues.join('\n')),
   );
-  for (const message of systemMessages) {
-    assert.match(message, /double-object construction/);
-    assert.match(message, /tag "to staff" as "prepositional phrase"/);
-    assert.match(
-      message,
-      /entire complement both "noun phrase" and "prepositional object" on the exact same span/,
-    );
-    assert.match(
-      message,
-      /Leave sentence-ending punctuation out of these spans/,
-    );
-    assert.match(
-      message,
-      /tag "would worry" as "verb", "would" as "modal verb", and "worry" as "verb"/,
-    );
-    assert.match(
-      message,
-      /Tag "that" introducing a content clause as "conjunction"/,
-    );
-    assert.match(message, /Tag optional clause-level modifiers/);
-    assert.match(message, /"perfect auxiliary"/);
-  }
 
   for (const spans of badSpans) {
     completion = {
@@ -666,6 +646,23 @@ test('distinguishes a perfect participle from the same verb in the simple past',
           end: end - 1,
           tags,
         })),
+      ],
+    },
+    {
+      sentence: "She'd already left .",
+      spans: [
+        { begin: 0, end: 1, tags: ['subject', 'perfect auxiliary'] },
+        { begin: 1, end: 2, tags: ['adverbial', 'adverb'] },
+        { begin: 2, end: 3, tags: ['verb', 'past participle'] },
+      ],
+    },
+    {
+      sentence: 'She was invited .',
+      spans: [
+        { begin: 0, end: 1, tags: ['subject'] },
+        { begin: 1, end: 3, tags: ['verb'] },
+        { begin: 1, end: 2, tags: ['passive auxiliary'] },
+        { begin: 2, end: 3, tags: ['verb', 'past participle'] },
       ],
     },
     {

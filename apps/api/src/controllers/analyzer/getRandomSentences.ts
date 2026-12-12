@@ -1,5 +1,6 @@
+import { HumanMessage } from '@langchain/core/messages';
 import { OutputParserException } from '@langchain/core/output_parsers';
-import { ChatPromptTemplate } from '@langchain/core/prompts';
+import { SystemMessagePromptTemplate } from '@langchain/core/prompts';
 import type { RequestHandler } from 'express';
 import { matchedData } from 'express-validator';
 import { $ZodError } from 'zod/v4/core';
@@ -59,10 +60,17 @@ const generateRandomSentences = async (
   signal: AbortSignal,
 ) => {
   const template = await redis.hget(KEYS.PROMPT, FIELDS.RANDOM_SENTENCE);
-  if (!template) return throwCustomError(RETRIEVE_FAILED('template'), 500);
-  const prompt = await ChatPromptTemplate.fromTemplate(
-    `${template}\n\n${randomSentenceGuidance(query.sent_count)}`,
-  ).invoke({ ...query });
+  if (!template?.trim())
+    return throwCustomError(RETRIEVE_FAILED('template'), 500);
+  const { sent_count, max_chars, topics } = query;
+  const system = await SystemMessagePromptTemplate.fromTemplate(
+    `${template.trim()}\n\n${randomSentenceGuidance(sent_count)}`,
+  ).format({
+    sent_count,
+    max_chars,
+    topics: 'see the topics array in the user message',
+  });
+  const prompt = [system, new HumanMessage(JSON.stringify({ topics }))];
   signal.throwIfAborted();
   const llm = createModel({
     ...RANDOM_SENTENCE_CONFIG,

@@ -21,7 +21,7 @@ export type Explanation = {
 
 export function useExplanation(sentence: string[], language: Language) {
   return useQuery({
-    queryKey: ['explanation', 2, language, sentence],
+    queryKey: ['explanation', 3, language, sentence],
     // Only an explicit click may spend a credit, including after a reconnect.
     enabled: false,
     retry: false,

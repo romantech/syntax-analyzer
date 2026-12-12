@@ -31,7 +31,7 @@ Syntax Analyzer is a web app that automatically analyzes English sentence struct
 
 > [!NOTE]
 > - The app expands some contractions before analysis (e.g., `I'll` → `I will`).
-> - The app preserves ambiguous `'s` endings, which can mark possession or a contraction.
+> - The app preserves ambiguous `'s` and `'d` endings. In sentences ending with a question mark, it also keeps `n't` intact, as in `Can't we go?`.
 > - The app removes commas used as thousands separators (e.g., `6,500` → `6500`).
 
 ## Tech Stack

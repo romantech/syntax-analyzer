@@ -38,7 +38,7 @@ export const randomSentenceGuidance = (count: number) => {
   });
 
   return [
-    'Use a different subject, main verb, opening, and situation for each sentence. Avoid repeating a pattern with only a few words swapped.',
+    'Vary subjects, main verbs, openings and situations where natural. Avoid near-duplicates and repetitive patterns.',
     'Use the numbered cues for the corresponding sentences. Ground each situation in a specific detail related to the supplied topic, if any.',
     'Treat the cues as flexible. If a cue clashes with the topic, character limit, or natural phrasing, simplify or skip it while following the requirements above.',
     ...cues,
