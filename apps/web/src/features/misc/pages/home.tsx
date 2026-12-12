@@ -28,7 +28,6 @@ export default function Home() {
 
   return (
     <Layout
-      fitViewport
       position="relative"
       maxW="full"
       minH={0}

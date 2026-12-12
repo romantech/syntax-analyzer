@@ -1,8 +1,7 @@
 import { lazy } from 'react';
 import { createBrowserRouter } from 'react-router';
 
-import { lazyImport } from '@/base';
-import { PageLoading } from '@/base/components/layout/page-loading';
+import { AppLayout, lazyImport } from '@/base';
 import ErrorComponent from '@/features/misc/pages/error-component';
 
 import { SITE_URLS } from './paths';
@@ -20,8 +19,12 @@ export const router = createBrowserRouter([
   {
     path: SITE_URLS.ROOT,
     element: <App />,
-    HydrateFallback: PageLoading,
-    errorElement: <ErrorComponent />,
+    HydrateFallback: App,
+    errorElement: (
+      <AppLayout>
+        <ErrorComponent />
+      </AppLayout>
+    ),
     children: [
       {
         index: true,

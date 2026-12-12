@@ -49,6 +49,14 @@ for (const startPath of ['/', '/analyzer']) {
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
+    const offset = await label.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const [text] = range.getClientRects();
+      const tab = element.getBoundingClientRect();
+      return text.left - tab.left - (tab.right - text.right);
+    });
+    expect(Math.abs(offset)).toBeLessThan(1);
     const positions = await linkPositions();
     if (startPath === '/') await editor.press('Enter');
     else if (isMobile) await editor.tap();

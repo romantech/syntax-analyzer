@@ -1,23 +1,17 @@
-import { useMediaQuery } from '@chakra-ui/react';
 import { Provider } from 'jotai';
-import { Outlet, useMatch } from 'react-router';
+import { Outlet, useMatch, useOutletContext } from 'react-router';
 
 import { JotaiDevTools, Layout } from '@/base';
 import { analysisStore } from '@/features/syntax-editor';
 import { SITE_URLS } from '@/routes/paths';
 
 export default function SyntaxEditorRoot() {
-  const [isTapMode] = useMediaQuery(['(max-width: 61.99em), (pointer: coarse)'], { ssr: false });
+  const isTapMode = useOutletContext<boolean>();
   const editRoute = useMatch(SITE_URLS.EDITOR.EDIT);
   const fitViewport = isTapMode && !!editRoute;
 
   return (
-    <Layout
-      fitViewport={fitViewport}
-      display="flex"
-      flexDirection="column"
-      minH={fitViewport ? 0 : undefined}
-    >
+    <Layout display="flex" flexDirection="column" minH={fitViewport ? 0 : undefined}>
       <Provider store={analysisStore}>
         <JotaiDevTools />
         <Outlet context={isTapMode} />

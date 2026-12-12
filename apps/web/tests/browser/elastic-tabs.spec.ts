@@ -55,6 +55,35 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
 });
 
+test('navigation keeps focus and hover when the initial page finishes loading', async ({
+  page,
+  isMobile,
+}) => {
+  const home = Promise.withResolvers<void>();
+  await page.route('**/src/features/misc/pages/home.tsx*', async (route) => {
+    await home.promise;
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  const sentences = page.getByRole('navigation').getByRole('link', { name: 'Sentences' });
+  await sentences.focus();
+  if (!isMobile) await sentences.hover();
+  const background = await sentences.evaluate(async (tab) => {
+    await Promise.all(tab.getAnimations().map((animation) => animation.finished));
+    return getComputedStyle(tab).backgroundColor;
+  });
+
+  home.resolve();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(sentences).toBeFocused();
+  if (!isMobile) {
+    expect(background).not.toBe('rgba(0, 0, 0, 0)');
+    expect(await sentences.evaluate((tab) => getComputedStyle(tab).backgroundColor)).toBe(
+      background,
+    );
+  }
+});
+
 test('navigation and sentence tabs stretch toward their destination', async ({
   page,
   isMobile,

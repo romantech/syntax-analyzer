@@ -1,13 +1,9 @@
 import { Container, type ContainerProps, VStack } from '@chakra-ui/react';
 import type { PropsWithChildren } from 'react';
 
-import { Header } from '@/base/components';
+import { Header } from './header';
 
-export function Layout({
-  children,
-  fitViewport,
-  ...containerProps
-}: PropsWithChildren<ContainerProps & { fitViewport?: boolean }>) {
+export function AppLayout({ children, fitViewport }: PropsWithChildren<{ fitViewport?: boolean }>) {
   return (
     <VStack
       minH="100vh"
@@ -21,9 +17,11 @@ export function Layout({
       gap={0}
     >
       <Header />
-      <Container as="main" maxW="8xl" flexGrow={1} {...containerProps}>
-        {children}
-      </Container>
+      {children}
     </VStack>
   );
+}
+
+export function Layout(props: ContainerProps) {
+  return <Container as="main" maxW="8xl" flexGrow={1} {...props} />;
 }

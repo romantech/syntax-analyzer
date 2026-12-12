@@ -1,5 +1,5 @@
 import { Box } from '@chakra-ui/react';
-import { type RefObject, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { usePrefersReducedMotion } from '@/base/hooks';
 
 const DURATION = 250;
@@ -14,17 +14,11 @@ function px(value: number) {
 interface ElasticIndicatorProps {
   value: string | null;
   underline?: boolean;
-  previousValueRef?: RefObject<string | null>;
 }
 
-export function ElasticIndicator({
-  value,
-  underline = false,
-  previousValueRef,
-}: ElasticIndicatorProps) {
+export function ElasticIndicator({ value, underline = false }: ElasticIndicatorProps) {
   const indicatorRef = useRef<HTMLDivElement>(null);
-  const localPreviousValue = useRef<string | null>(null);
-  const previousValue = previousValueRef ?? localPreviousValue;
+  const previousValue = useRef<string | null>(null);
   const reducedMotion = usePrefersReducedMotion();
 
   useLayoutEffect(() => {
@@ -94,7 +88,7 @@ export function ElasticIndicator({
     observer.observe(track);
     for (const item of targets) observer.observe(item);
     return () => observer.disconnect();
-  }, [value, underline, previousValue, reducedMotion]);
+  }, [value, underline, reducedMotion]);
 
   return (
     <Box

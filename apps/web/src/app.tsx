@@ -1,26 +1,29 @@
+import { useMediaQuery } from '@chakra-ui/react';
 import { useQueryErrorResetBoundary } from '@tanstack/react-query';
 import { domAnimation, LazyMotion } from 'framer-motion';
-import { Suspense, useRef } from 'react';
+import { Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
-import { Outlet } from 'react-router';
+import { useMatch, useOutlet } from 'react-router';
 
+import { AppLayout } from '@/base/components/layout/layout';
 import { PageLoading } from '@/base/components/layout/page-loading';
-import { PreviousNavTab } from '@/base/components/layout/previous-nav-tab';
 import ErrorComponent from '@/features/misc/pages/error-component';
+import { SITE_URLS } from '@/routes/paths';
 
 export const App = () => {
   const { reset } = useQueryErrorResetBoundary();
-  const previousNavTab = useRef<string | null>(null);
+  const [isTapMode] = useMediaQuery(['(max-width: 61.99em), (pointer: coarse)'], { ssr: false });
+  const home = useMatch(SITE_URLS.ROOT);
+  const edit = useMatch(SITE_URLS.EDITOR.EDIT);
+  const outlet = useOutlet(isTapMode);
 
   return (
     <LazyMotion features={domAnimation}>
-      <ErrorBoundary FallbackComponent={ErrorComponent} onReset={reset}>
-        <PreviousNavTab.Provider value={previousNavTab}>
-          <Suspense fallback={<PageLoading />}>
-            <Outlet />
-          </Suspense>
-        </PreviousNavTab.Provider>
-      </ErrorBoundary>
+      <AppLayout fitViewport={!!home || (isTapMode && !!edit)}>
+        <ErrorBoundary FallbackComponent={ErrorComponent} onReset={reset}>
+          <Suspense fallback={<PageLoading />}>{outlet ?? <PageLoading />}</Suspense>
+        </ErrorBoundary>
+      </AppLayout>
     </LazyMotion>
   );
 };
