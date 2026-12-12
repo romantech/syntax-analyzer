@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.15.0](https://github.com/romantech/syntax-analyzer/compare/v1.14.0...v1.15.0) (2026-12-12)
+
+
+### Features
+
+* **web:** show sentence translations and contextual notes ([#421](https://github.com/romantech/syntax-analyzer/issues/421)) ([7dcff6d](https://github.com/romantech/syntax-analyzer/commit/7dcff6dc2637ac12a3266bc45a19f769b6e9f99d))
+
+
+### Bug Fixes
+
+* **editor:** keep mobile crossing warnings visible ([#418](https://github.com/romantech/syntax-analyzer/issues/418)) ([659994b](https://github.com/romantech/syntax-analyzer/commit/659994b1161f322fd4591514838cc46a8dd5d114)), closes [#417](https://github.com/romantech/syntax-analyzer/issues/417)
+
 ## [1.14.0](https://github.com/romantech/syntax-analyzer/compare/v1.13.1...v1.14.0) (2026-12-12)
 
 
