@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.14.0](https://github.com/romantech/syntax-analyzer/compare/v1.13.1...v1.14.0) (2026-12-12)
+
+
+### Features
+
+* **editor:** analyze untagged saved sentences with AI ([#412](https://github.com/romantech/syntax-analyzer/issues/412)) ([1baccf2](https://github.com/romantech/syntax-analyzer/commit/1baccf21a4c7a65b08718d984ec26aea0c8f795b))
+* **editor:** reopen the last viewed sentence ([#414](https://github.com/romantech/syntax-analyzer/issues/414)) ([15fbfed](https://github.com/romantech/syntax-analyzer/commit/15fbfed660dd05825a2e4be097ba5084aee63644))
+* **editor:** show pending feedback on the editor tab ([#416](https://github.com/romantech/syntax-analyzer/issues/416)) ([1248bb4](https://github.com/romantech/syntax-analyzer/commit/1248bb4fd4cc694426d9a13af67fef00c9aa107f)), closes [#415](https://github.com/romantech/syntax-analyzer/issues/415)
+* **web:** animate active tab indicators ([#407](https://github.com/romantech/syntax-analyzer/issues/407)) ([f75c99e](https://github.com/romantech/syntax-analyzer/commit/f75c99e4a2286d8d4ad39ef568aae5ee210e4fd6))
+
+
+### Bug Fixes
+
+* **analyzer:** tag determiners and preserve full subjects ([#403](https://github.com/romantech/syntax-analyzer/issues/403)) ([0b71e87](https://github.com/romantech/syntax-analyzer/commit/0b71e879eaa29496b766501b3a549a40ccc3d211)), closes [#368](https://github.com/romantech/syntax-analyzer/issues/368)
+* **editor:** align desktop sidebar panels ([#409](https://github.com/romantech/syntax-analyzer/issues/409)) ([37c8310](https://github.com/romantech/syntax-analyzer/commit/37c8310da377766ffac4619ef95b554553875de8))
+* **editor:** align mobile sentence layout ([#413](https://github.com/romantech/syntax-analyzer/issues/413)) ([7f59c87](https://github.com/romantech/syntax-analyzer/commit/7f59c874eedfda94b19e36dc2508542324914feb))
+* **editor:** prevent flicker when opening the first sample ([#408](https://github.com/romantech/syntax-analyzer/issues/408)) ([43fac03](https://github.com/romantech/syntax-analyzer/commit/43fac039332ce6e46f058b1d58c0a0a7cb932e8d))
+* **editor:** stabilize the sentence list layout ([#405](https://github.com/romantech/syntax-analyzer/issues/405)) ([75d62af](https://github.com/romantech/syntax-analyzer/commit/75d62afa11437e58b576817ec9f3ea9cb1986f1c))
+
 ## [1.13.1](https://github.com/romantech/syntax-analyzer/compare/v1.13.0...v1.13.1) (2026-12-11)
 
 
