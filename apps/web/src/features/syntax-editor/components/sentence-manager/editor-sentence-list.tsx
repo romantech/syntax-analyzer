@@ -3,14 +3,19 @@ import { useAtomValue } from 'jotai';
 import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useParams } from 'react-router';
+import { useLocation } from 'react-router';
 
 import { selectedAnalysisAtom } from '@/features/syntax-editor/store';
+import type { AnalysisSource } from '@/features/syntax-editor/types/analysis';
 import SentenceList from './sentence-list';
 
-export default function EditorSentenceList({ isTapMode = false }: { isTapMode?: boolean }) {
+interface EditorSentenceListProps {
+  source?: AnalysisSource;
+  isTapMode?: boolean;
+}
+
+export default function EditorSentenceList({ source, isTapMode = false }: EditorSentenceListProps) {
   const { t } = useTranslation();
-  const { source } = useParams();
   const { key } = useLocation();
   const current = useAtomValue(selectedAnalysisAtom);
   const [activeTab, setActiveTab] = useState(source === 'user' ? 'user' : 'sample');

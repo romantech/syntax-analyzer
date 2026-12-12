@@ -12,6 +12,10 @@ const userAnalysisStorage = createJSONStorage<TAnalysis[]>(() => window.localSto
 const emptyUserAnalyses: TAnalysis[] = [];
 const userAnalysesAtom = atom(emptyUserAnalyses);
 
+export function readStoredUserAnalyses() {
+  return userAnalysisStorage.getItem(userAnalysisListKey, emptyUserAnalyses);
+}
+
 userAnalysesAtom.onMount = (setAnalyses) => {
   const refresh = (event?: StorageEvent) => {
     try {
@@ -21,7 +25,7 @@ userAnalysesAtom.onMount = (setAnalyses) => {
       ) {
         return;
       }
-      setAnalyses(userAnalysisStorage.getItem(userAnalysisListKey, emptyUserAnalyses));
+      setAnalyses(readStoredUserAnalyses());
     } catch {
       // Keep the last loaded list if the browser blocks storage access.
     }
@@ -39,7 +43,7 @@ export function isSameUserAnalysis(saved: TAnalysis | undefined, opened: TAnalys
 
 export function isCurrentStoredUserAnalysis(opened: TAnalysis) {
   try {
-    const latest = userAnalysisStorage.getItem(userAnalysisListKey, emptyUserAnalyses);
+    const latest = readStoredUserAnalyses();
     return isSameUserAnalysis(
       latest.find(({ id }) => id === opened.id),
       opened,
@@ -55,7 +59,7 @@ const updateUserAnalysesAtom = atom(
     let updatedAnalyses: TAnalysis[];
     try {
       // A storage event from another tab may still be pending.
-      const latest = userAnalysisStorage.getItem(userAnalysisListKey, emptyUserAnalyses);
+      const latest = readStoredUserAnalyses();
       const next = update(latest);
       if (typeof next === 'string') return next;
       userAnalysisStorage.setItem(userAnalysisListKey, next);
