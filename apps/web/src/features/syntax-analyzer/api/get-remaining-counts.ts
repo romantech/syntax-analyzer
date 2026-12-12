@@ -5,6 +5,7 @@ import { axios } from '@/lib/axios';
 
 export type RemainingCountResponse = {
   analysis: number;
+  explanation?: number;
   random_sentence: number;
 };
 export const getRemainingCounts = async <T = RemainingCountResponse>() => {

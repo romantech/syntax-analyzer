@@ -110,6 +110,17 @@
     "userSentences": "추가한 문장",
     "wordLabel": "{{index}}번째 단어: {{token}}"
   },
+  "explanation": {
+    "collapse": "해설 접기",
+    "expand": "해설 보기",
+    "expressions": "표현",
+    "grammar": "문법",
+    "loading": "해설을 불러오는 중",
+    "open": "AI 번역과 해설 보기",
+    "remaining": "남은 해설 횟수 {{remaining}}회",
+    "translation": "문장 번역",
+    "words": "단어"
+  },
   "generator": {
     "addTopic": "토픽 등록",
     "copied": "클립보드에 복사되었습니다",

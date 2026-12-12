@@ -110,6 +110,17 @@
     "userSentences": "My sentences",
     "wordLabel": "Word {{index}}: {{token}}"
   },
+  "explanation": {
+    "collapse": "Hide notes",
+    "expand": "Show notes",
+    "expressions": "Phrases",
+    "grammar": "Grammar",
+    "loading": "Getting explanation",
+    "open": "Explain with AI",
+    "remaining": "Explanations left: {{remaining}}",
+    "translation": "Plain English",
+    "words": "Words"
+  },
   "generator": {
     "addTopic": "Add topic",
     "copied": "Copied to the clipboard",

@@ -65,8 +65,19 @@ test('목 API는 요청한 문장과 분석 토큰을 반환하고 성공한 요
   assert.equal(analysis.rootSegment.end, sentence.length);
   assert.deepEqual(analysis.rootSegment.constituents, []);
   assert.deepEqual(analysis.rootSegment.children, []);
+  const explain = (language: string) =>
+    fetch(`${base}api/analyzer/explanation`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sentence: sample.sentence, language }),
+    });
+  assert.equal((await explain('invalid')).status, 400);
+  const explanation = await explain('ko');
+  assert.equal(explanation.status, 200);
+  assert.deepEqual((await explanation.json()).expressions[0].indices, [1, 4]);
   assert.deepEqual(await remaining(), {
     analysis: before.analysis - 2,
+    explanation: before.explanation - 1,
     random_sentence: before.random_sentence - 1,
   });
 });

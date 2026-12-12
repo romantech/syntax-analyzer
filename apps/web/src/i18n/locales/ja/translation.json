@@ -110,6 +110,17 @@
     "userSentences": "追加した英文",
     "wordLabel": "{{index}}語目：{{token}}"
   },
+  "explanation": {
+    "collapse": "解説を閉じる",
+    "expand": "解説を見る",
+    "expressions": "表現",
+    "grammar": "文法",
+    "loading": "解説を読み込み中",
+    "open": "AI翻訳と解説を見る",
+    "remaining": "解説の残り回数 {{remaining}}回",
+    "translation": "文の翻訳",
+    "words": "単語"
+  },
   "generator": {
     "addTopic": "トピックを追加",
     "copied": "クリップボードにコピーしました",

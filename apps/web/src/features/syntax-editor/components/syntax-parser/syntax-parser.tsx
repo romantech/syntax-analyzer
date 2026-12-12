@@ -5,9 +5,11 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { TextPlaceholder, ThreeDotsWave, useTransitionLoading } from '@/base';
+import { getAnalysisTokenError } from '@/features/syntax-analyzer/schemes/analysis-form-schema';
 import {
   CONSTITUENT_DATA_ATTRS,
   deleteModeAtom,
+  hasAddedTagAtom,
   Sentence,
   selectedTagAtom,
   showFullTagNamesAtom,
@@ -26,6 +28,7 @@ import {
 } from '@/features/syntax-editor/helpers/overview-details';
 import AllTagsButton from './all-tags-button';
 import SegmentList, { hasOverviewTags } from './segment-list';
+import SentenceExplanation from './sentence-explanation';
 import '@/features/syntax-editor/styles/constituent.scss';
 
 export default function SyntaxParser({ isTapMode = false }: { isTapMode?: boolean }) {
@@ -72,13 +75,31 @@ function AnalysisSentence({
   const { i18n } = useTranslation();
   const sentenceRef = useRef<HTMLParagraphElement>(null);
   const sentenceId = useId();
+  const [highlighted, setHighlighted] = useState<number[]>([]);
   const showFullTagNames = useAtomValue(showFullTagNamesAtom);
   const [showAllTags, setShowAllTags] = useState(false);
   const [toggled, setToggled] = useState<ReadonlySet<number>>(() => new Set());
   const [previouslyVisibleTags, setPreviouslyVisibleTags] = useState<ReadonlySet<number>>();
   const selectedTag = useAtomValue(selectedTagAtom);
+  const hasTags = useAtomValue(hasAddedTagAtom);
   const deleteMode = useAtomValue(deleteModeAtom);
   const isEditing = !!selectedTag || deleteMode;
+  useEffect(() => {
+    if (!highlighted.length || isEditing) return;
+    const tokens = sentenceRef.current?.querySelectorAll<HTMLElement>('[data-explained]');
+    const first = tokens?.[0];
+    const last = tokens?.[tokens.length - 1];
+    const viewport = first?.closest('[role="region"]');
+    if (!first || !last || !viewport) return;
+    const { left } = first.getBoundingClientRect();
+    const { right } = last.getBoundingClientRect();
+    const view = viewport.getBoundingClientRect();
+    if (left < view.left || right > view.right) {
+      viewport.scrollBy({
+        left: left - view.left - Math.max(16, (view.width - (right - left)) / 2),
+      });
+    }
+  }, [highlighted, isEditing]);
   const showTagDescriptions = useAtomValue(tagInfoModeAtom) && !isEditing;
   const learningSegment = useMemo(
     () => (isAnalyzedByGPT ? getLearningSegment(segment, analysis.sentence) : segment),
@@ -167,13 +188,25 @@ function AnalysisSentence({
       >
         <SegmentList
           segment={displayedSegment}
-          tokenElements={TokenList({ sentence: analysis.sentence, isTapMode })}
+          tokenElements={TokenList({
+            sentence: analysis.sentence,
+            isTapMode,
+            highlighted: isEditing ? [] : highlighted,
+          })}
           overview={overviewDetails && { details: overviewDetails, toggle }}
           overviewBaseline={overviewBaseline}
           previouslyVisibleTags={isEditing ? undefined : previouslyVisibleTags}
           descriptionMode={showTagDescriptions ? (isTapMode ? 'tap' : 'hover') : undefined}
         />
       </Sentence>
+      {(analysis.source === 'sample' || hasTags) && !getAnalysisTokenError(analysis.sentence) && (
+        <SentenceExplanation
+          key={JSON.stringify([i18n.resolvedLanguage, analysis.sentence])}
+          sentence={analysis.sentence}
+          isTapMode={isTapMode}
+          onHighlight={setHighlighted}
+        />
+      )}
     </>
   );
 }

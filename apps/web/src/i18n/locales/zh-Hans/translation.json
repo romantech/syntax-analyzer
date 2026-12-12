@@ -110,6 +110,17 @@
     "userSentences": "我的句子",
     "wordLabel": "第 {{index}} 个单词：{{token}}"
   },
+  "explanation": {
+    "collapse": "收起讲解",
+    "expand": "查看讲解",
+    "expressions": "表达",
+    "grammar": "语法",
+    "loading": "正在获取讲解",
+    "open": "查看 AI 翻译和讲解",
+    "remaining": "剩余讲解次数 {{remaining}} 次",
+    "translation": "句子翻译",
+    "words": "单词"
+  },
   "generator": {
     "addTopic": "添加主题",
     "copied": "已复制到剪贴板",

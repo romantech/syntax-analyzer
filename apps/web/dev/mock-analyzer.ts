@@ -9,6 +9,7 @@ import editorSamples from '../../api/data/editor-samples.json' with { type: 'jso
 
 import { generateNumberID } from '../src/base/utils/identifier.ts';
 import { tokenJoiner } from '../src/base/utils/string.ts';
+import type { Explanation } from '../src/features/syntax-analyzer/api/get-explanation.ts';
 import {
   DAILY_ANALYSIS_LIMIT,
   DAILY_SENTENCE_LIMIT,
@@ -17,10 +18,53 @@ import {
   MIN_PICKER_SENTENCE,
 } from '../src/features/syntax-analyzer/constants/settings.ts';
 import type { TAnalysis } from '../src/features/syntax-editor/types/analysis.ts';
+import { isLanguage } from '../src/i18n/languages.ts';
 
 const relativeClauseSample = editorSamples.find(
   ({ id }) => id === '06Y2m64EK_Ti554mgq8An',
 ) as TAnalysis;
+
+const sampleExplanation: Explanation = {
+  translation: '그녀가 제안한 아이디어는 참신했다.',
+  words: [
+    {
+      term: 'proposed',
+      partOfSpeech: '동사',
+      meaning: '제안했다',
+      detail: 'propose의 과거형이에요. 제안한 대상은 앞에 나온 the idea예요.',
+      indices: [4],
+      example: null,
+    },
+    {
+      term: 'innovative',
+      partOfSpeech: '형용사',
+      meaning: '참신한, 혁신적인',
+      detail: 'was 뒤에서 아이디어가 기존 방식과 달리 새롭다는 점을 설명해요.',
+      indices: [6],
+      example: null,
+    },
+  ],
+  expressions: [
+    {
+      term: 'propose an idea',
+      partOfSpeech: '표현',
+      meaning: '아이디어를 제시하다',
+      detail: '관계절을 쓰면서 idea와 proposed가 떨어져 있어요.',
+      example: 'She proposed the idea.',
+      indices: [1, 4],
+    },
+  ],
+  grammar: [
+    {
+      term: '목적격 관계대명사',
+      partOfSpeech: null,
+      meaning: 'that은 생략할 수 있어요',
+      detail: 'that she proposed는 앞의 the idea를 꾸며요. that은 proposed의 목적어예요.',
+      example: 'The idea she proposed was innovative.',
+      indices: [2, 3, 4],
+    },
+  ],
+};
 
 const sampleSentences = [
   tokenJoiner(relativeClauseSample.sentence).trim(),
@@ -34,6 +78,7 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
   name: 'mock-analyzer',
   configureServer(server) {
     const counts = {
+      explanation: scenario === 'exhausted' ? 0 : 10,
       analysis: scenario === 'exhausted' ? 0 : DAILY_ANALYSIS_LIMIT,
       random_sentence: scenario === 'exhausted' ? 0 : DAILY_SENTENCE_LIMIT,
     };
@@ -47,6 +92,7 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
           'GET /api/analyzer/remaining-counts',
           'GET /api/analyzer/random-sentences',
           'GET /api/editor/samples',
+          'POST /api/analyzer/explanation',
           'POST /api/analyzer',
         ].includes(route)
       ) {
@@ -81,7 +127,7 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
         return send(200, sampleSentences.slice(0, count));
       }
 
-      let payload: { model?: unknown; sentence?: unknown };
+      let payload: { language?: unknown; model?: unknown; sentence?: unknown };
       try {
         request.setEncoding('utf8');
         let body = '';
@@ -97,10 +143,8 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
         return fail(400, 'Invalid JSON body.');
       }
 
-      const { model, sentence } = payload;
+      const { model, sentence, language } = payload;
       if (
-        typeof model !== 'string' ||
-        !['fast-ft', 'primary', 'primary-ft'].includes(model) ||
         !Array.isArray(sentence) ||
         sentence.length < 2 ||
         sentence.length > MAX_ANALYSIS_TOKENS ||
@@ -112,12 +156,26 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
         return fail(400, 'Invalid analysis request.');
       }
 
-      if (counts.analysis === 0) return fail(400, 'No remaining request count available.');
-      counts.analysis -= 1;
-
       const matchesSample =
         sentence.length === relativeClauseSample.sentence.length &&
         sentence.every((token, index) => token === relativeClauseSample.sentence[index]);
+      if (route === 'POST /api/analyzer/explanation') {
+        if (typeof language !== 'string' || !isLanguage(language))
+          return fail(400, 'Invalid language.');
+        if (!counts.explanation) return fail(400, 'No remaining request count available.');
+        counts.explanation--;
+        if (matchesSample && language === 'ko') return send(200, sampleExplanation);
+        return send(200, {
+          translation: `[Mock · ${language}] ${tokenJoiner(sentence)}`,
+          words: [],
+          expressions: [],
+          grammar: [],
+        } satisfies Explanation);
+      }
+      if (typeof model !== 'string' || !['fast-ft', 'primary', 'primary-ft'].includes(model))
+        return fail(400, 'Invalid analysis request.');
+      if (counts.analysis === 0) return fail(400, 'No remaining request count available.');
+      counts.analysis -= 1;
       const analysis: TAnalysis = {
         id: nanoid(),
         source: 'user',

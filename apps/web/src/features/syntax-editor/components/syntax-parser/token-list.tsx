@@ -4,9 +4,10 @@ import { Token } from '@/features/syntax-editor';
 interface TokensProps {
   sentence: string[];
   isTapMode: boolean;
+  highlighted: number[];
 }
 
-export default function TokenList({ sentence, isTapMode }: TokensProps) {
+export default function TokenList({ sentence, isTapMode, highlighted }: TokensProps) {
   const tokenCount = new Map<string, number>();
 
   return sentence.map((token, i) => {
@@ -23,6 +24,14 @@ export default function TokenList({ sentence, isTapMode }: TokensProps) {
     return (
       <Token
         token={token}
+        data-explained={highlighted.includes(i) || undefined}
+        css={{
+          '&[data-explained]': {
+            bg: 'yellow.muted',
+            color: 'fg',
+            boxShadow: 'inset 0 -2px {colors.yellow.500}',
+          },
+        }}
         key={tokenKey}
         paddingRight={spaceAfter}
         paddingLeft={spaceBefore}
