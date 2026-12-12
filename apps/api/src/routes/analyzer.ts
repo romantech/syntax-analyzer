@@ -3,6 +3,7 @@ import { analyzerController } from '@/controllers';
 
 export enum AnalyzerRoute {
   ANALYSIS = '/',
+  EXPLANATION = '/explanation',
   RANDOM_SENTENCES = '/random-sentences',
   REMAINING_COUNTS = '/remaining-counts',
 }
@@ -13,6 +14,11 @@ const analyzerRouter = Router();
 analyzerRouter.post(
   AnalyzerRoute.ANALYSIS,
   ...analyzerController.createAnalysis,
+);
+
+analyzerRouter.post(
+  AnalyzerRoute.EXPLANATION,
+  ...analyzerController.createExplanation,
 );
 
 /** 잔여 요청 횟수 */

@@ -180,22 +180,44 @@ Field validation returns HTTP 400 with an `errors` array. The `location` is `bod
 }
 ```
 
+### Explain a sentence
+
+`POST /analyzer/explanation` accepts the same tokenized `sentence` as syntax analysis and a required `language` of `ko`, `en`, `ja` or `zh-Hans`. The server uses `MODEL_FAST` and reads `analyzer:prompt` field `explanation` on every request. [Register the prompt](../../docs/api-integration.md#번역과-해설-api-배포) before deployment. A missing or blank prompt returns HTTP 500 and refunds the reservation. English requests get a plain English paraphrase.
+
+```json
+{ "sentence": ["Birds", "fly", "."], "language": "ko" }
+```
+
+HTTP 200 returns one translation and three lists. Each entry contains `term`, `partOfSpeech`, `meaning`, `detail`, `example` and `indices`. Indices are zero-based and sorted in ascending order. Nonadjacent tokens can belong to one expression. Each word has one index and a part of speech. Examples and non-word parts of speech may be null.
+
+```json
+{
+  "translation": "새들은 난다.",
+  "words": [],
+  "expressions": [],
+  "grammar": []
+}
+```
+
+The response contains 0–5 words, 0–3 expressions and 0–2 grammar notes. All three arrays may be empty when the translation is sufficient. The initial prompt favors CEFR B1 and above, including familiar words with less familiar meanings. Invalid output returns HTTP 502 and refunds the reservation. Each successful request uses one explanation credit.
+
 ### Shared quota behavior
 
-- The three analyzer endpoints accept `X-Analyzer-Browser: 1`. When cookie signing is configured, the API uses an existing signed anonymous browser cookie or issues a new one. The cookie lasts 30 days and identifies the same browser across networks. In production it uses `Secure`, `HttpOnly`, and `SameSite=Lax`.
+- The analyzer endpoints accept `X-Analyzer-Browser: 1`. When cookie signing is configured, the API uses an existing signed anonymous browser cookie or issues a new one. The cookie lasts 30 days and identifies the same browser across networks. In production it uses `Secure`, `HttpOnly`, and `SameSite=Lax`.
 - For requests without browser identification, the per-client balance is keyed by IP. The separate IP cap is shared by browser and legacy requests.
 
 | Operation                  | Shared | Per browser or legacy IP | Per-IP cap |
 | -------------------------- | -----: | -----------------------: | ---------: |
+| Sentence explanation       |    100 |                       10 |         20 |
 | Syntax analysis            |    100 |                       10 |         20 |
 | Random sentence generation |    100 |                       20 |         20 |
 
-- After validation, each analysis or generation request reserves one credit from each of the three quotas, including when a request generates multiple sentences.
+- After validation, each analysis, explanation or generation request reserves one credit from each of the three quotas, including when a request generates multiple sentences.
 - If any quota has insufficient credits, the API returns HTTP 400 with `{"status":"error","message":"No remaining request count available."}`.
 - An invalid stored quota balance can cause HTTP 500 with `{"status":"error","message":"Invalid stored analyzer quota."}`.
-- Both shared balances reset at the first balance lookup or reservation on a new date in Korea Standard Time.
+- All shared balances reset at the first balance lookup or reservation on a new date in Korea Standard Time.
 - Per-client and IP quotas expire 24 hours after initialization. Refunds for failed requests apply only to quota periods that are still active.
-- Analysis and generation requests have a 45-second deadline. At the deadline the API returns HTTP 504 with `{"status":"error","message":"Analyzer request timed out."}`. A refund may take effect after the response.
+- Analysis, explanation and generation requests have a 45-second deadline. At the deadline the API returns HTTP 504 with `{"status":"error","message":"Analyzer request timed out."}`. A refund may take effect after the response.
 
 ### Check remaining counts
 
@@ -215,11 +237,13 @@ GET /analyzer/remaining-counts
 ```json
 {
   "analysis": 10,
+  "explanation": 10,
   "random_sentence": 20
 }
 ```
 
 - `analysis` : Remaining count for syntax analysis
+- `explanation` counts remaining sentence explanations.
 - `random_sentence` : Remaining count for random sentence generation
 </details>
 

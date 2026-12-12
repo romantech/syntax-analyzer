@@ -8,19 +8,23 @@ import { ANALYZER_REDIS_SCHEMA } from './redisKeys';
 
 const { FIELDS, KEYS } = ANALYZER_REDIS_SCHEMA;
 const { REMAINING } = KEYS;
-const { ANALYSIS, RANDOM_SENTENCE } = ANALYZER_INIT_COUNTS;
+const { ANALYSIS, RANDOM_SENTENCE, EXPLANATION } = ANALYZER_INIT_COUNTS;
 const PERIOD_FIELD = '__quota_period';
 const INVALID_QUOTA = -1;
 const QUOTA_ARGS = [
   PERIOD_FIELD,
   FIELDS.ANALYSIS,
   FIELDS.RANDOM_SENTENCE,
+  FIELDS.EXPLANATION,
   ANALYSIS.TOTAL,
   RANDOM_SENTENCE.TOTAL,
+  EXPLANATION.TOTAL,
   ANALYSIS.PER_USER,
   RANDOM_SENTENCE.PER_USER,
+  EXPLANATION.PER_USER,
   ANALYSIS.PER_IP,
   RANDOM_SENTENCE.PER_IP,
+  EXPLANATION.PER_IP,
   ANALYZER_KEY_EXP,
 ] as const;
 
@@ -49,9 +53,11 @@ const parseQuotaCount = (value: unknown) => {
 
 const QUOTA_SETUP = `
 local total_key, user_key, ip_key = unpack(KEYS)
-local period_field, analysis_field, sentence_field, analysis_limit, sentence_limit,
-  user_analysis_limit, user_sentence_limit, ip_analysis_limit, ip_sentence_limit,
-  ttl, new_period = unpack(ARGV)
+local period_field, analysis_field, sentence_field, explanation_field,
+  analysis_limit, sentence_limit, explanation_limit,
+  user_analysis_limit, user_sentence_limit, user_explanation_limit,
+  ip_analysis_limit, ip_sentence_limit, ip_explanation_limit,
+  ttl, new_period, operation, amount = unpack(ARGV)
 
 local function ensure_total_quota()
   local seconds_per_day = 86400
@@ -63,12 +69,15 @@ local function ensure_total_quota()
   local previous_midnight = tonumber(period)
   if not previous_midnight or previous_midnight < midnight then
     period = tostring(midnight)
-    redis.call('HSET', total_key, period_field, period, analysis_field, analysis_limit, sentence_field, sentence_limit)
+    redis.call('HSET', total_key, period_field, period, analysis_field, analysis_limit, sentence_field, sentence_limit,
+      explanation_field, explanation_limit)
+  else
+    redis.call('HSETNX', total_key, explanation_field, explanation_limit)
   end
   return period
 end
 
-local function ensure_quota(key, analysis, sentences)
+local function ensure_quota(key, analysis, sentences, explanations)
   local period = redis.call('HGET', key, period_field)
   if period then
     return period
@@ -76,7 +85,7 @@ local function ensure_quota(key, analysis, sentences)
 
   if redis.call('EXISTS', key) == 0 then
     redis.call('HSET', key, period_field, new_period,
-      analysis_field, analysis, sentence_field, sentences)
+      analysis_field, analysis, sentence_field, sentences, explanation_field, explanations)
     redis.call('EXPIRE', key, ttl)
   else
     -- Keys created by the old lookup may have balances and an expiry but no period.
@@ -85,19 +94,21 @@ local function ensure_quota(key, analysis, sentences)
   return new_period
 end
 
-local function read_quota(key, analysis, sentences)
-  local counts = redis.call('HMGET', key, analysis_field, sentence_field)
+local function read_quota(key, analysis, sentences, explanations)
+  local counts = redis.call('HMGET', key, analysis_field, sentence_field, explanation_field)
   if not counts[1] and not counts[2] and redis.call('EXISTS', key) == 0 then
-    return {analysis, sentences}
+    return {analysis, sentences, explanations}
   end
+  -- Active keys from before explanations retain their original TTL and balances.
+  counts[3] = counts[3] or explanations
   return counts
 end
 `;
 
 const RESERVE_QUOTA = `${QUOTA_SETUP}
 local reservation_key = KEYS[4]
-local field = ARGV[12]
-local cost = tonumber(ARGV[13])
+local field = operation
+local cost = tonumber(amount)
 local reservation = redis.call('GET', reservation_key)
 
 if reservation == 'cancelled' then
@@ -117,10 +128,10 @@ local function parse_count(value)
 end
 
 local total_period = ensure_total_quota()
-local field_index = field == analysis_field and 1 or 2
+local field_index = field == analysis_field and 1 or field == sentence_field and 2 or 3
 local total = parse_count(redis.call('HGET', total_key, field))
-local ip = parse_count(read_quota(ip_key, ip_analysis_limit, ip_sentence_limit)[field_index])
-local user = parse_count(read_quota(user_key, user_analysis_limit, user_sentence_limit)[field_index])
+local ip = parse_count(read_quota(ip_key, ip_analysis_limit, ip_sentence_limit, ip_explanation_limit)[field_index])
+local user = parse_count(read_quota(user_key, user_analysis_limit, user_sentence_limit, user_explanation_limit)[field_index])
 if not total or not ip or not user then
   return ${INVALID_QUOTA}
 end
@@ -129,12 +140,12 @@ if total < cost then
   return 0
 end
 
-local ip_period = ensure_quota(ip_key, ip_analysis_limit, ip_sentence_limit)
+local ip_period = ensure_quota(ip_key, ip_analysis_limit, ip_sentence_limit, ip_explanation_limit)
 if ip < cost then
   return 0
 end
 
-local user_period = ensure_quota(user_key, user_analysis_limit, user_sentence_limit)
+local user_period = ensure_quota(user_key, user_analysis_limit, user_sentence_limit, user_explanation_limit)
 if user < cost then
   return 0
 end
@@ -170,15 +181,15 @@ redis.call('SET', reservation_key, 'cancelled', 'EX', ttl)
 
 const READ_QUOTA = `${QUOTA_SETUP}
 ensure_total_quota()
-local total = redis.call('HMGET', total_key, analysis_field, sentence_field)
+local total = redis.call('HMGET', total_key, analysis_field, sentence_field, explanation_field)
 
-if ARGV[12] == 'legacy' and total[1] and total[2] then
-  ensure_quota(user_key, user_analysis_limit, user_sentence_limit)
+if operation == 'legacy' and total[1] and total[2] then
+  ensure_quota(user_key, user_analysis_limit, user_sentence_limit, user_explanation_limit)
 end
 
-local user = read_quota(user_key, user_analysis_limit, user_sentence_limit)
-local ip = read_quota(ip_key, ip_analysis_limit, ip_sentence_limit)
-return {total[1], total[2], user[1], user[2], ip[1], ip[2]}
+local user = read_quota(user_key, user_analysis_limit, user_sentence_limit, user_explanation_limit)
+local ip = read_quota(ip_key, ip_analysis_limit, ip_sentence_limit, ip_explanation_limit)
+return {total[1], total[2], total[3], user[1], user[2], user[3], ip[1], ip[2], ip[3]}
 `;
 
 export const createAnalyzerQuota = (redis: Pick<Redis, 'eval'>) => {
@@ -244,19 +255,27 @@ export const createAnalyzerQuota = (redis: Pick<Redis, 'eval'>) => {
       randomUUID(),
       client.browserId ? 'browser' : 'legacy',
     );
-    if (!Array.isArray(counts) || counts.length !== 6)
+    if (!Array.isArray(counts) || counts.length !== 9)
       return invalidQuotaData();
 
     const [
       totalAnalysis,
       totalSentences,
+      totalExplanations,
       userAnalysis,
       userSentences,
+      userExplanations,
       ipAnalysis,
       ipSentences,
+      ipExplanations,
     ] = counts.map(parseQuotaCount);
     return {
       analysis: Math.min(totalAnalysis, userAnalysis, ipAnalysis),
+      explanation: Math.min(
+        totalExplanations,
+        userExplanations,
+        ipExplanations,
+      ),
       random_sentence: Math.min(totalSentences, userSentences, ipSentences),
     };
   };
