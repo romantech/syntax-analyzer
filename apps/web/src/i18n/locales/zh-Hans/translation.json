@@ -101,6 +101,7 @@
     "switchSentenceConfirm": "未保存的标签更改将会丢失。",
     "tagAbbreviations": "缩写",
     "tagDescriptions": "标签说明",
+    "tapCrossingRange": "所选范围与现有短语或从句的范围交叉。请调整选择范围。",
     "tapInstructions": "选择标签，轻点单词，然后选择应用。",
     "tapToDelete": "轻点要删除的标签缩写。",
     "toolbar": "标注工具栏",

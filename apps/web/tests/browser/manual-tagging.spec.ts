@@ -127,3 +127,66 @@ test('tap picker disables tags on the current range and re-enables them after de
   await apply.tap();
   await expect(verbLabel).toHaveCount(1);
 });
+
+for (const theme of ['light', 'dark']) {
+  test(`a crossing tap range shows a persistent warning (${theme})`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'Mobile tap interaction');
+    await page.addInitScript((mode) => {
+      localStorage.setItem('syntax-analyzer-language', 'ko');
+      localStorage.setItem('chakra-ui-color-mode', mode);
+    }, theme);
+    await page.clock.install();
+    await page.goto('/editor/sample/0');
+    await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`));
+
+    const region = page.getByRole('region', { name: '구문 문장' });
+    const toolbar = page.getByRole('region', { name: '태깅 도구막대' });
+    const picker = toolbar.getByRole('button', { name: /^태그 선택/ });
+    const apply = toolbar.getByRole('button', { name: '적용', exact: true });
+    const cancel = toolbar.getByRole('button', { name: '선택 취소' });
+    const undo = toolbar.getByRole('button', { name: '실행 취소', exact: true });
+    const notice = toolbar.getByRole('alert');
+    const start = region.getByRole('button', { name: '2번째 단어: warming' });
+    const end = region.getByRole('button', { name: '3번째 단어: is' });
+
+    await picker.tap();
+    await page.getByRole('dialog').getByRole('button', { name: '동사', exact: true }).tap();
+    await start.tap();
+    await end.tap();
+    await expect(notice).toBeHidden();
+    await apply.tap();
+    await expect(notice).toHaveText('기존 구·절과 범위가 교차해요. 선택 범위를 바꿔 주세요.');
+    await expect(undo).toBeDisabled();
+    await expect(toolbar.getByRole('status')).toContainText('warming is');
+    await expect(start).toHaveAttribute('aria-pressed', 'true');
+    await expect(end).toHaveAttribute('aria-pressed', 'true');
+    await expect(notice).toBeInViewport({ ratio: 1 });
+    await expect(picker).toBeInViewport({ ratio: 1 });
+    await expect(apply).toBeInViewport({ ratio: 1 });
+    await expect(cancel).toBeInViewport({ ratio: 1 });
+
+    await page.clock.fastForward(2_000);
+    await end.tap();
+    await expect(notice).toBeVisible();
+    await start.tap();
+    await expect(notice).toBeHidden();
+
+    await end.tap();
+    await apply.tap();
+    await expect(notice).toBeVisible();
+    await cancel.tap();
+    await expect(notice).toBeHidden();
+    await expect(apply).toBeDisabled();
+
+    await start.tap();
+    await end.tap();
+    await expect(notice).toBeHidden();
+    await start.tap();
+    await apply.tap();
+    const containedVerb = region.locator(
+      '[data-segment-begin="0"][data-segment-end="2"] [data-segment-begin="1"][data-segment-end="2"] [data-constituent-label="verb"]',
+    );
+    await expect(containedVerb).toHaveCount(1);
+    await expect(undo).toBeEnabled();
+  });
+}

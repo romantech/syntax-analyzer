@@ -83,24 +83,27 @@ export const updateSegmentHistoryAndIndexAtom = atom(
   },
 );
 
-export const applySelectedTagAtom = atom(null, (get, set, begin: number, end: number) => {
-  const segment = get(currentSegmentFromHistoryAtom);
-  const selectedTag = get(selectedTagAtom);
-  if (!segment || !selectedTag) return;
+export const applySelectedTagAtom = atom(
+  null,
+  (get, set, begin: number, end: number, interaction: 'drag' | 'tap') => {
+    const segment = get(currentSegmentFromHistoryAtom);
+    const selectedTag = get(selectedTagAtom);
+    if (!segment || !selectedTag) return;
 
-  if (!validateSelectionBounds(segment, begin, end)) {
-    set(showTaggingFeedbackAtom, { begin, end, reason: 'crossing' });
-    return;
-  }
+    if (!validateSelectionBounds(segment, begin, end)) {
+      set(showTaggingFeedbackAtom, { begin, end, reason: 'crossing', interaction });
+      return;
+    }
 
-  if (getTagLabelsAtRange(segment, begin, end).includes(selectedTag.label)) {
-    set(showTaggingFeedbackAtom, { begin, end, reason: 'duplicate' });
-    return;
-  }
+    if (getTagLabelsAtRange(segment, begin, end).includes(selectedTag.label)) {
+      set(showTaggingFeedbackAtom, { begin, end, reason: 'duplicate', interaction });
+      return;
+    }
 
-  const constituent = generateConstituent(selectedTag, begin, end);
-  set(updateSegmentHistoryAndIndexAtom, addConstituent(segment, begin, end, constituent));
-});
+    const constituent = generateConstituent(selectedTag, begin, end);
+    set(updateSegmentHistoryAndIndexAtom, addConstituent(segment, begin, end, constituent));
+  },
+);
 
 export const undoRedoAbilityAtom = atom((get) => {
   const index = get(segmentHistoryIndexAtom);

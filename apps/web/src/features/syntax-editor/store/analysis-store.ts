@@ -125,15 +125,23 @@ export const saveSelectedAnalysisSegmentAtom = atom(
   },
 );
 
-type TaggingFeedback = { begin: number; end: number; reason: 'crossing' | 'duplicate' };
+type TaggingFeedback = {
+  begin: number;
+  end: number;
+  reason: 'crossing' | 'duplicate';
+  interaction: 'drag' | 'tap';
+};
 
 export const taggingFeedbackAtom = atom<TaggingFeedback | null>(null);
 
-const debouncedClearTaggingFeedback = debounce((_get: Getter, set: Setter) => {
-  set(taggingFeedbackAtom, null);
-}, INVALID_POPUP_DELAY);
+const debouncedClearTaggingFeedback = debounce(
+  (get: Getter, set: Setter, feedback: TaggingFeedback) => {
+    if (get(taggingFeedbackAtom) === feedback) set(taggingFeedbackAtom, null);
+  },
+  INVALID_POPUP_DELAY,
+);
 
 export const showTaggingFeedbackAtom = atom(null, (get, set, feedback: TaggingFeedback) => {
   set(taggingFeedbackAtom, feedback);
-  debouncedClearTaggingFeedback(get, set);
+  if (feedback.interaction === 'drag') debouncedClearTaggingFeedback(get, set, feedback);
 });
