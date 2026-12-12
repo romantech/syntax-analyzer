@@ -67,19 +67,23 @@ test('navigation keeps focus and hover when the initial page finishes loading', 
   await page.goto('/', { waitUntil: 'commit' });
   const sentences = page.getByRole('navigation').getByRole('link', { name: 'Sentences' });
   await sentences.focus();
+  const initialColor = await sentences.evaluate((tab) => getComputedStyle(tab).color);
   if (!isMobile) await sentences.hover();
-  const background = await sentences.evaluate(async (tab) => {
+  const color = await sentences.evaluate(async (tab) => {
     await Promise.all(tab.getAnimations().map((animation) => animation.finished));
-    return getComputedStyle(tab).backgroundColor;
+    return getComputedStyle(tab).color;
   });
 
   home.resolve();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(sentences).toBeFocused();
   if (!isMobile) {
-    expect(background).not.toBe('rgba(0, 0, 0, 0)');
-    expect(await sentences.evaluate((tab) => getComputedStyle(tab).backgroundColor)).toBe(
-      background,
+    expect(color).not.toBe(initialColor);
+    await expect(sentences).toHaveCSS('color', color);
+    await expect(sentences).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(sentences.getByText('Sentences')).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)',
     );
   }
 });
