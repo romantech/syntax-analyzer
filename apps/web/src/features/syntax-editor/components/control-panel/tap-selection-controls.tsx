@@ -1,4 +1,5 @@
 import {
+  Alert,
   Button,
   CloseButton,
   Drawer,
@@ -99,6 +100,12 @@ export default function TapSelectionControls({
               t('editor.pickRange')
             ))}
         </Text>
+        {feedback?.interaction === 'tap' && feedback.reason === 'crossing' && (
+          <Alert.Root role="alert" status="warning" colorPalette="yellow" px={3} py={2} gap={2}>
+            <Alert.Indicator aria-hidden />
+            <Alert.Description>{t('editor.tapCrossingRange')}</Alert.Description>
+          </Alert.Root>
+        )}
         <HStack>
           <Drawer.Trigger asChild>
             <Button
@@ -124,7 +131,7 @@ export default function TapSelectionControls({
             px={3}
             disabled={!range || !selectedTag || appliedTags.includes(selectedTag.label)}
             onClick={() => {
-              applyTag(begin, end);
+              applyTag(begin, end, 'tap');
               focusSentence();
             }}
           >
@@ -134,11 +141,6 @@ export default function TapSelectionControls({
             {t('editor.clearSelection')}
           </Button>
         </HStack>
-        {range && feedback?.reason === 'crossing' && feedback.end === end && (
-          <Text role="alert" color="fg.muted" fontSize="sm">
-            {t('editor.crossingRange')}
-          </Text>
-        )}
         <EditorActions isTapMode />
       </Stack>
       <Portal>

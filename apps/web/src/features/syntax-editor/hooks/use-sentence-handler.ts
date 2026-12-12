@@ -77,7 +77,7 @@ export const useSentenceHandler = (isTapMode: boolean) => {
     setPointerRange(getTokenRange(index, index));
     const range = getTokenRange(mouseStartIndex.current, index);
     if (!range || isDoubleClicked(e)) return;
-    applySelectedTag(...range);
+    applySelectedTag(...range, 'drag');
     clearSelection();
   };
 

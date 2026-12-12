@@ -101,6 +101,7 @@
     "switchSentenceConfirm": "保存していないタグの変更は失われます。",
     "tagAbbreviations": "略称",
     "tagDescriptions": "タグの説明",
+    "tapCrossingRange": "選択範囲が既存の句や節の範囲と交差しています。選択範囲を変更してください。",
     "tapInstructions": "タグを選び、単語をタップしてから「適用」を押してください。",
     "tapToDelete": "削除するタグの略語をタップしてください。",
     "toolbar": "タグ付けツールバー",

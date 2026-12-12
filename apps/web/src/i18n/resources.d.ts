@@ -103,6 +103,7 @@ export default interface Resources {
       "switchSentenceConfirm": "저장하지 않은 태깅 변경사항은 사라져요.",
       "tagAbbreviations": "약칭",
       "tagDescriptions": "태그 설명",
+      "tapCrossingRange": "기존 구·절과 범위가 교차해요. 선택 범위를 바꿔 주세요.",
       "tapInstructions": "태그를 고르고 단어를 탭한 뒤 적용하세요.",
       "tapToDelete": "지울 태그의 약어를 탭하세요.",
       "toolbar": "태깅 도구막대",

@@ -101,6 +101,7 @@
     "switchSentenceConfirm": "Your unsaved tag changes will be lost.",
     "tagAbbreviations": "Abbreviations",
     "tagDescriptions": "Tag descriptions",
+    "tapCrossingRange": "This selection crosses an existing phrase or clause. Change the selected range.",
     "tapInstructions": "Choose a tag, tap the words, then select Apply.",
     "tapToDelete": "Tap the abbreviation of the tag you want to delete.",
     "toolbar": "Tagging toolbar",

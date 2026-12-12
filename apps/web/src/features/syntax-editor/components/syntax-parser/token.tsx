@@ -25,10 +25,11 @@ export default function Token({ token, index, isTapMode, ...textProps }: TokenPr
   const canSelect = isTapMode && !!selectedTag && !isDeleteMode;
   const isSelected =
     canSelect && range && index >= Math.min(...range) && index <= Math.max(...range);
-  const showFeedback = !isTapMode && !!feedback && feedback.end - 1 === index;
+  const showFeedback = !isTapMode && feedback?.interaction === 'drag' && feedback.end - 1 === index;
   const isDuplicate =
     !isTapMode &&
-    feedback?.reason === 'duplicate' &&
+    feedback?.interaction === 'drag' &&
+    feedback.reason === 'duplicate' &&
     index >= feedback.begin &&
     index < feedback.end;
   const dataAttrs = { [CONSTITUENT_DATA_ATTRS.INDEX]: index };
