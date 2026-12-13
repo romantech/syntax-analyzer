@@ -85,12 +85,20 @@ test('opening the editor keeps the sentence region visible while the first sampl
   await page.getByRole('link', { name: 'Editor', exact: true }).click();
 
   const structure = page.getByRole('region', { name: 'Sentence structure' });
-  await expect(structure.getByRole('status')).toHaveText('Loading sample sentences…');
+  const status = structure.getByRole('status').filter({ hasText: 'Loading sample sentences…' });
+  await expect(status).toBeVisible();
+  await expect(status).toHaveCSS('opacity', '1');
+  const spinner = status.locator('[aria-hidden="true"]');
+  await expect(spinner).toBeVisible();
+  await expect(spinner).toHaveCSS('animation-name', 'none');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(spinner).toHaveCSS('animation-name', 'spin');
   const loadingRegion = await structure.elementHandle();
 
   response.resolve();
   await expect(page).toHaveURL(`/editor/sample/${samples[0].id}`);
   await expect(structure.getByText('Global', { exact: true })).toBeVisible();
+  await expect(status).toBeHidden();
   assert.equal(
     await loadingRegion.evaluate((region) => region.isConnected),
     true,
