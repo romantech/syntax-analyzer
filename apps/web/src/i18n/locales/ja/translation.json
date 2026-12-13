@@ -117,13 +117,13 @@
     "expressions": "表現",
     "grammar": "文法",
     "loading": "解説を読み込み中",
-    "notesBadge": "翻訳・解説",
+    "notesBadge": "Explained",
     "open": "AI翻訳と解説を見る",
     "readError": "保存済みの翻訳と解説を読み込めませんでした。",
     "remaining": "解説の残り回数 {{remaining}}回",
     "saveError": "このブラウザーに翻訳と解説を保存できませんでした。",
     "translation": "文の翻訳",
-    "translationBadge": "翻訳",
+    "translationBadge": "Translated",
     "words": "単語"
   },
   "generator": {

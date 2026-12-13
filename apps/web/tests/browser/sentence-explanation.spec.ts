@@ -107,7 +107,10 @@ test('a translation without notes has no empty tabs, highlight or notes toggle',
   await expect(region.locator('[data-explained]')).toHaveCount(0);
   if (isMobile) await page.getByRole('button', { name: '문장 목록' }).click();
   await expect(
-    page.getByRole('tabpanel').locator('a[aria-current="page"]').getByText('번역', { exact: true }),
+    page
+      .getByRole('tabpanel')
+      .locator('a[aria-current="page"]')
+      .getByText('Translated', { exact: true }),
   ).toBeVisible();
 });
 
@@ -168,7 +171,7 @@ test('a changed sample with the same ID does not show the old explanation or bad
   if (isMobile) await page.getByRole('button', { name: '문장 목록' }).click();
   const current = page.getByRole('tabpanel').locator('a[aria-current="page"]');
   await expect(current).toContainText('Global warming');
-  await expect(current).not.toContainText('번역');
+  await expect(current).not.toContainText(/Explained|Translated/);
   expect(calls).toBe(1);
 });
 
@@ -223,7 +226,7 @@ test('aborted storage writes keep the result visible without adding a badge', as
   await expect(page.getByText(explanation.translation)).toBeVisible();
   if (isMobile) await page.getByRole('button', { name: '문장 목록' }).click();
   await expect(page.getByRole('tabpanel').locator('a[aria-current="page"]')).not.toContainText(
-    '번역·해설',
+    /Explained|Translated/,
   );
 });
 
@@ -282,7 +285,7 @@ for (const bulk of [false, true]) {
     await page.goto('/analyzer');
     const list = page.getByRole('tabpanel', { name: '추가한 문장' });
     await expect(list.getByText('AI', { exact: true })).toBeVisible();
-    await expect(list.getByText('번역·해설', { exact: true })).toBeVisible();
+    await expect(list.getByText('Explained', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: bulk ? '전체 삭제' : /^문장 삭제:/ }).click();
     await page
       .getByRole('alertdialog')

@@ -117,13 +117,13 @@
     "expressions": "표현",
     "grammar": "문법",
     "loading": "해설을 불러오는 중",
-    "notesBadge": "번역·해설",
+    "notesBadge": "Explained",
     "open": "AI 번역과 해설 보기",
     "readError": "저장된 번역과 해설을 불러오지 못했어요.",
     "remaining": "남은 해설 횟수 {{remaining}}회",
     "saveError": "이 브라우저에 번역과 해설을 저장하지 못했어요.",
     "translation": "문장 번역",
-    "translationBadge": "번역",
+    "translationBadge": "Translated",
     "words": "단어"
   },
   "generator": {

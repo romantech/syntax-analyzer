@@ -277,9 +277,8 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                       {analysis.isAnalyzedByGPT && <Badge colorPalette="orange">AI</Badge>}
                       {badge && (
                         <Badge
-                          variant="surface"
-                          colorPalette="teal"
-                          lang={language}
+                          colorPalette={badge === 'notes' ? 'purple' : 'blue'}
+                          lang="en"
                           textTransform="none"
                         >
                           {badge === 'notes'
