@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.16.0](https://github.com/romantech/syntax-analyzer/compare/v1.15.0...v1.16.0) (2026-12-13)
+
+
+### Features
+
+* **web:** auto-save AI analyses and explanations ([#429](https://github.com/romantech/syntax-analyzer/issues/429)) ([a7a7ff6](https://github.com/romantech/syntax-analyzer/commit/a7a7ff6db4135128025a77d03064f1826c09c7aa))
+
+
+### Bug Fixes
+
+* **editor:** keep expanded tags above the translation ([#424](https://github.com/romantech/syntax-analyzer/issues/424)) ([7b2293a](https://github.com/romantech/syntax-analyzer/commit/7b2293af491032321e8ee77fa78adb19fca1df82))
+* **editor:** prevent mobile explanation highlights from overlapping tags ([#431](https://github.com/romantech/syntax-analyzer/issues/431)) ([1b9db19](https://github.com/romantech/syntax-analyzer/commit/1b9db1946f12879a7a9421dbe86b490f9076bfd0))
+* refine analyzer prompts and preserve ambiguous contractions ([#426](https://github.com/romantech/syntax-analyzer/issues/426)) ([0b9460c](https://github.com/romantech/syntax-analyzer/commit/0b9460ceb817a772c26b3a03023ca2099164c1a3))
+* **web:** distinguish translation and explanation badges ([#432](https://github.com/romantech/syntax-analyzer/issues/432)) ([bfbed2a](https://github.com/romantech/syntax-analyzer/commit/bfbed2afb0f1ab94b48653f0efeb4b964f57495a))
+* **web:** prevent nav hover flicker and center the editor tab label ([#427](https://github.com/romantech/syntax-analyzer/issues/427)) ([abb92b1](https://github.com/romantech/syntax-analyzer/commit/abb92b15ea3487f7e9cdfae34d06fbfc86fc8973))
+* **web:** remove hover backgrounds from navigation tabs ([#428](https://github.com/romantech/syntax-analyzer/issues/428)) ([8ae28bc](https://github.com/romantech/syntax-analyzer/commit/8ae28bc948f7eb1c98c1a68b0775810a18cc6df0))
+
 ## [1.15.0](https://github.com/romantech/syntax-analyzer/compare/v1.14.0...v1.15.0) (2026-12-12)
 
 
