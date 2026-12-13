@@ -29,6 +29,8 @@ Syntax Analyzer is a web app that automatically analyzes English sentence struct
 - Use the **syntax editor** to visualize and edit sentence structure with more than 30 grammar tags. Sentences you add are stored in your browser. Select **Editor** in the top navigation to reopen the last sentence you viewed in the same browser tab.
 - Use the **sentence generator** to get random English sentences on a topic you enter.
 
+AI analysis is saved automatically. Use **Save tags** to keep manual edits. Translations and notes are saved in this browser for each display language. Reopening them uses no additional credits.
+
 > [!NOTE]
 > - The app expands some contractions before analysis (e.g., `I'll` → `I will`).
 > - The app preserves ambiguous `'s` and `'d` endings. In sentences ending with a question mark, it also keeps `n't` intact, as in `Can't we go?`.

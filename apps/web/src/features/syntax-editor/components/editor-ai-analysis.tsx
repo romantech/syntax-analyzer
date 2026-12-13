@@ -24,6 +24,7 @@ import {
   isSameUserAnalysis,
   isSegmentTouchedAtom,
   resetControlPanelAtom,
+  saveHistorySegmentAtom,
   segmentHistoryAtom,
   selectedAnalysisAtom,
   updateSegmentHistoryAndIndexAtom,
@@ -90,7 +91,7 @@ export default function EditorAiAnalysis({
         request.selected !== analysisStore.get(selectedAnalysisAtom) ||
         request.history !== analysisStore.get(segmentHistoryAtom) ||
         analysisStore.get(isSegmentTouchedAtom) ||
-        !isCurrentStoredUserAnalysis(request.selected)
+        isCurrentStoredUserAnalysis(request.selected) === false
       ) {
         showToast({ title: t('editor.aiAnalysisSkipped'), status: 'error' });
         return;
@@ -104,8 +105,13 @@ export default function EditorAiAnalysis({
       }
       analysisStore.set(resetControlPanelAtom);
       analysisStore.set(updateSegmentHistoryAndIndexAtom, result.rootSegment, true);
+      const saved = analysisStore.set(saveHistorySegmentAtom);
       sentenceRegionRef.current?.focus({ preventScroll: true });
-      showToast({ title: t('editor.aiAnalysisApplied'), status: 'success' });
+      if (saved === 'saved') {
+        showToast({ title: t('editor.aiAnalysisApplied'), status: 'success' });
+      } else {
+        showToast({ title: t('editor.sentenceChangesSaveError'), status: 'error' });
+      }
     },
     onError: () => void queryClient.invalidateQueries({ queryKey: REMAINING_COUNT_BASE_KEY }),
   });

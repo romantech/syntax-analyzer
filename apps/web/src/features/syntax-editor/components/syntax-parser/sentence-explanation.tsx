@@ -3,21 +3,25 @@ import { ChevronDown, Languages } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRemainingCountQuery } from '@/features/syntax-analyzer';
+import { hasExplanationDetails } from '@/features/syntax-analyzer/api/explanation-storage';
 import {
   type Explanation,
   type ExplanationItem,
   useExplanation,
 } from '@/features/syntax-analyzer/api/get-explanation';
+import type { TAnalysis } from '@/features/syntax-editor/types/analysis';
 import { getActiveLanguage } from '@/i18n';
 
 type Highlight = (indices: number[]) => void;
 
 export default function SentenceExplanation({
-  sentence,
+  analysis,
+  canRequest,
   isTapMode,
   onHighlight,
 }: {
-  sentence: string[];
+  analysis: TAnalysis;
+  canRequest: boolean;
   isTapMode: boolean;
   onHighlight: Highlight;
 }) {
@@ -25,21 +29,31 @@ export default function SentenceExplanation({
   const contentId = useId();
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState(true);
-  const { data, isFetching, isError, refetch } = useExplanation(sentence, getActiveLanguage(i18n));
-  const hasDetails = data && data.words.length + data.expressions.length + data.grammar.length > 0;
-  const counts = useRemainingCountQuery();
+  const { data, saved, request } = useExplanation(analysis, getActiveLanguage(i18n));
+  const hasDetails = data && hasExplanationDetails(data);
+  const counts = useRemainingCountQuery({ enabled: canRequest && saved.isSuccess && !data });
   const remaining = counts.data?.explanation;
-  const exhausted = !data && remaining === 0;
-  const failed = !data && (isError || counts.isError);
+  const isFetching = saved.isFetching || request.isFetching;
+  const exhausted = !data && !saved.isError && remaining === 0;
+  const failed = !data && (saved.isError || request.isError || counts.isError);
+  if (!data && (!canRequest || saved.isPending)) return null;
   // Older API deployments do not yet support explanations.
-  if (!data && counts.data && remaining === undefined) return null;
+  if (!data && !saved.isError && counts.data && remaining === undefined) return null;
 
   const toggle = async () => {
     if (data) {
       setOpen(!open);
       return;
     }
-    const result = await refetch();
+    // Check for results saved in another tab before spending a credit.
+    const latest = await saved.refetch();
+    if (latest.isError) return;
+    if (latest.data) {
+      setOpen(true);
+      return;
+    }
+    if (!remaining) return;
+    const result = await request.refetch();
     if (result.isSuccess) setOpen(true);
     else if (result.isError) void counts.refetch();
   };
@@ -63,8 +77,8 @@ export default function SentenceExplanation({
           color="teal.fg"
           aria-expanded={open}
           aria-controls={contentId}
-          disabled={!data && !remaining}
-          loading={isFetching}
+          disabled={!data && (saved.isFetching || saved.isError || !remaining)}
+          loading={request.isFetching}
           loadingText={t('explanation.loading')}
           onClick={toggle}
         >
@@ -96,7 +110,7 @@ export default function SentenceExplanation({
             />
           </Button>
         )}
-        {!data && remaining !== undefined && (
+        {!data && !saved.isError && remaining !== undefined && (
           <Text role="status" fontSize="sm" color="fg.muted">
             {t('explanation.remaining', { remaining })}
           </Text>
@@ -111,13 +125,21 @@ export default function SentenceExplanation({
         !isFetching && (
           <Flex align="center" gap={2} flexWrap="wrap">
             <Text role="alert" fontSize="sm" color="fg.error">
-              {counts.isError ? t('analyzer.quotaError') : t('common.requestError')}
+              {saved.isError
+                ? t('explanation.readError')
+                : counts.isError
+                  ? t('analyzer.quotaError')
+                  : t('common.requestError')}
             </Text>
             <Button
               size="sm"
               minH={11}
               variant="ghost"
-              onClick={() => (counts.isError ? void counts.refetch() : void toggle())}
+              onClick={() => {
+                if (saved.isError) void saved.refetch();
+                else if (counts.isError) void counts.refetch();
+                else void toggle();
+              }}
             >
               {t('common.tryAgain')}
             </Button>

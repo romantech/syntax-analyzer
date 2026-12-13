@@ -8,6 +8,7 @@ import {
   useDisclosure,
 } from '@chakra-ui/react';
 import { SquarePen, Trash2 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 
@@ -36,7 +37,7 @@ interface DeletableSentenceProps {
   onDelete: () => void;
   hideDeleteButton?: boolean;
   sentence: string[] | string;
-  showGPTBadge: boolean;
+  badges: ReactNode;
   createdAt?: string;
 }
 
@@ -45,7 +46,7 @@ export default function DeletableSentence({
   sentence,
   createdAt,
   onDelete,
-  showGPTBadge,
+  badges,
   hideDeleteButton = false,
 }: DeletableSentenceProps) {
   const { t } = useTranslation();
@@ -58,13 +59,13 @@ export default function DeletableSentence({
         <Text lang="en" overflowWrap="anywhere">
           {sentenceText}
         </Text>
-        {(createdAt || showGPTBadge) && (
+        {(createdAt || badges) && (
           <HStack as="span" gap={1.5} flexWrap="wrap">
             {createdAt && <DateChip date={createdAt} h={5} />}
             {createdAt && isLessThanAgo(createdAt, NEW_BADGE_DISPLAY_DURATION) && (
               <Badge colorPalette="teal">{t('editor.newBadge')}</Badge>
             )}
-            {showGPTBadge && <Badge colorPalette="orange">AI</Badge>}
+            {badges}
           </HStack>
         )}
       </Stack>

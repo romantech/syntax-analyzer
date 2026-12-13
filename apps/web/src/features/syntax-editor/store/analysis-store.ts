@@ -49,7 +49,8 @@ export function isCurrentStoredUserAnalysis(opened: TAnalysis) {
       opened,
     );
   } catch {
-    return false;
+    // Storage may become unavailable after a request starts. Keep the result as a draft.
+    return undefined;
   }
 }
 
