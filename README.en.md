@@ -73,10 +73,10 @@ The diagram below shows how the segments for `Global warming is a significant is
 
 ## Tagging Rules
 
-Tags apply to whole words. Two rules preserve the sentence hierarchy.
+Constituents are generally tagged in whole words. Two rules preserve the sentence’s hierarchical structure.
 
-- In manual editing, you can apply **the same tag** only once to an identical range.
-- You cannot tag a range that **partially overlaps** an existing phrase or clause. Crossing ranges would break the sentence hierarchy.
+- **No duplicate tags:** You cannot apply the same tag to the same range more than once.
+- **No partial overlaps (crossing ranges):** If two tagged ranges overlap, one must fully contain the other.
 
 For example, when `Global warming is a significant issue` already has the `S`, `V`, and `C` tags shown below, you cannot tag `warming is` or `is a significant`. You can tag a range such as `Global warming is` that fully contains both constituents.
 
