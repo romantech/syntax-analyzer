@@ -111,7 +111,7 @@ export function Header() {
               key={path}
               align="center"
               justify="center"
-              transitionProperty="background-color, color"
+              transitionProperty="color"
               transitionDuration="0.3s"
               color="fg.muted"
               minW={{ base: '44px', lg: 'auto' }}
@@ -121,11 +121,7 @@ export function Header() {
               fontSize={{ base: '0.875rem', sm: '0.9375rem', lg: 'md' }}
               lineHeight={{ base: '1.25rem', lg: 'base' }}
               _hover={{
-                '&:not([aria-current=page], [aria-busy=true])': {
-                  color: 'fg',
-                  bg: { lg: 'bg.muted' },
-                  '& > span': { bg: { base: 'bg.muted', lg: 'transparent' } },
-                },
+                '&:not([aria-current=page], [aria-busy=true])': { color: 'fg' },
               }}
               _currentPage={{ color: 'fg' }}
               css={{
