@@ -192,7 +192,7 @@ Field validation returns HTTP 400 with an `errors` array. The `location` is `bod
 { "sentence": ["Birds", "fly", "."], "language": "ko" }
 ```
 
-HTTP 200 returns one translation and three lists. Each entry contains `term`, `partOfSpeech`, `meaning`, `detail`, `example` and `indices`. Indices are zero-based and sorted in ascending order. Nonadjacent tokens can belong to one expression. Each word has one index and a part of speech. Examples and non-word parts of speech may be null.
+HTTP 200 returns one translation and three lists. Each entry contains `term`, `partOfSpeech`, `meaning`, `detail`, `example` and `indices`. Indices are zero-based and sorted in ascending order. Nonadjacent tokens can belong to one expression. Each word has one index, a part of speech and an `ipa` string. Only words include `ipa`. It gives the General American pronunciation of `term` in context, including slashes and stress marks (e.g. `"/prəˈpoʊz/"` for `propose` even when the token is `proposed`). Examples and non-word parts of speech may be null.
 
 ```json
 {
