@@ -25,16 +25,10 @@ Syntax Analyzer is a web app that automatically analyzes English sentence struct
 
 ## Features
 
-- Use the **syntax analyzer** to identify subjects, verbs, objects, phrases, and clauses. View detailed tags all at once or for individual constituents.
-- Use the **syntax editor** to visualize and edit sentence structure with more than 30 grammar tags. Sentences you add are stored in your browser. Select **Editor** in the top navigation to reopen the last sentence you viewed in the same browser tab.
-- Use the **sentence generator** to get random English sentences on a topic you enter.
-
-AI analysis is saved automatically. Use **Save tags** to keep manual edits. Translations and notes are saved in this browser for each display language. Reopening them uses no additional credits.
-
-> [!NOTE]
-> - The app expands some contractions before analysis (e.g., `I'll` → `I will`).
-> - The app preserves ambiguous `'s` and `'d` endings. In sentences ending with a question mark, it also keeps `n't` intact, as in `Can't we go?`.
-> - The app removes commas used as thousands separators (e.g., `6,500` → `6500`).
+- **Syntax analysis**: See how subjects, verbs, objects, and other sentence elements fit together in a diagram of phrases and clauses.
+- **Translation and explanations**: Get a translation or a plain English paraphrase with notes on key words, expressions, and grammar.
+- **Syntax editing**: Add grammar tags to words, phrases, and clauses or edit the analysis.
+- **Sentence generation**: Generate English sentences on a topic of your choice.
 
 ## Tech Stack
 
@@ -55,18 +49,23 @@ AI analysis is saved automatically. Use **Save tags** to keep manual edits. Tran
 
 ## How Analysis Data Is Generated
 
-When an analysis request comes in, the API validates the input and reserves one analysis credit in Redis. It validates the AI response and retries once if it cannot build a syntax structure from the spans in the response. If the analysis succeeds, the API returns the validated data. If it fails, the API refunds eligible reservations.
+When the API receives an analysis request, it validates the input and reserves one analysis credit in Redis. It then validates the AI response and retries once if it cannot build a syntax tree from the response. If the analysis succeeds, the API returns the validated data. If it fails, the API refunds eligible reservations.
 
 [Analysis request sequence diagram](README.md#분석-데이터-생성-흐름)
 
 ## How the Parser Works
 
+> [!NOTE]
+> For more accurate analysis, the app automatically adjusts certain expressions.
+> - It expands contractions with an unambiguous meaning (e.g., `I'll` → `I will`).
+> - It removes commas used as thousands separators (e.g., `6,500` → `6500`).
+
 The parser splits the sentence into tokens and arranges child segments in a tree under the root segment. Each segment records its start and end token indices. To add a constituent, the parser searches for segments that cover its token range and creates or combines segments as needed.
 
 1. If the range matches the current segment, add the constituent to that segment.
 2. If the range is within the current segment, look for a child segment that contains it.
-3. If no child segment contains the range, combine child segments to create a new segment.
-4. If there are no child segments, create a new segment.
+3. If there are no child segments, create a new segment.
+4. If there are child segments but none contains the entire range, combine the child segments within that range into a new segment.
 
 The diagram below shows how the segments for `Global warming is a significant issue` change as constituents are added at token ranges `3-6`, `5-6`, and `4-6`.
 
@@ -77,7 +76,7 @@ The diagram below shows how the segments for `Global warming is a significant is
 Tags apply to whole words. Two rules preserve the sentence hierarchy.
 
 - In manual editing, you can apply **the same tag** only once to an identical range.
-- You cannot tag a range that **partially overlaps** an existing phrase or clause. Doing so would require rebuilding existing segments.
+- You cannot tag a range that **partially overlaps** an existing phrase or clause. Crossing ranges would break the sentence hierarchy.
 
 For example, when `Global warming is a significant issue` already has the `S`, `V`, and `C` tags shown below, you cannot tag `warming is` or `is a significant`. You can tag a range such as `Global warming is` that fully contains both constituents.
 
@@ -92,7 +91,7 @@ Disallowed: warming is / is a / is a significant
 
 ## Sentence Constituents
 
-[View the list of sentence constituents](docs/syntax-tags.en.md)
+See [Sentence Constituents](docs/syntax-tags.en.md) for the supported tags and notation conventions.
 
 ## Screenshots
 
