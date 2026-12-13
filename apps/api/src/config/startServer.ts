@@ -79,7 +79,6 @@ export const startServer = async (
     isProd: config.isProd,
     analyzerCookieSecret: config.analyzerCookieSecret,
     cloudflarePeers: config.cloudflarePeers,
-    models: config.models,
     redis,
     createModel: createChatOpenAI(config.openAIKey),
     analyzerRequests,

@@ -4,6 +4,7 @@ import { ERROR_MESSAGES } from '@/constants';
 import { handleValidationErrors } from '@/middlewares/handleValidationErrors';
 import { identifyAnalyzerClient } from '@/middlewares/identifyAnalyzerClient';
 import { generateStructuredAnalysis } from '@/services/openAI/structuredAnalysis';
+import { readAnalyzerModel } from '@/services/redis/analyzerModel';
 import { ANALYZER_REDIS_SCHEMA } from '@/services/redis/redisKeys';
 import { throwCustomError } from '@/utils';
 import { checkModelField, checkSentenceField } from '@/validators';
@@ -37,15 +38,18 @@ export const createAnalysis: RequestHandler[] = [
 ];
 
 const analyzeSentence = async (
-  { redis, createModel, models }: AnalyzerDependencies,
+  { redis, createModel }: AnalyzerDependencies,
   sentence: string[],
   signal: AbortSignal,
 ) => {
-  const [initial, retryInstruction] = await redis.hmget(
-    KEYS.PROMPT,
-    PROMPT_FIELDS.STRUCTURED_ANALYSIS,
-    PROMPT_FIELDS.STRUCTURED_ANALYSIS_RETRY,
-  );
+  const [model, [initial, retryInstruction]] = await Promise.all([
+    readAnalyzerModel(redis, FIELDS.ANALYSIS),
+    redis.hmget(
+      KEYS.PROMPT,
+      PROMPT_FIELDS.STRUCTURED_ANALYSIS,
+      PROMPT_FIELDS.STRUCTURED_ANALYSIS_RETRY,
+    ),
+  ]);
   signal.throwIfAborted();
   if (!initial?.trim() || !retryInstruction?.trim()) {
     return throwCustomError(
@@ -56,7 +60,7 @@ const analyzeSentence = async (
 
   return generateStructuredAnalysis(
     createModel,
-    models.analysis,
+    model,
     sentence,
     { initial, retryInstruction },
     signal,

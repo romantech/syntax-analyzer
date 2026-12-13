@@ -2,7 +2,7 @@ enum Namespace {
   ANALYZER = 'analyzer',
 }
 
-enum AnalyzerFields {
+export enum AnalyzerFields {
   ANALYSIS = 'analysis',
   EXPLANATION = 'explanation',
   RANDOM_SENTENCE = 'random_sentence',
@@ -20,6 +20,7 @@ const ANALYZER_KEYS = {
       return `${Namespace.ANALYZER}:remaining:reservation:${id}` as const;
     },
   },
+  MODEL: `${Namespace.ANALYZER}:model`,
   PROMPT: `${Namespace.ANALYZER}:prompt`,
 } as const;
 

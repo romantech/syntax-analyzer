@@ -43,7 +43,7 @@ const createModel = () => ({
 test('random sentence generation', async (context) => {
   const baseURL = await startApp(context, {
     redis: {
-      hget: async () => template,
+      hget: async (key) => (key === KEYS.MODEL ? 'test-fast' : template),
       eval: async (_script, keyCount, ...args) => {
         assert.equal(keyCount, 4);
         if (args.at(-2) === '__quota_period') return 1; // Refund.
@@ -214,6 +214,7 @@ test('random sentence generation', async (context) => {
           redis.disconnect();
         }
       });
+      await redis.hset(KEYS.MODEL, FIELDS.RANDOM_SENTENCE, 'gpt-6-luna');
       await redis.hset(KEYS.PROMPT, FIELDS.RANDOM_SENTENCE, template);
       const records = [];
       const capture = (record) => records.push(record);
@@ -225,7 +226,6 @@ test('random sentence generation', async (context) => {
       let connectionFailed = false;
       const baseURL = await startApp(testContext, {
         redis,
-        models: { fast: 'gpt-6-luna' },
         createModel: (config) =>
           createOpenAIModel({
             ...config,

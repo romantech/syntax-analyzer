@@ -17,6 +17,10 @@ Readiness responses are served with `Cache-Control: no-store`.
 
 The endpoint allows 60 requests per minute per client IP per API instance, grouping IPv6 clients by /56. Requests over the limit return HTTP 429 with `Retry-After`.
 
+### Configure analyzer models
+
+[Register the model IDs](../../docs/api-integration.md#기능별-모델-id) in the Redis hash `analyzer:model` under `analysis`, `random_sentence` and `explanation`. Each generation request reads its model ID and prompts in parallel. Retries use the same model. A missing or invalid model ID returns HTTP 500 and refunds the reservation without calling the model.
+
 ### Analyze Sentence Syntax
 
 Analyzes the syntax of a tokenized English sentence.
@@ -182,7 +186,7 @@ Field validation returns HTTP 400 with an `errors` array. The `location` is `bod
 
 ### Explain a sentence
 
-`POST /analyzer/explanation` accepts the same tokenized `sentence` as syntax analysis and a required `language` of `ko`, `en`, `ja` or `zh-Hans`. The server uses `MODEL_FAST` and reads `analyzer:prompt` field `explanation` on every request. [Register the prompt](../../docs/api-integration.md#번역과-해설-api-배포) before deployment. A missing or blank prompt returns HTTP 500 and refunds the reservation. English requests get a plain English paraphrase.
+`POST /analyzer/explanation` accepts the same tokenized `sentence` as syntax analysis and a required `language` of `ko`, `en`, `ja` or `zh-Hans`. The server reads `analyzer:prompt` field `explanation` on every request. [Register the prompt](../../docs/api-integration.md#번역과-해설-api-배포) before deployment. A missing or blank prompt returns HTTP 500 and refunds the reservation. English requests get a plain English paraphrase.
 
 ```json
 { "sentence": ["Birds", "fly", "."], "language": "ko" }

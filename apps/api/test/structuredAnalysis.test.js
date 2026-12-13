@@ -27,13 +27,15 @@ test('serves structured basic analyses with existing quota and response fields',
   let refunds = 0;
   let modelCalls = 0;
   let promptReads = 0;
+  let model = 'gpt-6-luna';
+  const requestedModels = [];
   let promptValues = analysisPromptValues;
   const systemMessages = [];
   const createModel = createChatOpenAI('test-key');
 
   const baseURL = await startApp(context, {
-    models: { analysis: 'gpt-6-luna' },
     redis: {
+      hget: async () => model,
       hmget: async (key, ...fields) => {
         assert.equal(key, 'analyzer:prompt');
         assert.deepEqual(fields, [
@@ -63,7 +65,7 @@ test('serves structured basic analyses with existing quota and response fields',
             modelCalls++;
             const request = JSON.parse(init.body);
             assert.equal(new URL(url).pathname, '/v1/chat/completions');
-            assert.equal(request.model, 'gpt-6-luna');
+            requestedModels.push(request.model);
             assert.equal(request.reasoning_effort, 'low');
             assert.equal(request.response_format.type, 'json_schema');
             assert.equal(request.response_format.json_schema.strict, true);
@@ -77,6 +79,7 @@ test('serves structured basic analyses with existing quota and response fields',
             systemMessages.push(request.messages[0].content);
             const choice = { index: 0, finish_reason: 'stop', ...completion };
             if (retryCompletion) {
+              model = 'gpt-6-luna';
               completion = retryCompletion;
               retryCompletion = undefined;
             }
@@ -172,11 +175,17 @@ test('serves structured basic analyses with existing quota and response fields',
       content: JSON.stringify({ spans: badSpans[0] }),
     },
   };
+  model = ' gpt-6.1-terra ';
   const recovered = await analyze();
   assert.equal(recovered.status, 200);
   await recovered.json();
   assert.equal(reserves, 2);
   assert.equal(refunds, 0);
+  assert.deepEqual(requestedModels, [
+    'gpt-6-luna',
+    'gpt-6.1-terra',
+    'gpt-6.1-terra',
+  ]);
   assert.equal(modelCalls, 3);
   assert.equal(promptReads, 2);
   const [initial, repeated, retried] = systemMessages;
@@ -894,7 +903,11 @@ async function assertAnalysisSpans(context, cases) {
     ]),
   );
   const baseURL = await startApp(context, {
-    redis: { hmget: async () => analysisPromptValues, eval: async () => 1 },
+    redis: {
+      hget: async () => 'test-analysis',
+      hmget: async () => analysisPromptValues,
+      eval: async () => 1,
+    },
     createModel: () => ({
       invoke: async ([, input]) => ({
         response_metadata: { finish_reason: 'stop' },

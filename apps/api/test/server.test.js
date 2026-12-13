@@ -19,7 +19,6 @@ const testEnv = {
   NODE_ENV: 'test',
   PORT: '0',
   OPENAI_API_KEY: 'test',
-  MODEL_FAST: 'gpt-6-luna',
 };
 
 test('serves public routes and the default 404 from the assembled app', async (context) => {
@@ -47,7 +46,7 @@ test('serves public routes and the default 404 from the assembled app', async (c
   assert.equal(await robots.text(), 'User-agent: *\nDisallow: /');
 });
 
-test('validates ports and model settings for the selected environment', () => {
+test('validates ports and required settings for the selected environment', () => {
   const devConfig = loadEnvironment({
     ...testEnv,
     NODE_ENV: 'development',
@@ -56,13 +55,6 @@ test('validates ports and model settings for the selected environment', () => {
   });
   assert.equal(devConfig.port, 3001);
   assert.equal(devConfig.redis.port, 6379);
-  assert.equal(devConfig.models.analysis, 'gpt-6-luna');
-  assert.equal(devConfig.models.fast, testEnv.MODEL_FAST);
-  assert.equal(
-    loadEnvironment({ ...testEnv, MODEL_ANALYSIS_BASIC: ' gpt-6.1-terra ' })
-      .models.analysis,
-    'gpt-6.1-terra',
-  );
   assert.equal(loadEnvironment({ ...testEnv, PORT: '0' }).port, 0);
 
   const prod = { ...testEnv, NODE_ENV: 'production' };
@@ -74,9 +66,6 @@ test('validates ports and model settings for the selected environment', () => {
     ['PORT', '0'],
     ['PORT', '65536'],
     ['REDIS_PORT', '0x18eb'],
-    ['MODEL_FAST', undefined],
-    ['MODEL_ANALYSIS_BASIC', 'bad model name'],
-    ['MODEL_ANALYSIS_BASIC', 'legacy'],
     ['ANALYZER_COOKIE_SECRET', 'short'],
     ['ANALYZER_CLOUDFLARE_CIDRS', '0.0.0.0/0'],
     ['ANALYZER_CLOUDFLARE_CIDRS', '2001:db8::/129'],
@@ -117,8 +106,7 @@ test('rejects invalid configuration before connecting to Redis', async (context)
           ...testEnv,
           REDIS_HOST: host,
           REDIS_PORT: String(redis.address().port),
-          MODEL_FAST: 'PRIVATE INVALID VALUE',
-          MODEL_ANALYSIS_BASIC: 'bad name',
+          ANALYZER_COOKIE_SECRET: 'PRIVATE INVALID VALUE',
         },
         timeout: 5_000,
       },
@@ -128,7 +116,7 @@ test('rejects invalid configuration before connecting to Redis', async (context)
       const output = error.stdout + error.stderr;
       assert.match(
         output,
-        /Missing or invalid environment variables: MODEL_ANALYSIS_BASIC, MODEL_FAST/,
+        /Missing or invalid environment variables: ANALYZER_COOKIE_SECRET/,
       );
       assert.doesNotMatch(output, /PRIVATE INVALID VALUE|Server is running/);
       return true;

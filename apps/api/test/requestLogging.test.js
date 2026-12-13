@@ -41,7 +41,10 @@ test('logs only allowed request metadata across successful and failed requests',
   const baseUrl = await startApp(context, {
     redis: {
       hgetall: async () => ({}),
-      hget: async () => 'Generate sentences about {topics}',
+      hget: async (key) =>
+        key === 'analyzer:model'
+          ? 'test-model'
+          : 'Generate sentences about {topics}',
       hmget: async () => analysisPromptValues,
       eval: async (_script, keyCount) => {
         if (keyCount === 3) {

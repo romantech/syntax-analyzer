@@ -23,11 +23,11 @@ Node.js 26.x와 루트 [package.json](../package.json)에 지정된 pnpm 버전�
 
 실제 API와 연동하려면 [서버 환경 변수 예제](../apps/api/.env.example)를 기준으로 `apps/api/.env`에 개발용 Redis와 OpenAI 설정을 입력한다. 루트에서 별도 터미널로 `pnpm dev:api`와 `pnpm dev`를 실행한 뒤 <http://localhost:5173/>을 연다.
 
-`NODE_ENV`, `OPENAI_API_KEY`, 랜덤 문장 생성과 해설용 `MODEL_FAST`가 필요하다. 개발에서 `PORT`를 생략하면 3001을 사용하고, 운영에서는 서비스 포트를 명시한다. Redis 호스트와 포트를 생략하면 `localhost:6379`를 사용한다. 잘못된 필수 설정이 있으면 API는 변수 이름을 기록하고 Redis에 연결하기 전에 종료한다.
+`NODE_ENV`와 `OPENAI_API_KEY`가 필요하다. 개발에서 `PORT`를 생략하면 3001을 사용하고, 운영에서는 서비스 포트를 명시한다. Redis 호스트와 포트를 생략하면 `localhost:6379`를 사용한다. 잘못된 필수 설정이 있으면 API는 변수 이름을 기록하고 Redis에 연결하기 전에 종료한다.
 
-기본 분석 모델을 바꾸려면 `MODEL_ANALYSIS_BASIC`에 Structured Outputs를 지원하는 모델 ID를 지정한다.
+실제 API를 사용하려면 개발 Redis에 [기능별 모델 ID](#기능별-모델-id)와 아래 프롬프트를 등록한다.
 
-실제 API를 실행하거나 배포하기 전에 Redis의 `analyzer:prompt` 해시에 `analysis_structured`와 `analysis_structured_retry`를 등록한다. 첫 필드에는 분석용 시스템 프롬프트를, 두 번째 필드에는 범위가 유효하지 않거나 사용 가능한 태그가 없을 때 덧붙일 [재시도 지시문](../apps/api/data/analysis-structured-retry-prompt.txt)을 입력한다. 요청마다 두 필드를 함께 읽으므로 저장값이 바뀌면 다음 요청부터 적용된다. 필드가 없거나 공백이면 HTTP 500을 반환하고 할당량을 복구한다.
+Redis의 `analyzer:prompt` 해시에 `analysis_structured`와 `analysis_structured_retry`를 등록한다. 첫 필드에는 분석용 시스템 프롬프트를, 두 번째 필드에는 범위가 유효하지 않거나 사용 가능한 태그가 없을 때 덧붙일 [재시도 지시문](../apps/api/data/analysis-structured-retry-prompt.txt)을 입력한다. 요청마다 두 필드를 함께 읽으므로 저장값이 바뀌면 다음 요청부터 적용된다. 필드가 없거나 공백이면 HTTP 500을 반환하고 할당량을 복구한다.
 
 서버는 두 분석 프롬프트에 [학습용 태그 규칙](../apps/api/src/services/openAI/structuredAnalysis.ts)을 덧붙인다. [문장 성분 목록](syntax-tags.md)과 [서버의 태깅 보정 테스트](../apps/api/test/structuredAnalysis.test.js)에서 분석 예시를 확인할 수 있다.
 
@@ -124,14 +124,14 @@ Vercel 웹과 Koyeb API는 `main`에서 각각 자동 배포된다. 웹이 새 A
 
 ### 번역과 해설 API 배포
 
-- API 배포 전에 대상 Redis의 `analyzer:prompt` 해시에 `explanation` 필드를 추가한다. 값은 [초기 프롬프트](../apps/api/data/explanation-prompt.txt) 전체다. 기존 `MODEL_FAST`를 사용하고 새 환경 변수는 필요 없다.
+- API 배포 전에 대상 Redis의 `analyzer:prompt` 해시에 `explanation` 필드를 추가한다. 값은 [초기 프롬프트](../apps/api/data/explanation-prompt.txt) 전체다. 모델 ID는 `analyzer:model`의 `explanation` 필드에 등록한다.
 - Redis 관리 화면에서 필드를 추가하거나 저장소 루트에서 아래 명령을 실행한다. 대상 서버 연결과 인증은 `redis-cli`에 별도로 설정한다. `redis-cli`는 API의 `.env`를 읽지 않는다.
 
 ```bash
 redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanation < apps/api/data/explanation-prompt.txt
 ```
 
-- 반환값이 `1`이면 등록 완료, `0`이면 기존 값 유지다. [필수 AI 프롬프트 점검](#필수-ai-프롬프트-점검)을 통과한 뒤 API를 먼저 배포한다.
+- 반환값이 `1`이면 등록 완료, `0`이면 기존 값 유지다. [필수 AI 모델과 프롬프트 점검](#필수-ai-모델과-프롬프트-점검)을 통과한 뒤 API를 먼저 배포한다.
 - API는 요청마다 Redis에서 프롬프트를 읽고 대상 언어를 덧붙인다. 누락 또는 공백이면 모델을 호출하지 않고 HTTP 500을 반환하며 예약을 복구한다. 프롬프트 변경은 다음 API 호출부터 반영된다. 이미 열어 본 해설은 새로고침 후 확인한다.
 - 기본 프롬프트는 CEFR B1 이상을 우선하고 쉬운 단어도 문맥상 특별한 뜻일 때 포함한다. 단어·표현·문법은 모두 빈 배열일 수 있다.
 - `GET /analyzer/remaining-counts`에서 기존 두 필드와 `explanation`을 확인한다. 기존 Redis 해시는 잔액과 만료 시간을 유지하고 해설 횟수만 기본값으로 시작한다.
@@ -172,7 +172,7 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 
 #### AI 요청 시간 제한과 서버 종료
 
-- 분석, 랜덤 문장 생성, 해설은 Redis 예약과 필요한 프롬프트 조회, 모델 호출·재시도, 실패 시 원복까지 45초를 공유한다. 시간이 지나면 모델 호출을 취소하고 HTTP 504를 반환한다. 끝나지 않은 원복은 응답 후에도 이어진다. 예약 응답을 받지 못한 경우에도 같은 ID로 원복하며, Redis는 취소 기록을 24시간 유지해 늦게 도착하거나 재전송된 예약·원복이 중복 적용되는 것을 막는다. 클라이언트가 먼저 연결을 닫아도 호출을 취소하고 원복한다.
+- 분석, 랜덤 문장 생성, 해설은 Redis 예약과 모델 ID·프롬프트 조회, 모델 호출·재시도, 실패 시 원복까지 45초를 공유한다. 시간이 지나면 모델 호출을 취소하고 HTTP 504를 반환한다. 끝나지 않은 원복은 응답 후에도 이어진다. 예약 응답을 받지 못한 경우에도 같은 ID로 원복하며, Redis는 취소 기록을 24시간 유지해 늦게 도착하거나 재전송된 예약·원복이 중복 적용되는 것을 막는다. 클라이언트가 먼저 연결을 닫아도 호출을 취소하고 원복한다.
 - `SIGTERM` 또는 `SIGINT`를 받으면 신규 연결 수신을 중단하고 진행 중인 요청에 최대 20초를 준다. 그때까지 끝나지 않은 AI 요청은 취소하고, 아직 연결된 클라이언트에는 HTTP 503을 반환한다. 완료된 요청의 차감은 유지한다.
 - HTTP 연결과 할당량 원복을 기다린 뒤 Redis 연결을 닫는다. Redis 장애 등으로 신호 수신 후 25초 안에 정리가 끝나지 않으면 남은 연결을 강제로 닫고 오류를 기록한다. 이때 Redis에 반영되기 전인 원복은 유실될 수 있다. [Koyeb 인스턴스 종료](https://www.koyeb.com/docs/reference/instances#what-happened-when-an-instance-stops)
 
@@ -199,14 +199,38 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 
 ## 배포 전후 확인
 
-- 배포 전에 배포 대상 Redis에서 [필수 AI 프롬프트](#필수-ai-프롬프트-점검)를 확인한다.
+- 배포 전에 배포 대상 Redis에서 [필수 AI 모델과 프롬프트](#필수-ai-모델과-프롬프트-점검)를 확인한다.
 - 프리뷰를 포함한 운영 모드 빌드는 `VITE_API_BASE_URL_PROD`를 사용한다. 배포 환경에 맞는 값을 설정하고 브라우저 네트워크 탭에서 요청 주소를 확인한다.
 - 대상 API의 `/health`와 `/ready`가 HTTP 200을 반환하고, `/analyzer/remaining-counts`에 `analysis`, `random_sentence`, `explanation` 잔여량이 있는지 확인한다.
-- 배포 후 새 API 인스턴스에서 [필수 AI 프롬프트](#필수-ai-프롬프트-점검)를 확인한 뒤 분석과 랜덤 문장 생성을 테스트한다.
+- 배포 후 새 API 인스턴스에서 [필수 AI 모델과 프롬프트](#필수-ai-모델과-프롬프트-점검)를 확인한 뒤 분석, 랜덤 문장 생성, 번역·해설을 각각 테스트한다.
 - 변경된 기능을 정상 입력과 오류 응답으로 확인한다. 분석 결과는 편집기에서 열고, 토큰과 세그먼트 형식이 바뀌었다면 기존에 저장한 분석도 다시 연다.
 - 웹에서 분석과 랜덤 문장 생성을 실행한다. 생성 요청의 문장 수와 주제, 성공 후 잔여량 갱신을 확인한다. 할당량을 차감하는 요청은 검증에 필요한 만큼 호출한다.
 
-### 필수 AI 프롬프트 점검
+### 기능별 모델 ID
+
+API는 할당량을 예약한 뒤 Redis의 `analyzer:model`에서 해당 기능의 모델 ID를 읽으면서 `analyzer:prompt`도 함께 조회한다. 변경한 필드는 다음 요청부터 반영된다. 같은 요청의 재시도에는 처음 읽은 모델을 사용한다.
+
+| 기능           | `analyzer:model` 필드 | 기존 환경에서 이전할 값                                                  | 구조화된 출력                   | `reasoning.effort` |
+| -------------- | --------------------- | ------------------------------------------------------------------------ | ------------------------------- | ------------------ |
+| 구문 분석      | `analysis`            | `MODEL_ANALYSIS_BASIC`이 없거나 공백이면 `gpt-6-luna`, 그 외에는 기존 값 | `syntax_analysis` (strict)      | `low`              |
+| 랜덤 문장 생성 | `random_sentence`     | `MODEL_FAST`                                                             | `sentences` 문자열 배열         | `none`             |
+| 번역·해설      | `explanation`         | `MODEL_FAST`                                                             | `sentence_explanation` (strict) | `none`             |
+
+모델 ID는 앞뒤 공백을 제거한 뒤 영문자나 숫자로 시작해야 한다. 이후에는 영문자, 숫자, `.`, `_`, `:`, `-`만 허용한다. 분석에는 `legacy`를 사용할 수 없다. 값이 없거나 형식이 잘못되면 모델 호출 없이 HTTP 500을 반환하고 예약한 할당량을 복구한다.
+
+#### 최초 배포와 롤백
+
+1. 개발과 운영 환경별로 기존 두 변수의 값과 설정 여부를 기록한다. 각 환경의 Redis 관리 화면에서 위 표에 따라 세 필드를 등록한다. 기존 필드는 덮어쓰기 전에 값을 확인한다. 새 환경은 각 기능과 호환되는 모델 ID를 직접 지정한다.
+2. 배포할 코드로 [Redis 점검](#필수-ai-모델과-프롬프트-점검)을 실행한다. 통과한 뒤 API를 배포하고 새 인스턴스에서 다시 점검한다.
+3. 구문 분석 결과, 요청한 수만큼 생성된 랜덤 문장, 새 문장의 번역·해설을 확인한다. 이전 API 인스턴스가 모두 종료되면 `apps/api/.env`와 Koyeb 서비스 환경 변수에서 `MODEL_ANALYSIS_BASIC`, `MODEL_FAST`만 제거한다.
+4. 이전 API로 롤백할 때는 배포 전에 백업한 `MODEL_FAST`를 복원한다. 이전 버전은 랜덤 문장과 해설에 이 값을 공유한다. `MODEL_ANALYSIS_BASIC`도 기존 설정으로 복원하고 기본값을 썼다면 생략한다. Redis 필드는 유지한다.
+
+#### 모델 교체
+
+1. 후보 모델이 표의 구조화된 출력과 추론 옵션을 지원하는지 확인한다. 개발 Redis에서 해당 필드만 바꿔 실제 API를 호출하고 HTTP 200과 출력 형식을 확인한다. 점검 스크립트는 모델 접근 권한이나 옵션 호환성을 검사하지 않는다.
+2. 운영 Redis에서 기존 ID를 기록하고 해당 필드만 갱신한다. 점검 후 새 요청으로 결과를 확인한다. 문제가 있으면 같은 필드에 기존 ID를 다시 저장하고 다음 요청으로 확인한다. 서버 재시작은 필요 없다.
+
+### 필수 AI 모델과 프롬프트 점검
 
 배포 전에는 대상 Redis에 접속할 수 있는 환경에서 API와 동일한 `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD` 설정을 사용한다. 점검 명령은 환경 변수를 우선 사용하며, `apps/api/.env`가 있으면 거기서 빠진 설정을 읽는다. 설정을 생략하면 `localhost:6379`를 사용하므로 실행 전에 대상 호스트와 포트를 확인한다. 저장소 루트에서 실행한다.
 
@@ -221,4 +245,4 @@ pnpm --filter syntax-analyzer-api check:redis-prompts
 koyeb instances exec INSTANCE_ID node -- -r module-alias/register dist/scripts/checkRedisPrompts.js
 ```
 
-저장소의 프롬프트 파일은 Redis에 자동으로 반영되지 않는다. 기존 값을 교체할 때는 대상 환경에서 원문을 백업하고 변경한 필드만 갱신한다. 점검은 `analyzer:prompt`에서 `analysis_structured`, `analysis_structured_retry`, `random_sentence`, `explanation`을 읽는다. 모델 호출과 할당량 차감 없이 네 값이 모두 있으면 종료 코드 `0`, 누락·공백 또는 Redis 조회 실패 시 종료 코드 `1`을 반환한다. 누락·공백은 해당 필드명만 출력한다. 프롬프트 원문은 출력하지 않는다. 지적된 필드를 등록하거나 조회 오류를 해결한 뒤 다시 실행한다.
+저장소의 프롬프트 파일은 Redis에 자동으로 반영되지 않는다. 기존 값을 교체할 때는 대상 환경에서 원문을 백업하고 변경한 필드만 갱신한다. 점검 명령은 `analyzer:prompt`의 `analysis_structured`, `analysis_structured_retry`, `random_sentence`, `explanation`과 `analyzer:model`의 세 필드를 읽는다. Redis 쓰기, 모델 호출, 할당량 차감은 없다. 일곱 값이 유효하면 종료 코드 `0`, 누락·공백·모델 ID 형식 오류 또는 Redis 조회 실패 시 `1`을 반환한다. 잘못된 설정은 해시와 필드명만 출력한다.

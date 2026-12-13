@@ -38,6 +38,7 @@ test('explain a sentence on demand and refund invalid model output', async (cont
   const base = await startApp(context, {
     redis: {
       hget: async (key, field) => {
+        if (key === 'analyzer:model') return 'gpt-6-luna';
         assert.equal(key, 'analyzer:prompt');
         assert.equal(field, 'explanation');
         return prompt;
@@ -53,7 +54,6 @@ test('explain a sentence on demand and refund invalid model output', async (cont
         return 1;
       },
     },
-    models: { fast: 'gpt-6-luna' },
     createModel: (config) =>
       create({
         ...config,
