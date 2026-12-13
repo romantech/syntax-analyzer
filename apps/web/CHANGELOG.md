@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.17.0](https://github.com/romantech/syntax-analyzer/compare/v1.16.0...v1.17.0) (2026-12-13)
+
+
+### Features
+
+* show American English IPA in word explanations ([#439](https://github.com/romantech/syntax-analyzer/issues/439)) ([7f93cec](https://github.com/romantech/syntax-analyzer/commit/7f93cecc1ab576838cc4df5154499b0ca5fd8093))
+
+
+### Bug Fixes
+
+* **editor:** show a delayed spinner while loading sample sentences ([#446](https://github.com/romantech/syntax-analyzer/issues/446)) ([9d8af2b](https://github.com/romantech/syntax-analyzer/commit/9d8af2b0a2286c07ee653c9ceb84d947e7da93a7))
+
 ## [1.16.0](https://github.com/romantech/syntax-analyzer/compare/v1.15.0...v1.16.0) (2026-12-13)
 
 
