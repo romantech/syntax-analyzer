@@ -80,7 +80,7 @@ curl --fail --silent http://localhost:3001/editor/samples
 - 생성 버튼을 한 번 누르면 요청 한 건을 보내며, 실패하면 버튼을 다시 눌러 재시도할 수 있다. 결과에서는 요청 당시 제출한 주제를 강조한다.
 - 분석 결과는 내 문장에 저장한다. 요청을 시작한 분석 화면에 계속 머물렀을 때 편집기를 자동으로 연다. 응답 전에 홈으로 이동하거나 홈에서 뒤로 돌아오면 현재 화면을 유지한다. `pnpm --filter syntax-analyzer-web test:browser --grep 'a delayed analysis'`로 각 경우에 저장한 결과를 다시 열 수 있는지 확인한다.
 - 잔여 횟수 조회의 지연과 실패 후 재시도는 `pnpm --filter syntax-analyzer-web test:browser --grep 'quota lookup'`으로 확인한다.
-- 편집기에서 분석을 확인하려면 `The idea that she proposed was innovative.`를 **목록에 추가**한 뒤 편집기에서 연다. 문장 아래 **AI로 분석하기** 옆에 잔여 횟수가 표시된다. 요청을 확인하면 태그가 표시되며, **태깅 저장**으로 같은 문장에 저장할 수 있다.
+- 편집기에서 분석을 확인하려면 `The idea that she proposed was innovative.`를 **목록에 추가**한 뒤 편집기에서 연다. 문장 아래 **AI로 분석하기** 옆에 잔여 횟수가 표시된다. 분석이 끝나면 같은 문장에 결과를 자동 저장하고 목록에 **AI** 배지를 표시한다. **실행 취소**로 분석 전 상태로 돌아갈 수 있다. 실행 취소나 직접 편집한 태그를 저장하려면 **태깅 저장**을 누른다.
 
 ### 브라우저 테스트
 
@@ -106,8 +106,9 @@ pnpm --filter syntax-analyzer-web test:browser
 - 목 모드에서 [관계절 샘플](http://localhost:5173/editor/sample/1)을 한국어로 열고 **AI 번역과 해설 보기**를 누른다. 다른 문장이나 언어에서는 번역만 있는 상태를 테스트용 문구로 확인한다.
 - 해설이 없으면 번역만 표시한다. 단어가 없어도 표현이나 문법이 있으면 첫 번째 탭을 열고 관련 단어를 강조한다.
 - **표현** 탭에서 `idea`와 `proposed`가 함께 강조되는지 확인한다. **해설 접기**를 누르면 강조가 사라지고 번역은 남는다.
-- [해설 요청](../apps/web/src/features/syntax-analyzer/api/get-explanation.ts)은 첫 클릭에만 전송한다. 결과는 탭 메모리에 문장 토큰, 언어, 버전별로 보관한다. 문장을 떠난 뒤 30분간 사용하지 않거나 페이지를 새로고침하면 다음 조회 시 다시 차감된다. 프롬프트 변경으로 이전 결과와 구분해야 할 때 쿼리 키의 버전을 올린다.
-- `pnpm --filter syntax-analyzer-web test:browser sentence-explanation.spec.ts`로 강조, 언어 전환, 횟수 소진, 재시도를 확인한다.
+- [해설 요청](../apps/web/src/features/syntax-analyzer/api/get-explanation.ts)은 첫 클릭에만 전송한다. 결과는 브라우저의 IndexedDB에 문장 출처, ID, 원문 토큰, 화면 언어별로 저장한다. 태그만 바꾸거나 브라우저를 다시 열어도 잔여 횟수와 관계없이 저장된 결과를 볼 수 있다. 조회 실패 시 **다시 시도하기**는 저장소만 다시 조회한다.
+- 목록에는 현재 언어의 저장 결과에 따라 **번역·해설** 또는 **번역** 배지가 표시된다. 추가한 문장을 삭제하면 해당 문장의 모든 언어 결과도 삭제한다. 샘플은 추가한 문장과 별도로 보관하며 원문이 바뀌면 이전 결과를 보여 주지 않는다.
+- `pnpm --filter syntax-analyzer-web test:browser sentence-explanation.spec.ts editor-ai-analysis.spec.ts`로 자동 저장, 실행 취소, 언어 전환, 횟수 소진 후 재열람, 저장소 오류와 삭제를 확인한다.
 
 ### 샘플 분석 확인
 

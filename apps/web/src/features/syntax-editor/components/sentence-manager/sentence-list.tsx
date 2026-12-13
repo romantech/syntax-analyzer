@@ -17,6 +17,10 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ConfirmModal, TextPlaceholder, tokenJoiner } from '@/base';
 import { ElasticIndicator } from '@/base/components/ui/elastic-indicator';
+import {
+  useDeleteUserExplanations,
+  useExplanationBadges,
+} from '@/features/syntax-analyzer/api/get-explanation';
 import { useEditorSamples } from '@/features/syntax-editor/hooks/use-editor-samples';
 import {
   clearUserAnalysesActionAtom,
@@ -24,6 +28,7 @@ import {
   userAnalysisListAtom,
 } from '@/features/syntax-editor/store/analysis-store';
 import type { AnalysisSource, TAnalysis } from '@/features/syntax-editor/types/analysis';
+import { getActiveLanguage } from '@/i18n';
 import { showToast } from '@/lib/toast';
 import { getSyntaxEditorPath } from '@/routes';
 import SampleStatus from '../sample-status';
@@ -58,7 +63,10 @@ interface SentenceListProps {
 }
 
 export default function SentenceList({ activeTab, onTabChange, editor }: SentenceListProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = getActiveLanguage(i18n);
+  const getBadge = useExplanationBadges(language);
+  const deleteExplanations = useDeleteUserExplanations();
   const tabs: { label: string; source: AnalysisSource }[] = [
     { label: t('editor.userSentences'), source: 'user' },
     { label: t('editor.sampleSentences'), source: 'sample' },
@@ -68,6 +76,14 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
   const combinedAnalysisList = { user: userAnalyses, sample: samples.data ?? [] };
   const removeUserAnalysis = useSetAtom(removeUserAnalysisActionAtom);
   const clearUserAnalyses = useSetAtom(clearUserAnalysesActionAtom);
+  const deleteSentences = (id?: string) => {
+    const deleted = id === undefined ? clearUserAnalyses() : removeUserAnalysis(id);
+    if (!deleted) {
+      showToast({ title: t('editor.sentenceChangesSaveError'), status: 'error' });
+      return;
+    }
+    void deleteExplanations(id);
+  };
   const clearConfirmation = useDisclosure();
   const userTabRef = useRef<HTMLButtonElement>(null);
   const clearButtonRef = useRef<HTMLButtonElement>(null);
@@ -182,9 +198,7 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
               isOpen={clearConfirmation.open}
               onClose={clearConfirmation.onClose}
               onConfirm={() => {
-                if (!clearUserAnalyses()) {
-                  showToast({ title: t('editor.sentenceChangesSaveError'), status: 'error' });
-                }
+                deleteSentences();
                 clearConfirmation.onClose();
               }}
               finalFocusEl={() =>
@@ -250,6 +264,31 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                 )}
                 {combinedAnalysisList[source].map((analysis) => {
                   const path = getSyntaxEditorPath(source, analysis.id);
+                  const badge = getBadge(analysis);
+                  const badges = (analysis.isAnalyzedByGPT || badge) && (
+                    <Flex
+                      as="span"
+                      display="inline-flex"
+                      verticalAlign="middle"
+                      gap={1.5}
+                      flexWrap="wrap"
+                      maxW="full"
+                    >
+                      {analysis.isAnalyzedByGPT && <Badge colorPalette="orange">AI</Badge>}
+                      {badge && (
+                        <Badge
+                          variant="surface"
+                          colorPalette="teal"
+                          lang={language}
+                          textTransform="none"
+                        >
+                          {badge === 'notes'
+                            ? t('explanation.notesBadge')
+                            : t('explanation.translationBadge')}
+                        </Badge>
+                      )}
+                    </Flex>
+                  );
                   if (editor) {
                     const current =
                       editor.current?.source === source && editor.current.id === analysis.id;
@@ -277,11 +316,8 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                           lang="en"
                         >
                           {tokenJoiner(analysis.sentence)}
-                          {source === 'user' && analysis.isAnalyzedByGPT && (
-                            <Badge ms={1.5} colorPalette="orange" aria-hidden>
-                              AI
-                            </Badge>
-                          )}
+                          {badges && ' '}
+                          {badges}
                         </Link>
                       </Box>
                     );
@@ -293,15 +329,8 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                       createdAt={source === 'user' ? analysis.createdAt : undefined}
                       sentence={analysis.sentence}
                       hideDeleteButton={source === 'sample'}
-                      onDelete={() => {
-                        if (!removeUserAnalysis(analysis.id)) {
-                          showToast({
-                            title: t('editor.sentenceChangesSaveError'),
-                            status: 'error',
-                          });
-                        }
-                      }}
-                      showGPTBadge={analysis.isAnalyzedByGPT}
+                      onDelete={() => deleteSentences(analysis.id)}
+                      badges={badges}
                     />
                   );
                 })}

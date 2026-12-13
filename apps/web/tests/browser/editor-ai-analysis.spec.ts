@@ -88,7 +88,7 @@ test('the Korean AI button and remaining count fit side by side', async ({ page,
   }
 });
 
-test('AI analysis updates the same saved sentence after review and save', async ({
+test('AI analysis auto-saves the same sentence and keeps undo and redo', async ({
   page,
   isMobile,
 }) => {
@@ -113,16 +113,20 @@ test('AI analysis updates the same saved sentence after review and save', async 
   expect((await request).postDataJSON().sentence).toEqual(saved.sentence);
   await expect(tag(page, 'verb').first()).toBeVisible();
   await expect(analyze(page)).toBeHidden();
-  expect(await storedSentences(page)).toEqual([saved, tooLong]);
+  await expect(saveTags(page)).toBeDisabled();
+  const analyzed = await storedSentences(page);
+  expect(analyzed).toEqual([
+    { ...saved, rootSegment: expect.any(Object), isAnalyzedByGPT: true },
+    tooLong,
+  ]);
 
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(tag(page, 'verb')).toHaveCount(0);
-  await expect(sentenceRegion(page).getByText('Analyses remaining: 2')).toBeVisible();
+  await expect(saveTags(page)).toBeEnabled();
+  expect(await storedSentences(page)).toEqual(analyzed);
   await page.getByRole('button', { name: 'Redo', exact: true }).click();
   await expect(tag(page, 'verb').first()).toBeVisible();
-  await saveTags(page).click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByText('Tags saved', { exact: true })).toBeVisible();
+  await expect(saveTags(page)).toBeDisabled();
   if (isMobile) await page.getByRole('button', { name: 'Sentence list', exact: true }).click();
   await expect(
     page.locator('a[aria-current="page"]').getByText('AI', { exact: true }),
@@ -170,38 +174,94 @@ test('a delayed analysis preserves manual tags added while it was running', asyn
   await expect(tag(page, 'verb')).toHaveCount(0);
   await expect(tag(page, 'subject')).toHaveCount(1);
   await expect(saveTags(page)).toBeEnabled();
+  expect(await storedSentences(page)).toEqual([saved, tooLong]);
 });
 
-test('saving an AI draft preserves tags already saved in another tab', async ({
-  context,
-  page,
-  isMobile,
-}) => {
+test('failed auto-save leaves the AI result editable for a manual retry', async ({ page }) => {
   await page.route('**/api/analyzer/remaining-counts', (route) =>
-    route.fulfill({ json: { analysis: 3, random_sentence: 20 } }),
+    route.fulfill({ json: { analysis: 3 } }),
   );
   await page.route('**/api/analyzer', (route) => route.fulfill({ json: result }));
   await page.goto(editorUrl);
+  await page.evaluate(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'userAnalysisList') {
+        Storage.prototype.setItem = setItem;
+        throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      }
+      setItem.call(this, key, value);
+    };
+  });
   await startAnalysis(page);
+  await expect(page.getByText(/Couldn't save changes to your sentences/)).toBeVisible();
   await expect(tag(page, 'verb').first()).toBeVisible();
+  expect(await storedSentences(page)).toEqual([saved, tooLong]);
+  await saveTags(page).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Tags saved', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(tag(page, 'verb').first()).toBeVisible();
+});
 
+for (const action of ['changed', 'deleted']) {
+  test(`a delayed analysis skips a sentence ${action} in another tab`, async ({
+    context,
+    page,
+  }) => {
+    await page.route('**/api/analyzer/remaining-counts', (route) =>
+      route.fulfill({ json: { analysis: 3 } }),
+    );
+    const { promise, resolve: finishAnalysis } = Promise.withResolvers<void>();
+    await page.route('**/api/analyzer', async (route) => {
+      await promise;
+      await route.fulfill({ json: result });
+    });
+    const otherTab = await context.newPage();
+    await otherTab.goto('/analyzer');
+    await page.bringToFront();
+    await page.goto(editorUrl);
+    const request = page.waitForRequest('**/api/analyzer');
+    await startAnalysis(page);
+    await request;
+    const latest =
+      action === 'deleted' ? [tooLong] : [{ ...saved, rootSegment: sample.rootSegment }, tooLong];
+    await otherTab.evaluate(
+      (records) => localStorage.setItem('userAnalysisList', JSON.stringify(records)),
+      latest,
+    );
+    finishAnalysis();
+    await expect(
+      page.getByText('The sentence changed, so the analysis could not be applied.'),
+    ).toBeVisible();
+    await expect(tag(page, 'verb')).toHaveCount(0);
+    expect(await storedSentences(page)).toEqual(latest);
+  });
+}
+
+test('manual edits cannot overwrite AI analysis saved in another tab', async ({
+  page,
+  context,
+  isMobile,
+}) => {
+  await context.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({ json: { analysis: 3 } }),
+  );
+  await page.goto(editorUrl);
+  await tagFirstWord(page, isMobile);
+  await expect(saveTags(page)).toBeEnabled();
   const otherTab = await context.newPage();
+  await otherTab.route('**/api/analyzer', (route) => route.fulfill({ json: result }));
   await otherTab.goto(editorUrl);
-  await tagFirstWord(otherTab, isMobile);
-  await saveTags(otherTab).click();
-  await otherTab.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(otherTab.getByText('Tags saved', { exact: true })).toBeVisible();
-
+  await startAnalysis(otherTab);
+  await expect(tag(otherTab, 'verb').first()).toBeVisible();
   await page.bringToFront();
   await saveTags(page).click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText(/This sentence was changed in another tab/)).toBeVisible();
-  await expect(tag(page, 'verb').first()).toBeVisible();
+  await expect(tag(page, 'subject')).toHaveCount(1);
   await expect(saveTags(page)).toBeEnabled();
-  await otherTab.reload();
-  await expect(tag(otherTab, 'subject')).toHaveCount(1);
-  await expect(tag(otherTab, 'verb')).toHaveCount(0);
-  await expect(analyze(otherTab)).toBeHidden();
+  expect((await storedSentences(page))[0].isAnalyzedByGPT).toBe(true);
 });
 
 test('zero remaining analyses and long saved sentences explain why analysis is unavailable', async ({

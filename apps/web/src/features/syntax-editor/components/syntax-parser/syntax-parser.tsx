@@ -199,10 +199,11 @@ function AnalysisSentence({
           descriptionMode={showTagDescriptions ? (isTapMode ? 'tap' : 'hover') : undefined}
         />
       </Sentence>
-      {(analysis.source === 'sample' || hasTags) && !getAnalysisTokenError(analysis.sentence) && (
+      {!getAnalysisTokenError(analysis.sentence) && (
         <SentenceExplanation
           key={JSON.stringify([i18n.resolvedLanguage, analysis.sentence])}
-          sentence={analysis.sentence}
+          analysis={analysis}
+          canRequest={analysis.source === 'sample' || hasTags}
           isTapMode={isTapMode}
           onHighlight={setHighlighted}
         />
