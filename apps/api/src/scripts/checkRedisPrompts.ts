@@ -1,9 +1,11 @@
 import Redis from 'ioredis';
 import { readRedisOptions } from '@/config/environment';
+import { parseModelId } from '@/services/redis/analyzerModel';
 import { ANALYZER_REDIS_SCHEMA } from '@/services/redis/redisKeys';
 
 const { KEYS, FIELDS, PROMPT_FIELDS } = ANALYZER_REDIS_SCHEMA;
-const requiredFields = [
+const modelFields = Object.values(FIELDS);
+const promptFields = [
   PROMPT_FIELDS.STRUCTURED_ANALYSIS,
   PROMPT_FIELDS.STRUCTURED_ANALYSIS_RETRY,
   FIELDS.RANDOM_SENTENCE,
@@ -31,21 +33,34 @@ const checkRedisPrompts = async () => {
   redis.on('error', () => {});
 
   try {
-    const values = await redis.hmget(KEYS.PROMPT, ...requiredFields);
-    const invalidFields = requiredFields.filter(
-      (_, index) => !values[index]?.trim(),
+    const [prompts, models] = await Promise.all([
+      redis.hmget(KEYS.PROMPT, ...promptFields),
+      redis.hmget(KEYS.MODEL, ...modelFields),
+    ]);
+    const invalidPrompts = promptFields.filter((_, i) => !prompts[i]?.trim());
+    const invalidModels = modelFields.filter(
+      (field, i) => !parseModelId(field, models[i]),
     );
-    if (invalidFields.length) {
+    if (invalidPrompts.length) {
       console.error(
-        `${KEYS.PROMPT} missing or blank fields: ${invalidFields.join(', ')}`,
+        `${KEYS.PROMPT} missing or blank fields: ${invalidPrompts.join(', ')}`,
       );
+    }
+    if (invalidModels.length) {
+      console.error(
+        `${KEYS.MODEL} missing or invalid fields: ${invalidModels.join(', ')}`,
+      );
+    }
+    if (invalidPrompts.length || invalidModels.length) {
       process.exitCode = 1;
       return;
     }
-    console.log(`${KEYS.PROMPT}: all required fields are set.`);
+    console.log(
+      `${KEYS.PROMPT} and ${KEYS.MODEL}: all required fields are valid.`,
+    );
   } catch {
     console.error(
-      `Could not read ${KEYS.PROMPT} from Redis. Check the connection, permissions, and key type.`,
+      `Could not read ${KEYS.PROMPT} or ${KEYS.MODEL} from Redis. Check the connection, permissions, and key type.`,
     );
     process.exitCode = 1;
   } finally {

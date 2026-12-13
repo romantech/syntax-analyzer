@@ -111,7 +111,8 @@ test('analyzer endpoints use the same quota IP policy', async (context) => {
         isKoyeb,
         cloudflarePeers,
         redis: {
-          hget: async () => 'Follow the instruction.',
+          hget: async (key) =>
+            key === 'analyzer:model' ? 'test-model' : 'Follow the instruction.',
           hmget: async () => analysisPromptValues,
           eval: async (_script, keyCount, _totalKey, userKey, ipKey) => {
             assert.equal(ipKey, KEYS.REMAINING.IP(ip));

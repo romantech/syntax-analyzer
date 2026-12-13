@@ -14,6 +14,7 @@ import { handleValidationErrors } from '@/middlewares/handleValidationErrors';
 import { identifyAnalyzerClient } from '@/middlewares/identifyAnalyzerClient';
 import { RANDOM_SENTENCE_CONFIG } from '@/services/openAI/openAI';
 import { randomSentenceGuidance } from '@/services/openAI/randomSentenceGuidance';
+import { readAnalyzerModel } from '@/services/redis/analyzerModel';
 import { ANALYZER_REDIS_SCHEMA } from '@/services/redis/redisKeys';
 import { throwCustomError } from '@/utils';
 import {
@@ -55,11 +56,14 @@ export const getRandomSentences: RequestHandler[] = [
 ];
 
 const generateRandomSentences = async (
-  { redis, createModel, models }: AnalyzerDependencies,
+  { redis, createModel }: AnalyzerDependencies,
   query: RandomSentenceParams,
   signal: AbortSignal,
 ) => {
-  const template = await redis.hget(KEYS.PROMPT, FIELDS.RANDOM_SENTENCE);
+  const [model, template] = await Promise.all([
+    readAnalyzerModel(redis, FIELDS.RANDOM_SENTENCE),
+    redis.hget(KEYS.PROMPT, FIELDS.RANDOM_SENTENCE),
+  ]);
   if (!template?.trim())
     return throwCustomError(RETRIEVE_FAILED('template'), 500);
   const { sent_count, max_chars, topics } = query;
@@ -74,7 +78,7 @@ const generateRandomSentences = async (
   signal.throwIfAborted();
   const llm = createModel({
     ...RANDOM_SENTENCE_CONFIG,
-    model: models.fast,
+    model,
   }).withStructuredOutput(sentencesSchema);
 
   const { sentences } = await llm

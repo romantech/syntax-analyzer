@@ -44,6 +44,10 @@ const fixture = async (context) => {
       redis.disconnect();
     }
   });
+  await redis.hset(KEYS.MODEL, {
+    [FIELDS.ANALYSIS]: 'gpt-6-luna',
+    [FIELDS.RANDOM_SENTENCE]: 'gpt-6-luna',
+  });
   await redis.hset(KEYS.PROMPT, {
     [FIELDS.RANDOM_SENTENCE]: 'Write {sent_count} sentences about {topics}.',
     [PROMPT_FIELDS.STRUCTURED_ANALYSIS]: analysisPromptValues[0],
@@ -70,8 +74,6 @@ const fixture = async (context) => {
       REDIS_PORT: redisPort,
       REDIS_USERNAME: '',
       REDIS_PASSWORD: '',
-      MODEL_FAST: 'gpt-6-luna',
-      MODEL_ANALYSIS_BASIC: 'gpt-6-luna',
       KOYEB_APP_ID: '',
     },
     readQuota: (field) =>
@@ -222,7 +224,6 @@ test('model retries, range validation and client disconnect use the request canc
   const app = createServer({
     corsOrigins: config.corsOrigins,
     isKoyeb: config.isKoyeb,
-    models: config.models,
     redis,
     createModel: createChatOpenAI(config.openAIKey),
     analyzerRequests,

@@ -8,6 +8,7 @@ import {
   explanationLanguages,
   generateExplanation,
 } from '@/services/openAI/explanation';
+import { readAnalyzerModel } from '@/services/redis/analyzerModel';
 import { ANALYZER_REDIS_SCHEMA } from '@/services/redis/redisKeys';
 import { throwCustomError } from '@/utils';
 import { checkSentenceField } from '@/validators';
@@ -31,10 +32,10 @@ export const createExplanation: RequestHandler[] = [
         FIELDS.EXPLANATION,
         1,
         async () => {
-          const prompt = await analyzer.redis.hget(
-            KEYS.PROMPT,
-            FIELDS.EXPLANATION,
-          );
+          const [model, prompt] = await Promise.all([
+            readAnalyzerModel(analyzer.redis, FIELDS.EXPLANATION),
+            analyzer.redis.hget(KEYS.PROMPT, FIELDS.EXPLANATION),
+          ]);
           signal.throwIfAborted();
           if (!prompt?.trim()) {
             return throwCustomError(
@@ -44,7 +45,7 @@ export const createExplanation: RequestHandler[] = [
           }
           return generateExplanation(
             analyzer.createModel,
-            analyzer.models.fast,
+            model,
             request,
             prompt,
             signal,

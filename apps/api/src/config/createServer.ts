@@ -37,13 +37,11 @@ const corsOptions: CorsOptions = {
 export interface AnalyzerDependencies {
   redis: Pick<Redis, 'eval' | 'hget' | 'hgetall' | 'hmget' | 'ping' | 'status'>;
   createModel: CreateChatModel;
-  models: Environment['models'];
 }
 
 export const createServer = ({
   redis,
   createModel,
-  models,
   corsOrigins,
   isKoyeb,
   isProd = false,
@@ -59,7 +57,7 @@ export const createServer = ({
   }): Application => {
   const app = express();
   app.locals.analyzerRequests = analyzerRequests;
-  app.locals.analyzer = { redis, createModel, models };
+  app.locals.analyzer = { redis, createModel };
   app.locals.analyzerQuota = createAnalyzerQuota(redis);
   app.locals.isKoyeb = isKoyeb;
   app.locals.cloudflarePeers = cloudflarePeers;

@@ -3,16 +3,10 @@ require('module-alias/register');
 const { once } = require('node:events');
 const { createServer } = require('../dist/config/createServer');
 
-const models = {
-  fast: 'test-fast',
-  analysis: 'test-analysis',
-};
-
 const startApp = async (context, options = {}) => {
   const app = createServer({
     corsOrigins: [],
     isKoyeb: false,
-    models,
     redis: {},
     createModel: () => {
       throw new Error('Unexpected model call in test');

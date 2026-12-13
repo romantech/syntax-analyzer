@@ -17,6 +17,7 @@ const debits = [];
 test('validates analysis requests before reserving quota', async (context) => {
   const baseURL = await startApp(context, {
     redis: {
+      hget: async () => 'test-analysis',
       hmget: async () => analysisPromptValues,
       eval: async (_script, keyCount, _totalKey, userKey, ...args) => {
         quotaCalls += 1;

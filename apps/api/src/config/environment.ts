@@ -1,7 +1,5 @@
 import { BlockList, isIP } from 'node:net';
 
-const MODEL_ID = /^[a-zA-Z0-9][a-zA-Z0-9._:-]*$/;
-
 const parsePort = (raw: string | undefined, fallback?: number, min = 1) => {
   const value = raw?.trim();
   if (!value && fallback !== undefined) return fallback;
@@ -56,10 +54,6 @@ export const loadEnvironment = (env: NodeJS.ProcessEnv) => {
       );
     }
   }
-  const analysisModel = env.MODEL_ANALYSIS_BASIC?.trim() || 'gpt-6-luna';
-  if (analysisModel === 'legacy' || !MODEL_ID.test(analysisModel)) {
-    invalid.add('MODEL_ANALYSIS_BASIC');
-  }
   const port = parsePort(
     env.PORT,
     isProd ? undefined : 3001,
@@ -82,10 +76,6 @@ export const loadEnvironment = (env: NodeJS.ProcessEnv) => {
         .filter(Boolean) ?? [],
     openAIKey,
     redis,
-    models: {
-      fast: required('MODEL_FAST', MODEL_ID),
-      analysis: analysisModel,
-    },
   };
 
   if (invalid.size) {

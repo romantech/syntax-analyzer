@@ -64,6 +64,84 @@ test('analyzer quotas on Redis', { skip: !redisPort }, async (context) => {
   };
 
   await context.test(
+    'reloads each model independently and refunds invalid settings',
+    async (t) => {
+      const calls = [];
+      const base = await startApp(t, {
+        redis,
+        createModel: ({ model }) => {
+          calls.push(model);
+          return {
+            invoke: async () => modelAnalysis(),
+            withStructuredOutput: () => ({
+              invoke: async () => ({
+                sentences: ['I walk.'],
+                translation: '나는 걷는다.',
+                words: [],
+                expressions: [],
+                grammar: [],
+              }),
+            }),
+          };
+        },
+      });
+      await redis.hset(KEYS.PROMPT, {
+        [PROMPT_FIELDS.STRUCTURED_ANALYSIS]: analysisPromptValues[0],
+        [PROMPT_FIELDS.STRUCTURED_ANALYSIS_RETRY]: analysisPromptValues[1],
+        [FIELDS.RANDOM_SENTENCE]: 'Generate sentences.',
+        [FIELDS.EXPLANATION]: 'Explain.',
+      });
+      const post = (path, params) =>
+        fetch(`${base}/analyzer${path}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sentence: ['I', 'walk', '.'], ...params }),
+        });
+      const requests = {
+        analysis: () => post('', { model: 'primary' }),
+        random_sentence: () =>
+          fetch(`${base}/analyzer/random-sentences?sent_count=1`),
+        explanation: () => post('/explanation', { language: 'ko' }),
+      };
+      const models = { analysis: 'a', random_sentence: 'b', explanation: 'c' };
+      await redis.hset(KEYS.MODEL, models);
+      for (const field of Object.keys(requests)) {
+        for (const id of ['new-model', models[field]]) {
+          await redis.hset(KEYS.MODEL, field, id);
+          for (const [feature, request] of Object.entries(requests)) {
+            assert.equal((await request()).status, 200);
+            assert.equal(
+              calls.at(-1),
+              feature === field ? id : models[feature],
+            );
+          }
+        }
+      }
+
+      const balances = () =>
+        Promise.all(
+          [REMAINING.TOTAL, REMAINING.USER('127.0.0.1')].map((key) =>
+            redis.hgetall(key),
+          ),
+        );
+      const before = await balances();
+      const callCount = calls.length;
+      for (const [field, request] of Object.entries(requests)) {
+        await redis.hdel(KEYS.MODEL, field);
+        const invalid = [null, '  ', 'bad model'];
+        if (field === 'analysis') invalid.push('legacy');
+        for (const value of invalid) {
+          if (value !== null) await redis.hset(KEYS.MODEL, field, value);
+          assert.equal((await request()).status, 500);
+          assert.equal(calls.length, callCount);
+          assert.deepEqual(await balances(), before);
+        }
+        await redis.hset(KEYS.MODEL, field, models[field]);
+      }
+    },
+  );
+
+  await context.test(
     'shares counters across analyzer routes using a signed cookie',
     async (testContext) => {
       await clearKeys();
@@ -87,6 +165,10 @@ test('analyzer quotas on Redis', { skip: !redisPort }, async (context) => {
             invoke: async () => ({ sentences: failModel ? [] : ['I walk.'] }),
           }),
         }),
+      });
+      await redis.hset(KEYS.MODEL, {
+        [FIELDS.ANALYSIS]: 'test-analysis',
+        [FIELDS.RANDOM_SENTENCE]: 'test-fast',
       });
       await redis.hset(KEYS.PROMPT, {
         [FIELDS.RANDOM_SENTENCE]: 'Generate sentences.',
