@@ -1,7 +1,5 @@
-import { Button, Stack } from '@chakra-ui/react';
+import { Button, HStack, Spinner, Stack } from '@chakra-ui/react';
 import { useTranslation } from 'react-i18next';
-
-import { TextPlaceholder } from '@/base';
 
 const statusLabels = {
   loading: 'editor.loadingSamples',
@@ -21,10 +19,16 @@ export default function SampleStatus({
 
   return (
     <Stack align="start" px={2} py={3} gap={2}>
-      <TextPlaceholder
+      <HStack
+        as="p"
         role={state === 'error' ? 'alert' : 'status'}
-        text={t(statusLabels[state])}
-      />
+        animation={state === 'loading' ? 'fade-in 0s 200ms backwards' : undefined}
+      >
+        {state === 'loading' && (
+          <Spinner aria-hidden size="xs" flexShrink={0} _motionReduce={{ animation: 'none' }} />
+        )}
+        {t(statusLabels[state])}
+      </HStack>
       {state === 'error' && (
         <Button size="sm" variant="outline" minH={11} onClick={onRetry}>
           {t('common.tryAgain')}
