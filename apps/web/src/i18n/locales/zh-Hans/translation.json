@@ -117,13 +117,13 @@
     "expressions": "表达",
     "grammar": "语法",
     "loading": "正在获取讲解",
-    "notesBadge": "翻译和讲解",
+    "notesBadge": "Explained",
     "open": "查看 AI 翻译和讲解",
     "readError": "无法加载已保存的翻译和讲解。",
     "remaining": "剩余讲解次数 {{remaining}} 次",
     "saveError": "无法在此浏览器中保存翻译和讲解。",
     "translation": "句子翻译",
-    "translationBadge": "翻译",
+    "translationBadge": "Translated",
     "words": "单词"
   },
   "generator": {
