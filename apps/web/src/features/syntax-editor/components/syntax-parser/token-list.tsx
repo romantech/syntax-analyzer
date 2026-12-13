@@ -1,6 +1,25 @@
 import { isPunctuation } from '@/base';
 import { Token } from '@/features/syntax-editor';
 
+const highlight = {
+  bg: 'yellow.muted',
+  boxShadow: 'inset 0 -2px {colors.yellow.500}',
+};
+
+// Center the highlight on the text line, leaving the rest of the 44px tap target clear.
+const tapHighlight = {
+  _before: {
+    ...highlight,
+    content: '""',
+    position: 'absolute',
+    zIndex: -1,
+    insetInline: 0,
+    top: 'calc(0.5lh - 0.6em)',
+    height: '1.2em',
+    borderRadius: 'inherit',
+  },
+} as const;
+
 interface TokensProps {
   sentence: string[];
   isTapMode: boolean;
@@ -27,9 +46,8 @@ export default function TokenList({ sentence, isTapMode, highlighted }: TokensPr
         data-explained={highlighted.includes(i) || undefined}
         css={{
           '&[data-explained]': {
-            bg: 'yellow.muted',
             color: 'fg',
-            boxShadow: 'inset 0 -2px {colors.yellow.500}',
+            ...(isTapMode ? tapHighlight : highlight),
           },
         }}
         key={tokenKey}
