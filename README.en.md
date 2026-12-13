@@ -26,7 +26,7 @@ Syntax Analyzer is a web app that automatically analyzes English sentence struct
 ## Features
 
 - **Syntax analysis**: See how subjects, verbs, objects, and other sentence elements fit together in a diagram of phrases and clauses.
-- **Translation and explanations**: Get a translation or a plain English paraphrase with notes on key words, expressions, and grammar.
+- **Translation and explanations**: Get a translation or a plain English paraphrase with notes on key words, expressions, and grammar. Key words include American English pronunciations in IPA.
 - **Syntax editing**: Add grammar tags to words, phrases, and clauses or edit the analysis.
 - **Sentence generation**: Generate English sentences on a topic of your choice.
 

@@ -23,9 +23,16 @@ const item = z.object({
   example: z.string().nullable(),
   indices: z.array(z.int()),
 });
+const word = item.extend({
+  ipa: z
+    .string()
+    .describe(
+      'General American IPA of the displayed term for this sense and part of speech, with stress and enclosing slashes, e.g. /prəˈpoʊz/ for propose.',
+    ),
+});
 const schema = z.object({
   translation: z.string(),
-  words: z.array(item),
+  words: z.array(word),
   expressions: z.array(item),
   grammar: z.array(item),
 });
@@ -84,7 +91,10 @@ export async function generateExplanation(
     expressions.length > 3 ||
     grammar.length > 2 ||
     words.some(
-      (word) => !word.partOfSpeech?.trim() || word.indices.length !== 1,
+      (word) =>
+        !word.partOfSpeech?.trim() ||
+        !/^\/[^/\s]+\/$/u.test(word.ipa) ||
+        word.indices.length !== 1,
     )
   ) {
     return invalidOutput();

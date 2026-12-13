@@ -32,6 +32,21 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'ko'));
 });
 
+test('word IPA stays with the headword when collapsed and after reload', async ({ page }) => {
+  await page.goto(path);
+  const region = page.getByRole('region', { name: '구문 문장' });
+  const open = region.getByRole('button', { name: 'AI 번역과 해설 보기' });
+  await open.click();
+  const header = region.getByRole('button', { name: 'propose /prəˈpoʊz/ 동사 제안하다' });
+  await expect(region.locator('[data-explained]')).toHaveText(['proposed']);
+  await header.click();
+  await expect(header).toHaveAttribute('aria-expanded', 'false');
+  await expect(header.getByText('/prəˈpoʊz/')).toBeVisible();
+  await page.reload();
+  await open.click();
+  await expect(header).toBeVisible();
+});
+
 test('explanations highlight the relevant tokens, collapse and reopen without another credit', async ({
   page,
 }) => {
@@ -86,6 +101,7 @@ test('explanations highlight the relevant tokens, collapse and reopen without an
   await open.click();
   await expect(translated).toBeVisible();
   expect(calls).toBe(1);
+  await expect(region.getByRole('button', { name: 'innovative 형용사 참신한' })).toBeVisible();
   expect(requests).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem('userAnalysisList'))).toBeNull();
 });

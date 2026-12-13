@@ -15,9 +15,10 @@ test('explain a sentence on demand and refund invalid model output', async (cont
     example: null,
     indices: [1],
   };
+  const spokenWord = { ...word, ipa: '/tɝn/' };
   const explanation = {
     translation: '그녀는 그것을 거절했다.',
-    words: [],
+    words: [spokenWord],
     expressions: [
       {
         ...word,
@@ -123,10 +124,15 @@ test('explain a sentence on demand and refund invalid model output', async (cont
     '{',
     '{}',
     JSON.stringify({ ...simple, translation: ' ' }),
-    JSON.stringify({ ...simple, words: Array(6).fill(word) }),
-    JSON.stringify({ ...simple, words: [{ ...word, partOfSpeech: null }] }),
+    JSON.stringify({ ...simple, words: Array(6).fill(spokenWord) }),
+    JSON.stringify({
+      ...simple,
+      words: [{ ...spokenWord, partOfSpeech: null }],
+    }),
+    JSON.stringify({ ...simple, words: [word] }),
+    JSON.stringify({ ...simple, words: [{ ...word, ipa: '/ /' }] }),
     ...[[], [4], [7], [1, 1]].map((indices) =>
-      JSON.stringify({ ...explanation, words: [{ ...word, indices }] }),
+      JSON.stringify({ ...explanation, words: [{ ...spokenWord, indices }] }),
     ),
   ]) {
     content = invalid;

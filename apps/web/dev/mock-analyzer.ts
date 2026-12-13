@@ -28,15 +28,17 @@ const sampleExplanation: Explanation = {
   translation: '그녀가 제안한 아이디어는 참신했다.',
   words: [
     {
-      term: 'proposed',
+      term: 'propose',
+      ipa: '/prəˈpoʊz/',
       partOfSpeech: '동사',
-      meaning: '제안했다',
-      detail: 'propose의 과거형이에요. 제안한 대상은 앞에 나온 the idea예요.',
+      meaning: '제안하다',
+      detail: 'proposed는 propose의 과거형이에요. 제안한 대상은 앞에 나온 the idea예요.',
       indices: [4],
       example: null,
     },
     {
       term: 'innovative',
+      ipa: '/ˈɪnəˌveɪtɪv/',
       partOfSpeech: '형용사',
       meaning: '참신한, 혁신적인',
       detail: 'was 뒤에서 아이디어가 기존 방식과 달리 새롭다는 점을 설명해요.',

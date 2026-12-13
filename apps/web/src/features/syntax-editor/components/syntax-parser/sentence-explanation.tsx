@@ -238,6 +238,17 @@ function ExplanationDetails({ data, onHighlight }: { data: Explanation; onHighli
                       >
                         {item.term}
                       </Text>
+                      {key === 'words' && item.ipa && (
+                        <Text
+                          as="span"
+                          lang="en-US"
+                          fontSize="sm"
+                          fontWeight="normal"
+                          color="fg.muted"
+                        >
+                          {item.ipa}
+                        </Text>
+                      )}
                       {item.partOfSpeech && (
                         <Text
                           as="span"

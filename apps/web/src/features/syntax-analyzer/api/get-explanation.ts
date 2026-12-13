@@ -15,6 +15,7 @@ import { REMAINING_COUNT_BASE_KEY } from './get-remaining-counts';
 
 export type ExplanationItem = {
   term: string;
+  ipa?: string;
   partOfSpeech: string | null;
   meaning: string;
   detail: string;
