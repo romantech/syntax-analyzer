@@ -329,6 +329,10 @@
       "description": "the、a、those、my など、名詞の前に置いて、その名詞が指す対象を限定する語",
       "name": "限定詞"
     },
+    "tag45": {
+      "description": "that、which、who など、先行詞を指し、関係節の中で主語や目的語などの役割を果たす代名詞",
+      "name": "関係代名詞"
+    },
     "tag5": {
       "description": "動作の受け手や恩恵を受ける人などを表す語や句",
       "name": "間接目的語"

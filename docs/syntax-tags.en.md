@@ -40,6 +40,7 @@ The table shows each tag’s base type. When a tag with the base type `token`, s
 | Adjective             | `adj`        | `token`  | A word that describes a quality or state                                                         |
 | Preposition           | `prep`       | `token`  | A word that relates its object to another part of the sentence                                   |
 | Interrogative pronoun | `int.pron`   | `token`  | A pronoun used to ask about a person or thing in a direct or indirect question                   |
+| Relative pronoun      | `rel.pron`   | `token`  | A pronoun that refers to an antecedent and plays a role in a relative clause                     |
 | Determiner            | `det`        | `token`  | A word, such as an article, that helps identify what a noun refers to                            |
 | Participle phrase     | `pt.phr`     | `phrase` | A phrase made up of a participle and its related elements                                        |
 | Prepositional phrase  | `prp.phr`    | `phrase` | A phrase consisting of a preposition and its object                                              |
@@ -68,6 +69,10 @@ In the default view, a clause-level prepositional phrase with no separate role t
 ### Conjunctions introducing noun clauses
 
 In `She said that he left.`, `that` introduces the noun clause `that he left`. The default view labels `that` as a `Conjunction`.
+
+### Relative pronouns
+
+In `Leo has noticed a sign that points to the station.`, select **Expand all tags** to see both `Subject` and `Relative pronoun` on `that`. The `Prepositional phrase` `to the station` identifies what the sign points to. It carries no additional place adverbial or locative complement tag. In `a sign that Leo noticed`, `Leo` is the subject and `that` takes both `Object` and `Relative pronoun`.
 
 ### Subjects and noun phrases
 

@@ -329,6 +329,10 @@
       "description": "the, a, those, my처럼 명사 앞에서 대상의 범위를 정하는 말",
       "name": "한정사"
     },
+    "tag45": {
+      "description": "that, which, who처럼 앞의 명사를 가리키며 관계절 안에서 주어나 목적어 등의 역할을 하는 대명사",
+      "name": "관계대명사"
+    },
     "tag5": {
       "description": "동사의 동작이 미치는 대상을 나타내는 단어나 구",
       "name": "간접 목적어"

@@ -1,5 +1,12 @@
-import { ADVERBIAL, CONJUNCTION } from 'syntax-analyzer-shared/syntax-constituents.js';
-import { filterRedundantSyntaxTags } from 'syntax-analyzer-shared/syntax-tags.js';
+import {
+  ADVERBIAL,
+  CONJUNCTION,
+  RELATIVE_PRONOUN,
+} from 'syntax-analyzer-shared/syntax-constituents.js';
+import {
+  filterRedundantSyntaxTags,
+  needsRelativePronoun,
+} from 'syntax-analyzer-shared/syntax-tags.js';
 import type { TSegment } from '../types/analysis';
 
 const auxiliaryRoles = new Set([
@@ -80,6 +87,9 @@ export function getLearningSegment(
     getLearningSegment(child, sentence, childrenAtClauseLevel, childrenInPassiveClause),
   );
   const [first, second] = children;
+  if (needsRelativePronoun(segment, sentence)) {
+    first.constituents.push({ ...RELATIVE_PRONOUN, id: -first.id });
+  }
   // A separate subject after a bare "that" distinguishes the clause marker from "that book".
   if (
     sentence[begin]?.toLowerCase() === 'that' &&

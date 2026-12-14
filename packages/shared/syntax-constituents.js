@@ -12,6 +12,13 @@ export const CONJUNCTION = /** @type {const} */ ({
   type: 'token',
 });
 
+export const RELATIVE_PRONOUN = /** @type {const} */ ({
+  elementId: 45,
+  label: 'relative pronoun',
+  abbreviation: 'rel.pron',
+  type: 'token',
+});
+
 export const SYNTAX_CONSTITUENTS = /** @type {const} */ ([
   {
     elementId: 1,
@@ -267,4 +274,5 @@ export const SYNTAX_CONSTITUENTS = /** @type {const} */ ([
     abbreviation: 'det',
     type: 'token',
   },
+  RELATIVE_PRONOUN,
 ]);
