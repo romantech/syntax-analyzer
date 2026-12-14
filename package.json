@@ -31,6 +31,7 @@
     "dev:mock": "pnpm --filter syntax-analyzer-web dev:mock",
     "dev:api": "pnpm --filter syntax-analyzer-api start:dev",
     "build": "pnpm -r build",
+    "type-check": "pnpm -r type-check",
     "lint": "biome check . && pnpm -r lint",
     "test": "pnpm -r test",
     "lint:fix": "biome check --write . && pnpm -r lint:fix",

@@ -9,7 +9,8 @@
     "./syntax-tags.js": "./syntax-tags.js"
   },
   "scripts": {
-    "lint": "tsc --ignoreConfig --noEmit --strict --allowJs --checkJs --target esnext *.js"
+    "lint": "pnpm type-check",
+    "type-check": "tsc --ignoreConfig --noEmit --strict --allowJs --checkJs --target esnext *.js"
   },
   "devDependencies": {
     "typescript": "catalog:"
