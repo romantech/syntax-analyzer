@@ -39,6 +39,7 @@ export default function AnalysisLoadIndicator({
         maxW={{ mdDown: 'min(100%, 45svh)' }}
         mb={{ mdDown: -8 }}
         aspectRatio={1}
+        _light={{ filter: 'grayscale(1) invert(1)' }}
         aria-hidden="true"
       >
         {play && (
