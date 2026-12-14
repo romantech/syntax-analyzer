@@ -3,6 +3,7 @@ import { SYNTAX_CONSTITUENTS } from 'syntax-analyzer-shared/syntax-constituents.
 import {
   filterRedundantSyntaxTags,
   isPunctuationToken,
+  needsRelativePronoun,
 } from 'syntax-analyzer-shared/syntax-tags.js';
 
 type CatalogEntry = (typeof SYNTAX_CONSTITUENTS)[number];
@@ -251,6 +252,9 @@ const correctSegmentTree = (
   let hasInvalidQuestionObject = false;
   const finalizeSegment = (segment: Segment): Segment[] => {
     completePrepositionalObject(segment);
+    if (needsRelativePronoun(segment, sentence)) {
+      addTag(segment.children[0], 'relative pronoun');
+    }
     if (
       hasTag(segment, 'verb') &&
       segment.children.some((child) => hasTag(child, 'subject complement'))

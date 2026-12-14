@@ -501,6 +501,69 @@ test('returns full prepositional objects and preserves the surrounding analysis'
   );
 });
 
+test('keeps relative pronouns and their roles distinct from other uses of that', async (context) => {
+  const pointing = [
+    { begin: 0, end: 1, tags: ['subject'] },
+    { begin: 1, end: 3, tags: ['verb'] },
+    { begin: 1, end: 2, tags: ['perfect auxiliary'] },
+    { begin: 2, end: 3, tags: ['verb', 'past participle'] },
+    { begin: 3, end: 10, tags: ['object', 'noun phrase'] },
+    { begin: 5, end: 10, tags: ['relative clause'] },
+    { begin: 5, end: 6, tags: ['subject', 'relative pronoun'] },
+    { begin: 6, end: 7, tags: ['verb'] },
+    { begin: 7, end: 10, tags: ['prepositional phrase'] },
+    { begin: 8, end: 10, tags: ['noun phrase', 'prepositional object'] },
+  ];
+  const noticed = [
+    { begin: 0, end: 5, tags: ['subject', 'noun phrase'] },
+    { begin: 2, end: 5, tags: ['relative clause'] },
+    { begin: 2, end: 3, tags: ['object', 'relative pronoun'] },
+    { begin: 3, end: 4, tags: ['subject'] },
+    { begin: 4, end: 5, tags: ['verb'] },
+    { begin: 5, end: 6, tags: ['verb'] },
+  ];
+  const withoutDetails = (spans) =>
+    spans.map((span) => ({
+      ...span,
+      tags: span.tags.filter(
+        (tag) => tag !== 'relative pronoun' && tag !== 'past participle',
+      ),
+    }));
+  await assertAnalysisSpans(context, [
+    {
+      sentence: 'Leo has noticed a sign that points to the station .',
+      spans: pointing,
+      modelSpans: withoutDetails(pointing),
+    },
+    {
+      sentence: 'Leo has noticed a sign which points to the station .',
+      spans: pointing,
+    },
+    {
+      sentence: 'A sign that Leo noticed fell .',
+      spans: noticed,
+      modelSpans: withoutDetails(noticed),
+    },
+    {
+      sentence: 'Leo noticed that the sign was missing .',
+      spans: [
+        { begin: 2, end: 7, tags: ['object', 'noun clause'] },
+        { begin: 2, end: 3, tags: ['conjunction'] },
+        { begin: 3, end: 5, tags: ['subject', 'noun phrase'] },
+        { begin: 5, end: 6, tags: ['verb'] },
+        { begin: 6, end: 7, tags: ['subject complement'] },
+      ],
+    },
+    {
+      sentence: 'Leo noticed that sign .',
+      spans: [
+        { begin: 2, end: 4, tags: ['object', 'noun phrase'] },
+        { begin: 2, end: 3, tags: ['determiner'] },
+      ],
+    },
+  ]);
+});
+
 test('preserves prepositional phrase spans for clear and unresolved attachments', async (context) => {
   const frontedObject = { begin: 0, end: 3, tags: ['object', 'noun phrase'] };
   const restOfQuestion = [

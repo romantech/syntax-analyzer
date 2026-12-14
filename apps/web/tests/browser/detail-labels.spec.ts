@@ -164,6 +164,7 @@ for (const { sentence, recipient, hasRelativeClause } of [
       await expect(tag(3, 6, 'prepositional object')).toBeVisible();
       await expect(tag(4, 6, 'relative clause')).toBeVisible();
       await expect(tag(4, 5, 'subject')).toBeVisible();
+      await expect(tag(4, 5, 'relative pronoun')).toBeVisible();
       await expect(tag(5, 6, 'verb')).toBeVisible();
       await region.getByRole('button', { name: '전체 태그 접기' }).click();
       await expect(tag(4, 6, 'relative clause')).toBeHidden();
@@ -1095,6 +1096,62 @@ test('expanded linking predicates distinguish the verb, complement, and comparat
   await expectCardLayout(region);
   await page.getByRole('switch', { name: '약칭' }).press('Space');
   await expect(labels(9, 10)).toHaveText('comp.adj');
+});
+
+test('expanded tags show the relative pronoun alongside its subject role', async ({ page }) => {
+  const sentence = 'Leo has noticed a sign that points to the station .'.split(' ');
+  const region = await openAnalysis(page, {
+    id: 'relative-pronoun',
+    source: 'user',
+    createdAt: '2026-12-14T00:00:00.000Z',
+    sentence,
+    isAnalyzedByGPT: true,
+    rootSegment: segment(
+      0,
+      sentence.length,
+      [],
+      [
+        segment(0, 1, ['subject']),
+        segment(
+          1,
+          3,
+          ['verb'],
+          [segment(1, 2, ['perfect auxiliary']), segment(2, 3, ['verb', 'past participle'])],
+        ),
+        segment(
+          3,
+          10,
+          ['object', 'noun phrase'],
+          [
+            segment(
+              5,
+              10,
+              ['relative clause'],
+              [
+                segment(5, 6, ['subject', 'relative pronoun']),
+                segment(6, 7, ['verb']),
+                segment(
+                  7,
+                  10,
+                  ['prepositional phrase'],
+                  [segment(8, 10, ['noun phrase', 'prepositional object'])],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    ),
+  });
+  await expect(region.getByText('관계대명사', { exact: true })).toBeHidden();
+  await region.getByRole('button', { name: '전체 태그 펼치기' }).click();
+  const labels = region.locator(
+    '[data-segment-begin="5"][data-segment-end="6"] .constituent-label',
+  );
+  await expect(labels).toHaveText(['주어', '관계대명사']);
+  await expectCardLayout(region);
+  await page.getByRole('switch', { name: '약칭' }).press('Space');
+  await expect(labels).toHaveText(['s', 'rel.pron']);
 });
 
 test('past participle appears as a detail while the perfect verb group keeps its role', async ({

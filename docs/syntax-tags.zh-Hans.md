@@ -40,6 +40,7 @@ AI 分析和句法编辑器使用以下标签来展示英语句子的结构。
 | 形容词         | `adj`      | `token`  | 表示性质或状态的词                               |
 | 介词           | `prep`     | `token`  | 表示宾语与句中其他成分之间关系的词               |
 | 疑问代词       | `int.pron` | `token`  | 在直接或间接疑问句中询问人或事物的代词           |
+| 关系代词       | `rel.pron` | `token`  | 指代先行词，在关系从句中作主语或宾语的代词       |
 | 限定词         | `det`      | `token`  | 限定名词所指对象的词，如冠词                     |
 | 分词短语       | `pt.phr`   | `phrase` | 由分词及其相关成分构成的短语                     |
 | 介词短语       | `prp.phr`  | `phrase` | 由介词及其宾语构成的短语                         |
@@ -68,6 +69,10 @@ AI 分析和句法编辑器使用以下标签来展示英语句子的结构。
 ### 引导名词性从句的连词
 
 在 `She said that he left.` 中，`that` 引导名词性从句 `that he left`，默认视图将 `that` 标为 `连词`。
+
+### 关系代词
+
+在 `Leo has noticed a sign that points to the station.` 中，选择 **展开所有标签** 后，`that` 上会同时显示 `主语` 和 `关系代词`。`to the station` 是表示路标所指目标的 `介词短语`，这里不将它归为地点状语或必需的补语。在 `a sign that Leo noticed` 中，`Leo` 是主语，`that` 标为 `宾语` 和 `关系代词`。
 
 ### 主语和名词短语
 

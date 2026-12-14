@@ -330,6 +330,10 @@
       "description": "A word such as the, a, those, or my that helps identify what a noun refers to",
       "name": "Determiner"
     },
+    "tag45": {
+      "description": "A pronoun that refers back to a noun and acts as the subject or object in a relative clause, for example, who or which",
+      "name": "Relative pronoun"
+    },
     "tag5": {
       "description": "A word or phrase that identifies the recipient or beneficiary of an action",
       "name": "Indirect object"

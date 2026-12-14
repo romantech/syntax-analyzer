@@ -329,6 +329,10 @@
       "description": "放在名词前，用于限定名词所指对象的词，如 the、a、those、my",
       "name": "限定词"
     },
+    "tag45": {
+      "description": "指代先行词并在关系从句中充当主语、宾语等成分的代词，如 that、which、who",
+      "name": "关系代词"
+    },
     "tag5": {
       "description": "表示动作的接受者或受益者的单词或短语",
       "name": "间接宾语"

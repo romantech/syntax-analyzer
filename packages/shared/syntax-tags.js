@@ -9,6 +9,23 @@ const redundantWith = new Map([
   ['participle', ['past participle']],
 ]);
 
+/**
+ * @typedef {{ begin: number, end: number, constituents: { label: string }[] }} TaggedRange
+ * @param {TaggedRange & { children: TaggedRange[] }} clause
+ * @param {readonly string[]} sentence
+ */
+export function needsRelativePronoun(clause, sentence) {
+  const first = clause.children[0];
+  return (
+    first?.begin === clause.begin &&
+    first.end === clause.begin + 1 &&
+    clause.constituents.some(({ label }) => label === 'relative clause') &&
+    /^(that|which|who|whom)$/i.test(sentence[clause.begin]) &&
+    first.constituents.length === 1 &&
+    ['subject', 'object', 'prepositional object'].includes(first.constituents[0].label)
+  );
+}
+
 /** @param {string} token */
 export const isPunctuationToken = (token) => /^[\p{P}\s]+$/u.test(token);
 
