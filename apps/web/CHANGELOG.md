@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.1](https://github.com/romantech/syntax-analyzer/compare/v1.17.0...v1.17.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **web:** improve analysis loading animation contrast in light mode ([#449](https://github.com/romantech/syntax-analyzer/issues/449)) ([4dcbf90](https://github.com/romantech/syntax-analyzer/commit/4dcbf90ad6c1549243a79b75b1c530900a7bb1f8))
+
 ## [1.17.0](https://github.com/romantech/syntax-analyzer/compare/v1.16.0...v1.17.0) (2026-12-13)
 
 
