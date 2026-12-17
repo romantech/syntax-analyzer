@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.18.0](https://github.com/romantech/syntax-analyzer/compare/v1.17.1...v1.18.0) (2026-12-17)
+
+
+### Features
+
+* **analyzer:** tag relative pronouns alongside their clause roles ([#453](https://github.com/romantech/syntax-analyzer/issues/453)) ([e814a51](https://github.com/romantech/syntax-analyzer/commit/e814a519adfb078d27260c4c5a34110f276571a4))
+
+
+### Bug Fixes
+
+* **editor:** limit horizontal scrolling to the sentence and tags ([#459](https://github.com/romantech/syntax-analyzer/issues/459)) ([d17f93b](https://github.com/romantech/syntax-analyzer/commit/d17f93ba6e25127b17bb350ce878445fc4401aad))
+* **web:** center the editor scrollbar on the translation divider ([#464](https://github.com/romantech/syntax-analyzer/issues/464)) ([f0a5c71](https://github.com/romantech/syntax-analyzer/commit/f0a5c71775c452ab1c0de75f5bd1d78bfe0f06d7)), closes [#462](https://github.com/romantech/syntax-analyzer/issues/462)
+* **web:** prevent analysis loading overflow and keep the tag toggle focus ring visible ([#458](https://github.com/romantech/syntax-analyzer/issues/458)) ([35a35f4](https://github.com/romantech/syntax-analyzer/commit/35a35f49a3019bfcd633b6244f9fbcc38e08eacb))
+* **web:** raise the analysis loading indicator on mobile ([#463](https://github.com/romantech/syntax-analyzer/issues/463)) ([329257a](https://github.com/romantech/syntax-analyzer/commit/329257aa2b730d66ab0902f6c6286229f33fff7e))
+
 ## [1.17.1](https://github.com/romantech/syntax-analyzer/compare/v1.17.0...v1.17.1) (2026-12-14)
 
 
