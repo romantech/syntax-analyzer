@@ -168,7 +168,7 @@ const placeLabelCards = (sentence: HTMLElement, cards: LabelCard[]) => {
   const { left: sentenceLeft, right: sentenceRight, bottom } = sentence.getBoundingClientRect();
   // Clearing the padding mid-measurement can shift the viewport at the end of the page.
   const textBottom = bottom - Number.parseFloat(getComputedStyle(sentence).paddingBottom);
-  const viewport = sentence.closest<HTMLElement>('[role="region"]');
+  const viewport = sentence.closest<HTMLElement>('[data-sentence-viewport]');
   const start = viewport
     ? viewport.getBoundingClientRect().left + viewport.clientLeft - viewport.scrollLeft
     : sentenceLeft;

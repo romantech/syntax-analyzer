@@ -130,14 +130,7 @@ export default function EditorAiAnalysis({
   const closeConfirmation = () => setConfirmation(null);
 
   return (
-    <Stack
-      position="sticky"
-      insetInlineStart={isTapMode ? 4 : 0}
-      maxW={isTapMode ? 'calc(100cqi - 2rem)' : '100cqi'}
-      align="start"
-      gap={1}
-      mt={isTapMode ? 0 : 3}
-    >
+    <Stack align="start" gap={1} mt={isTapMode ? 0 : 3}>
       <Flex align="center" gapX={2} gapY={1} flexWrap="wrap">
         <Button
           ref={triggerRef}

@@ -263,8 +263,12 @@ function printingAnalysis(): TAnalysis {
   };
 }
 
+function sentenceViewport(region: Locator) {
+  return region.locator('[data-sentence-viewport]');
+}
+
 function wordLayout(region: Locator) {
-  return region.evaluate((viewport) => {
+  return sentenceViewport(region).evaluate((viewport) => {
     const sentence = viewport.querySelector('p.notranslate');
     if (!sentence) throw new Error('Sentence is missing');
     const left = viewport.getBoundingClientRect().left - viewport.scrollLeft;
@@ -282,7 +286,7 @@ function wordLayout(region: Locator) {
 }
 
 function cardLayoutIssues(region: Locator) {
-  return region.evaluate((viewport) => {
+  return sentenceViewport(region).evaluate((viewport) => {
     const sentence = viewport.querySelector('p.notranslate');
     if (!sentence) throw new Error('Sentence is missing');
     const sentenceBottom = sentence.getBoundingClientRect().bottom;
@@ -377,7 +381,9 @@ test('abbreviated sentence tags show descriptions without changing tag expansion
         }),
       )
       .toBe(true);
-    expect(await region.evaluate((element) => (element.scrollLeft += 100))).toBeGreaterThan(0);
+    expect(
+      await sentenceViewport(region).evaluate((element) => (element.scrollLeft += 100)),
+    ).toBeGreaterThan(0);
     await expect(description).toBeHidden();
     await expand.tap();
   } else {
@@ -593,7 +599,7 @@ test('individual disclosures toggle independently after expanding all tags', asy
 
   if (isMobile) {
     const toggle = await page.getByText('약칭', { exact: true }).boundingBox();
-    const scrolled = await region.evaluate((element) => {
+    const scrolled = await sentenceViewport(region).evaluate((element) => {
       element.scrollLeft = element.scrollWidth;
       return element.scrollLeft;
     });
@@ -639,7 +645,9 @@ test('the mobile sentence has balanced end spacing and keeps the first subject v
   const subject = region.getByText('주어', { exact: true });
   await expect(subject).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  await expect.poll(() => region.evaluate((element) => element.scrollLeft)).toBe(0);
+  await expect
+    .poll(() => sentenceViewport(region).evaluate((element) => element.scrollLeft))
+    .toBe(0);
   await expect
     .poll(() =>
       subject.evaluate((element) => {
@@ -651,7 +659,7 @@ test('the mobile sentence has balanced end spacing and keeps the first subject v
 
   const line = region.locator('p[lang="en"]');
   const leftGap = await line.evaluate((element) => element.getBoundingClientRect().left);
-  const scrolled = await region.evaluate((element) => {
+  const scrolled = await sentenceViewport(region).evaluate((element) => {
     element.scrollLeft = element.scrollWidth;
     return element.scrollLeft;
   });
@@ -662,7 +670,7 @@ test('the mobile sentence has balanced end spacing and keeps the first subject v
   expect(Math.abs(rightGap - leftGap)).toBeLessThanOrEqual(1);
   await expect
     .poll(() =>
-      region.evaluate((element, gap) => {
+      sentenceViewport(region).evaluate((element, gap) => {
         const y = element.getBoundingClientRect().top + 10;
         return element.contains(document.elementFromPoint(gap - 1, y));
       }, leftGap),
