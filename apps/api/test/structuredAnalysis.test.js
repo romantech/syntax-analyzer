@@ -287,6 +287,93 @@ test('serves structured basic analyses with existing quota and response fields',
   assert.equal(refunds, refundsBeforeMissingPrompt + 2);
 });
 
+test('rechecks missing one-word subjects in separate and consecutive sentences', async (context) => {
+  const first = 'Money played a part in their decision to get divorced .';
+  const second = 'It had an influence on their decision to split up .';
+  const common = (objectEnd) => [
+    { begin: 0, end: 1, tags: ['subject'] },
+    { begin: 1, end: 2, tags: ['verb'] },
+    { begin: 2, end: objectEnd, tags: ['object', 'noun phrase'] },
+    { begin: 2, end: 3, tags: ['determiner'] },
+    { begin: 4, end: 10, tags: ['prepositional phrase'] },
+    { begin: 5, end: 10, tags: ['prepositional object', 'noun phrase'] },
+    { begin: 5, end: 6, tags: ['determiner'] },
+    { begin: 7, end: 10, tags: ['infinitive phrase'] },
+  ];
+  const part = [
+    ...common(4),
+    { begin: 7, end: 9, tags: ['to-infinitive'] },
+    { begin: 8, end: 9, tags: ['verb'] },
+    { begin: 9, end: 10, tags: ['subject complement', 'adjective'] },
+  ];
+  const influence = [...common(10), { begin: 8, end: 10, tags: ['verb'] }];
+  const both = [
+    ...part,
+    ...influence.map(({ begin, end, tags }) => ({
+      begin: begin + 11,
+      end: end + 11,
+      tags,
+    })),
+  ];
+  const short = [
+    { begin: 0, end: 1, tags: ['subject'] },
+    { begin: 1, end: 2, tags: ['verb'] },
+    { begin: 3, end: 4, tags: ['subject'] },
+    { begin: 4, end: 5, tags: ['verb'] },
+  ];
+  await assertAnalysisSpans(context, [
+    { sentence: first, spans: part, invalidSpans: part.slice(1) },
+    {
+      sentence: second,
+      spans: influence,
+      invalidSpans: [
+        { begin: 0, end: 1, tags: ['noun phrase'] },
+        ...influence.slice(1),
+      ],
+    },
+    {
+      sentence: `${first} ${second}`,
+      spans: both,
+      invalidSpans: both.filter(({ tags }) => !tags.includes('subject')),
+      // The retry includes the final period in the object and its nested PP.
+      modelSpans: both.map((span) =>
+        [13, 15, 16].includes(span.begin) && span.end === 21
+          ? { ...span, end: 22 }
+          : span,
+      ),
+    },
+    {
+      sentence: 'Birds sang . They flew .',
+      spans: short,
+      invalidSpans: short.filter(({ begin }) => begin !== 3),
+    },
+    {
+      sentence: 'Rain fell . We left .',
+      spans: short,
+      modelSpans: short.map((span) =>
+        span.tags.includes('subject')
+          ? { ...span, tags: ['noun phrase', 'subject'] }
+          : span,
+      ),
+    },
+    {
+      sentence: 'Stop . Now listen .',
+      spans: [
+        { begin: 0, end: 1, tags: ['verb'] },
+        { begin: 2, end: 3, tags: ['adverbial', 'adverb'] },
+        { begin: 3, end: 4, tags: ['verb'] },
+      ],
+    },
+    {
+      sentence: 'Please listen .',
+      // An invalid second tree must not lose the usable imperative.
+      invalidSpans: [{ begin: 1, end: 2, tags: ['verb'] }],
+      modelSpans: [{ begin: 2, end: 3, tags: ['subject'] }],
+      spans: [{ begin: 1, end: 2, tags: ['verb'] }],
+    },
+  ]);
+});
+
 test('keeps determiners inside the complete subject noun phrase', async (context) => {
   const subject = { begin: 0, end: 2, tags: ['subject', 'noun phrase'] };
   const determiner = { begin: 0, end: 1, tags: ['determiner'] };
@@ -409,6 +496,7 @@ test('returns full prepositional objects and preserves the surrounding analysis'
     {
       sentence: 'Maya is weighing rent costs against a shorter commute .',
       spans: [
+        { begin: 0, end: 1, tags: ['subject'] },
         { begin: 1, end: 3, tags: ['verb'] },
         { begin: 1, end: 2, tags: ['progressive auxiliary'] },
         { begin: 2, end: 3, tags: ['verb'] },
@@ -675,6 +763,7 @@ test('separates linking verbs from complements and preserves comparative spans',
     {
       sentence: 'She runs faster and takes the better route .',
       spans: [
+        { begin: 0, end: 1, tags: ['subject'] },
         { begin: 1, end: 2, tags: ['verb'] },
         { begin: 2, end: 3, tags: ['adverb'] },
         { begin: 4, end: 5, tags: ['verb'] },
@@ -962,7 +1051,9 @@ async function assertAnalysisSpans(context, cases) {
   const outputs = new Map(
     cases.map(({ sentence, spans, modelSpans, invalidSpans }) => [
       sentence,
-      invalidSpans ? [invalidSpans, spans] : [modelSpans ?? spans],
+      invalidSpans
+        ? [invalidSpans, modelSpans ?? spans]
+        : [modelSpans ?? spans],
     ]),
   );
   const baseURL = await startApp(context, {
@@ -996,6 +1087,7 @@ async function assertAnalysisSpans(context, cases) {
       body: JSON.stringify({ model: 'fast-ft', sentence: sentence.split(' ') }),
     });
     assert.equal(response.status, 200, sentence);
+    assert.equal(outputs.get(sentence).length, 0, sentence);
     assert.deepEqual(
       taggedSpans((await response.json()).rootSegment),
       spans,

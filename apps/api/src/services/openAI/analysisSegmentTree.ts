@@ -69,6 +69,26 @@ const buildSpanTree = (sentence: string[], orderedSpans: AnalysisSpan[]) => {
     const parent = stack[stack.length - 1];
     if (end > parent.end) return null;
 
+    // In "to split up" keep the full infinitive and the verb "split up".
+    // Neither "to" alone nor a crossing "to split" is a useful extra span.
+    if (
+      tags.length === 1 &&
+      tags[0] === 'to-infinitive' &&
+      sentence[begin].toLowerCase() === 'to' &&
+      end <= begin + 2 &&
+      parent.begin === begin &&
+      parent.end > begin + 2 &&
+      parent.tags.includes('infinitive phrase') &&
+      orderedSpans.some(
+        (span) =>
+          span.begin === begin + 1 &&
+          span.end === parent.end &&
+          (span.tags.includes('verb') || span.tags.includes('verb phrase')),
+      )
+    ) {
+      continue;
+    }
+
     if (parent !== root && parent.begin === begin && parent.end === end) {
       parent.tags.push(...tags);
     } else {
@@ -122,7 +142,9 @@ const correctSegmentTree = (
         ({ end, tags }) =>
           end === sentence.length &&
           tags.includes('object') &&
-          (tags.includes('infinitive phrase') || tags.includes('noun clause')),
+          (tags.includes('infinitive phrase') ||
+            tags.includes('noun clause') ||
+            tags.includes('noun phrase')),
       )
     : undefined;
 

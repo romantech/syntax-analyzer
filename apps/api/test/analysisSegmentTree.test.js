@@ -50,6 +50,38 @@ test('trims nested complements and merges ranges that become identical', () => {
   );
 });
 
+test('keeps a phrasal verb inside its infinitive without a crossing to + verb tag', () => {
+  const sentence = 'They decided to split up .'.split(' ');
+  const phrase = { begin: 2, end: 5, tags: ['infinitive phrase'] };
+  const infinitive = { begin: 2, end: 4, tags: ['to-infinitive'] };
+  const verb = { begin: 3, end: 5, tags: ['verb', 'verb phrase'] };
+  const tree = buildAnalysisSegmentTree(sentence, [verb, infinitive, phrase]);
+  assert.ok(tree);
+  const bareTo = { ...infinitive, end: 3 };
+  assert.deepEqual(
+    treeShape(buildAnalysisSegmentTree(sentence, [verb, bareTo, phrase])),
+    treeShape(tree),
+  );
+  assert.deepEqual(treeShape(tree.children[1]), {
+    range: [2, 5],
+    tags: ['infinitive phrase'],
+    children: [
+      { range: [2, 3], tags: [], children: [] },
+      { range: [3, 5], tags: ['verb', 'verb phrase'], children: [] },
+    ],
+  });
+
+  assert.equal(buildAnalysisSegmentTree(sentence, [infinitive, verb]), null);
+  assert.equal(
+    buildAnalysisSegmentTree(sentence, [
+      phrase,
+      { ...infinitive, tags: ['object', 'to-infinitive'] },
+      verb,
+    ]),
+    null,
+  );
+});
+
 test('corrects a linking verb and a nested prepositional object', () => {
   const sentence = ['Maya', 'was', 'proud', 'of', 'the', 'team', '.'];
   const spans = [
