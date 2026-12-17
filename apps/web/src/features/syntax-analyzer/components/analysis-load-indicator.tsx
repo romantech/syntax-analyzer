@@ -30,6 +30,7 @@ export default function AnalysisLoadIndicator({
       textAlign={{ base: 'center', lg: 'start' }}
       textWrap={{ mdDown: 'balance' }}
       pointerEvents="none"
+      _portrait={{ pb: { mdDown: 'min(14dvh, 120px)' } }}
       {...stackProps}
     >
       {/* The animation has transparent padding below the artwork. */}
@@ -37,7 +38,7 @@ export default function AnalysisLoadIndicator({
         w={{ base: 64, md: 32, lg: 350 }}
         maxW={{ mdDown: 'min(100%, 45svh)' }}
         mb={{ mdDown: -8 }}
-        css={{ mdDown: { '@media (orientation: portrait)': { mb: '-3.25rem' } } }}
+        _portrait={{ mb: { mdDown: -16 } }}
         aspectRatio={1}
         _light={{ filter: 'grayscale(1) invert(1)' }}
         aria-hidden="true"
