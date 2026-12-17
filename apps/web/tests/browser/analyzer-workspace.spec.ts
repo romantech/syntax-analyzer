@@ -374,8 +374,7 @@ for (const scenario of [
       if (viewport.width < viewport.height) {
         const message = await visibleBounds(progress.getByText(/Usually finishes within/));
         const contentCenter = (bounds.y + message.y + message.height) / 2;
-        expect(center - contentCenter).toBeGreaterThanOrEqual(40);
-        expect(center - contentCenter).toBeLessThanOrEqual(60);
+        expect(center - contentCenter).toBeCloseTo(Math.min(viewport.height * 0.09, 76), 0);
       } else {
         expect(bounds.y + bounds.height / 2).toBeCloseTo(center, 0);
       }

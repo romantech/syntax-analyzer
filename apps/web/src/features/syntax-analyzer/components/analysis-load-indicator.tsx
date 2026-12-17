@@ -30,7 +30,7 @@ export default function AnalysisLoadIndicator({
       textAlign={{ base: 'center', lg: 'start' }}
       textWrap={{ mdDown: 'balance' }}
       pointerEvents="none"
-      _portrait={{ pb: { mdDown: 'min(14dvh, 120px)' } }}
+      _portrait={{ pb: { mdDown: 'min(18dvh, 152px)' } }}
       {...stackProps}
     >
       {/* The animation has transparent padding below the artwork. */}
