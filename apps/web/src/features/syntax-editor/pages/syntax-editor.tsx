@@ -20,7 +20,7 @@ import SampleStatus from '../components/sample-status';
 import EditorSentenceList from '../components/sentence-manager/editor-sentence-list';
 
 const SHORT_VIEWPORT = '@media (max-height: 24rem)';
-const SENTENCE_ROW = 'minmax(calc(4rem + var(--horizontal-scrollbar-overlap)), 1fr)';
+const SENTENCE_ROW = 'minmax(4rem, 1fr)';
 
 export default function SyntaxEditor() {
   const { t } = useTranslation();
@@ -65,11 +65,10 @@ export default function SyntaxEditor() {
 
   const sentenceRegionProps = {
     ref: sentenceRegionRef,
-    tabIndex: 0,
+    tabIndex: isTapMode ? 0 : -1,
     role: 'region',
     'aria-label': t('editor.sentenceRegion'),
     _focusVisible: { outlineOffset: '-2px' },
-    containerType: 'inline-size',
   };
   const sentenceContent =
     sentenceStatus ||
@@ -104,10 +103,8 @@ export default function SyntaxEditor() {
                 '--sentence-viewport-start-offset': 'var(--chakra-spacing-4)',
                 // Reserve the 6px scrollbar and its two 2px margins outside the sentence.
                 '--vertical-scrollbar-offset': '10px',
-                '--horizontal-scrollbar-overlap': '5.5px',
                 marginInlineStart: 'calc(-1 * var(--sentence-viewport-start-offset))',
                 marginInlineEnd: 'calc(-1 * var(--vertical-scrollbar-offset))',
-                marginBlockEnd: 'calc(-1 * var(--horizontal-scrollbar-overlap))',
                 paddingInlineStart: 'var(--sentence-viewport-start-offset)',
                 paddingInlineEnd: 'var(--vertical-scrollbar-offset)',
                 [SHORT_VIEWPORT]: { gridTemplateRows: `auto ${SENTENCE_ROW}`, pt: 2 },
@@ -143,51 +140,24 @@ export default function SyntaxEditor() {
             w="calc(100% + var(--sentence-viewport-start-offset) + var(--vertical-scrollbar-offset))"
             ms="calc(-1 * var(--sentence-viewport-start-offset))"
             pe="var(--scrollbar-click-area)"
-            pb="calc(var(--scrollbar-click-area) + var(--horizontal-scrollbar-overlap))"
           >
-            <ScrollArea.Viewport
-              {...sentenceRegionProps}
-              css={{
-                // Reveal the leading tag at the start, then clip scrolling text at the gutter.
-                clipPath:
-                  'inset(0 0 0 min(var(--scroll-area-overflow-x-start, 0px), var(--sentence-viewport-start-offset)))',
-              }}
-            >
-              <ScrollArea.Content ps="var(--sentence-viewport-start-offset)" pt={1} pb={4}>
+            <ScrollArea.Viewport {...sentenceRegionProps} style={{ overflowX: 'hidden' }}>
+              <ScrollArea.Content
+                ps="var(--sentence-viewport-start-offset)"
+                pt={1}
+                pb={4}
+                flexShrink={0}
+                style={{ minWidth: 0 }}
+              >
                 {sentenceContent}
               </ScrollArea.Content>
             </ScrollArea.Viewport>
-            <ScrollArea.Scrollbar
-              orientation="vertical"
-              bg="transparent"
-              style={{ bottom: 'calc(var(--corner-height) + var(--horizontal-scrollbar-overlap))' }}
-            >
+            <ScrollArea.Scrollbar orientation="vertical" bg="transparent">
               <ScrollArea.Thumb bg="gray.500" />
             </ScrollArea.Scrollbar>
-            <ScrollArea.Scrollbar
-              orientation="horizontal"
-              bg="transparent"
-              zIndex="calc(var(--chakra-z-index-sticky) + 1)"
-              style={{
-                insetInlineStart: 'var(--sentence-viewport-start-offset)',
-                insetInlineEnd: 'calc(var(--corner-width) + var(--vertical-scrollbar-offset))',
-              }}
-            >
-              <ScrollArea.Thumb bg="gray.500" />
-            </ScrollArea.Scrollbar>
-            <ScrollArea.Corner bg="transparent" />
           </ScrollArea.Root>
         ) : (
-          <Box
-            gridColumn={1}
-            minW={0}
-            overflow="auto"
-            mt="-4px"
-            pt="4px"
-            pb={4}
-            px={4}
-            {...sentenceRegionProps}
-          >
+          <Box gridColumn={1} minW={0} mt="-4px" pt="4px" pb={4} px={4} {...sentenceRegionProps}>
             {sentenceContent}
           </Box>
         )}

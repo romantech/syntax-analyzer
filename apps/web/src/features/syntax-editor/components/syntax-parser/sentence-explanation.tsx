@@ -17,12 +17,10 @@ type Highlight = (indices: number[]) => void;
 export default function SentenceExplanation({
   analysis,
   canRequest,
-  isTapMode,
   onHighlight,
 }: {
   analysis: TAnalysis;
   canRequest: boolean;
-  isTapMode: boolean;
   onHighlight: Highlight;
 }) {
   const { t, i18n } = useTranslation();
@@ -59,17 +57,7 @@ export default function SentenceExplanation({
   };
 
   return (
-    <Box
-      position="sticky"
-      insetInlineStart={isTapMode ? 4 : 0}
-      w={isTapMode ? 'calc(100cqi - 1rem)' : '100cqi'}
-      maxW="full"
-      mt={4}
-      pt={2}
-      borderTopWidth={1}
-      whiteSpace="normal"
-      overflowWrap="anywhere"
-    >
+    <Box pt={2} borderTopWidth={1} whiteSpace="normal" overflowWrap="anywhere">
       <Flex align="center" justify="space-between" flexWrap="wrap" gapX={2}>
         <Button
           variant="plain"

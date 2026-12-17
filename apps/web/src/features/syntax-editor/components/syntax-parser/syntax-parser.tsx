@@ -1,4 +1,4 @@
-import { Box } from '@chakra-ui/react';
+import { Box, ScrollArea } from '@chakra-ui/react';
 import { useAtomValue } from 'jotai';
 import { Meh } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -89,7 +89,7 @@ function AnalysisSentence({
     const tokens = sentenceRef.current?.querySelectorAll<HTMLElement>('[data-explained]');
     const first = tokens?.[0];
     const last = tokens?.[tokens.length - 1];
-    const viewport = first?.closest('[role="region"]');
+    const viewport = sentenceRef.current?.closest('[data-sentence-viewport]');
     if (!first || !last || !viewport) return;
     const { left } = first.getBoundingClientRect();
     const { right } = last.getBoundingClientRect();
@@ -160,13 +160,7 @@ function AnalysisSentence({
   return (
     <>
       {hasOverview && (
-        <Box
-          position="sticky"
-          insetInlineStart={isTapMode ? 'var(--sentence-viewport-start-offset)' : 0}
-          w="fit-content"
-          mb={2}
-          zIndex={3}
-        >
+        <Box mb={2}>
           <AllTagsButton
             expanded={allTagsVisible}
             sentenceId={sentenceId}
@@ -180,31 +174,68 @@ function AnalysisSentence({
           />
         </Box>
       )}
-      <Sentence
-        ref={sentenceRef}
-        id={sentenceId}
-        isTapMode={isTapMode}
-        animateTagColors={!!overviewDetails}
+      <ScrollArea.Root
+        size="sm"
+        variant="always"
+        h="auto"
+        w="auto"
+        ms={-4}
+        me={isTapMode ? 0 : -4}
+        pb={4}
       >
-        <SegmentList
-          segment={displayedSegment}
-          tokenElements={TokenList({
-            sentence: analysis.sentence,
-            isTapMode,
-            highlighted: isEditing ? [] : highlighted,
-          })}
-          overview={overviewDetails && { details: overviewDetails, toggle }}
-          overviewBaseline={overviewBaseline}
-          previouslyVisibleTags={isEditing ? undefined : previouslyVisibleTags}
-          descriptionMode={showTagDescriptions ? (isTapMode ? 'tap' : 'hover') : undefined}
-        />
-      </Sentence>
+        <ScrollArea.Viewport
+          data-sentence-viewport=""
+          role="group"
+          aria-labelledby={sentenceId}
+          tabIndex={0}
+          h="auto"
+          _focusVisible={{ outlineOffset: '-2px' }}
+          css={
+            isTapMode
+              ? {
+                  // Reveal leading labels at the start, then clip scrolling text at the gutter.
+                  clipPath:
+                    'inset(0 0 0 min(var(--scroll-area-overflow-x-start, 0px), var(--sentence-viewport-start-offset)))',
+                }
+              : undefined
+          }
+        >
+          <ScrollArea.Content ps={4} pe={isTapMode ? 0 : 4}>
+            <Sentence
+              ref={sentenceRef}
+              id={sentenceId}
+              isTapMode={isTapMode}
+              animateTagColors={!!overviewDetails}
+            >
+              <SegmentList
+                segment={displayedSegment}
+                tokenElements={TokenList({
+                  sentence: analysis.sentence,
+                  isTapMode,
+                  highlighted: isEditing ? [] : highlighted,
+                })}
+                overview={overviewDetails && { details: overviewDetails, toggle }}
+                overviewBaseline={overviewBaseline}
+                previouslyVisibleTags={isEditing ? undefined : previouslyVisibleTags}
+                descriptionMode={showTagDescriptions ? (isTapMode ? 'tap' : 'hover') : undefined}
+              />
+            </Sentence>
+          </ScrollArea.Content>
+        </ScrollArea.Viewport>
+        <ScrollArea.Scrollbar
+          orientation="horizontal"
+          bg="transparent"
+          ms={4}
+          me={isTapMode ? 0 : 4}
+        >
+          <ScrollArea.Thumb bg="gray.500" />
+        </ScrollArea.Scrollbar>
+      </ScrollArea.Root>
       {!getAnalysisTokenError(analysis.sentence) && (
         <SentenceExplanation
           key={JSON.stringify([i18n.resolvedLanguage, analysis.sentence])}
           analysis={analysis}
           canRequest={analysis.source === 'sample' || hasTags}
-          isTapMode={isTapMode}
           onHighlight={setHighlighted}
         />
       )}

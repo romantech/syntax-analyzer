@@ -32,6 +32,56 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'ko'));
 });
 
+test('only the sentence scrolls horizontally above the translation', async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1100, height: 800 });
+  const translation = '지구 온난화는 당장 관심을 기울여야 할 중요한 문제다.';
+  await page.route(endpoint, (route) =>
+    route.fulfill({
+      json: {
+        translation,
+        words: [
+          { ...word, term: 'attention', indices: [10], meaning: '관심', partOfSpeech: '명사' },
+        ],
+        expressions: [],
+        grammar: [],
+      },
+    }),
+  );
+  await page.goto('/editor/sample/0');
+  const region = page.getByRole('region', { name: '구문 문장' });
+  const viewport = region.locator('[data-sentence-viewport]');
+  const bar = region.locator('[data-part="scrollbar"][data-orientation="horizontal"]');
+  const open = region.getByRole('button', { name: 'AI 번역과 해설 보기' });
+  await expect(bar).toBeVisible();
+  const bottom = await bar.evaluate((element) => element.getBoundingClientRect().bottom);
+  expect(bottom).toBeLessThan(
+    await open.evaluate((element) => element.getBoundingClientRect().top),
+  );
+  await open.click();
+  await expect(region.locator('[data-explained]')).toBeInViewport();
+  const text = region.getByText(translation);
+  await expect(text).toBeVisible();
+  const translationLeft = () => text.evaluate((element) => element.getBoundingClientRect().left);
+  const before = await translationLeft();
+  expect(await viewport.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  await viewport.evaluate((element) => {
+    element.scrollLeft = 0;
+  });
+  expect(await translationLeft()).toBe(before);
+  expect(await region.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+  if (isMobile) {
+    await region.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+    });
+    expect(await region.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    await expect(page.getByRole('region', { name: '태깅 도구막대' })).toBeInViewport();
+  }
+  await region.getByRole('button', { name: '해설 접기' }).click();
+  await expect(text).toBeVisible();
+  await region.getByRole('button', { name: '해설 보기', exact: true }).click();
+  await expect(region.getByRole('tablist')).toBeVisible();
+});
+
 test('word IPA stays with the headword when collapsed and after reload', async ({ page }) => {
   await page.goto(path);
   const region = page.getByRole('region', { name: '구문 문장' });
