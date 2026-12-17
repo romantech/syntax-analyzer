@@ -182,6 +182,12 @@ function AnalysisSentence({
         ms={-4}
         me={isTapMode ? 0 : -4}
         pb={4}
+        css={{
+          '&:has(+ [data-sentence-explanation])': {
+            // Center the scrollbar hit area on the explanation's 1px border.
+            mb: 'calc((var(--scrollbar-click-area) + 1px) / -2)',
+          },
+        }}
       >
         <ScrollArea.Viewport
           data-sentence-viewport=""
@@ -228,7 +234,7 @@ function AnalysisSentence({
           ms={4}
           me={isTapMode ? 0 : 4}
         >
-          <ScrollArea.Thumb bg="gray.500" />
+          <ScrollArea.Thumb bg="gray.500" _dark={{ bg: 'gray.400' }} />
         </ScrollArea.Scrollbar>
       </ScrollArea.Root>
       {!getAnalysisTokenError(analysis.sentence) && (

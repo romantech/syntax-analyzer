@@ -52,9 +52,21 @@ test('only the sentence scrolls horizontally above the translation', async ({ pa
   const viewport = region.locator('[data-sentence-viewport]');
   const bar = region.locator('[data-part="scrollbar"][data-orientation="horizontal"]');
   const open = region.getByRole('button', { name: 'AI 번역과 해설 보기' });
-  await expect(bar).toBeVisible();
-  const bottom = await bar.evaluate((element) => element.getBoundingClientRect().bottom);
-  expect(bottom).toBeLessThan(
+  const thumb = bar.locator('[data-part="thumb"]');
+  await expect(open).toBeVisible();
+  await expect(thumb).toBeVisible();
+  const start = await thumb.evaluate((element) => {
+    const { left, top, bottom } = element.getBoundingClientRect();
+    return { left, center: (top + bottom) / 2, bottom };
+  });
+  const divider = region.locator('[data-sentence-explanation]');
+  const center = await divider.evaluate(
+    (element) =>
+      element.getBoundingClientRect().top +
+      parseFloat(getComputedStyle(element).borderTopWidth) / 2,
+  );
+  expect(Math.abs(start.center - center)).toBeLessThan(1);
+  expect(start.bottom).toBeLessThan(
     await open.evaluate((element) => element.getBoundingClientRect().top),
   );
   await open.click();
@@ -64,6 +76,9 @@ test('only the sentence scrolls horizontally above the translation', async ({ pa
   const translationLeft = () => text.evaluate((element) => element.getBoundingClientRect().left);
   const before = await translationLeft();
   expect(await viewport.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  await expect
+    .poll(() => thumb.evaluate((element) => element.getBoundingClientRect().left))
+    .toBeGreaterThan(start.left);
   await viewport.evaluate((element) => {
     element.scrollLeft = 0;
   });
@@ -80,6 +95,16 @@ test('only the sentence scrolls horizontally above the translation', async ({ pa
   await expect(text).toBeVisible();
   await region.getByRole('button', { name: '해설 보기', exact: true }).click();
   await expect(region.getByRole('tablist')).toBeVisible();
+});
+
+test('the divider remains without a thumb when the sentence fits', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(path);
+  const region = page.getByRole('region', { name: '구문 문장' });
+  await expect(region.locator('[data-sentence-explanation]')).toHaveCSS('border-top-width', '1px');
+  await expect(
+    region.locator('[data-part="scrollbar"][data-orientation="horizontal"]'),
+  ).toBeHidden();
 });
 
 test('word IPA stays with the headword when collapsed and after reload', async ({ page }) => {

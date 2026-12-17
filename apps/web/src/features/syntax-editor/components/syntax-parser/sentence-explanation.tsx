@@ -57,7 +57,13 @@ export default function SentenceExplanation({
   };
 
   return (
-    <Box pt={2} borderTopWidth={1} whiteSpace="normal" overflowWrap="anywhere">
+    <Box
+      data-sentence-explanation=""
+      pt={2}
+      borderTopWidth={1}
+      whiteSpace="normal"
+      overflowWrap="anywhere"
+    >
       <Flex align="center" justify="space-between" flexWrap="wrap" gapX={2}>
         <Button
           variant="plain"
