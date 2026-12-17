@@ -370,10 +370,14 @@ for (const scenario of [
         .poll(() => page.evaluate(() => document.documentElement.scrollHeight))
         .toBe(viewport.height);
       const bounds = await visibleBounds(progress);
-      expect(bounds.y + bounds.height / 2).toBeCloseTo(
-        (header.y + header.height + viewport.height) / 2,
-        0,
-      );
+      const center = (header.y + header.height + viewport.height) / 2;
+      if (viewport.width < viewport.height) {
+        const message = await visibleBounds(progress.getByText(/Usually finishes within/));
+        const contentCenter = (bounds.y + message.y + message.height) / 2;
+        expect(center - contentCenter).toBeCloseTo(Math.min(viewport.height * 0.09, 76), 0);
+      } else {
+        expect(bounds.y + bounds.height / 2).toBeCloseTo(center, 0);
+      }
     }
 
     if (scenario.leave) {
