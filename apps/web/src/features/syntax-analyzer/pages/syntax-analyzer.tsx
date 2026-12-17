@@ -23,8 +23,9 @@ export default function SyntaxAnalyzer() {
   const isLoading = useIsMutating({ mutationKey: CREATE_ANALYSIS_BASE_KEY }) > 0;
 
   return (
-    <Layout maxW="none" position="relative" overflow="hidden" py={{ base: 6, lg: 10 }}>
+    <Layout maxW="none" display="flex" flexDirection="column" overflow="hidden">
       <LoadingTransition
+        w="full"
         maxW="8xl"
         mx="auto"
         isLoading={isLoading}
@@ -32,6 +33,7 @@ export default function SyntaxAnalyzer() {
         type="content"
       >
         <Grid
+          py={{ base: 6, lg: 10 }}
           templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 9fr) minmax(0, 11fr)' }}
           templateAreas={{
             base: '"counter" "composer" "library"',

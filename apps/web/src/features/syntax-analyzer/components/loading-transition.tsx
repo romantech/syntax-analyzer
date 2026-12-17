@@ -24,6 +24,7 @@ const OPACITY_DURATION = '0.4s';
 
 const getContentFadeStyles = (isLoading: boolean): StackProps => {
   return {
+    h: isLoading ? 0 : undefined,
     transition: `transform ${TRANSFORM_DURATION}, opacity ${OPACITY_DURATION}`,
     opacity: isLoading ? 0 : 1,
     transform: isLoading ? 'translateX(-100%)' : 'translateX(0)',
@@ -32,12 +33,10 @@ const getContentFadeStyles = (isLoading: boolean): StackProps => {
 
 const getLoadingFadeStyles = (isLoading: boolean): StackProps => {
   return {
-    position: { base: 'fixed', lg: 'absolute' },
-    top: '50%',
-    left: '50%',
-    visibility: isLoading ? 'visible' : 'hidden',
+    display: isLoading ? 'flex' : 'none',
+    m: 'auto',
     opacity: isLoading ? 1 : 0,
-    transform: 'translate(-50%, -50%)',
+    css: { '@starting-style': { opacity: 0 } },
     transition: `opacity ${OPACITY_DURATION}`,
   };
 };

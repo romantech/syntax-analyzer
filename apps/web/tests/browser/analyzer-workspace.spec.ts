@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { expect, type Locator, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import editorSamples from '../../../api/data/editor-samples.json' with { type: 'json' };
 
 async function visibleBounds(locator: Locator) {
@@ -307,39 +307,74 @@ test('the editor entry opens a sample and the generator link expands the unified
   ).toBeVisible();
 });
 
+async function startDelayedAnalysis(page: Page) {
+  const sentence = 'Global warming is a significant issue that needs our immediate attention.';
+  const analysisResponse = Promise.withResolvers<{ status?: number; json: unknown }>();
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({ json: { analysis: 7, random_sentence: 20 } }),
+  );
+  await page.route('**/api/analyzer', async (route) => {
+    await route.fulfill(await analysisResponse.promise);
+  });
+  await page.goto('/analyzer');
+
+  await page.getByRole('textbox', { name: 'English sentence' }).fill(sentence);
+  await page.getByRole('button', { name: 'Analyze', exact: true }).click();
+  const analysisRequest = page.waitForRequest('**/api/analyzer');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Analyze', exact: true }).click();
+  await analysisRequest;
+  const progress = page.getByRole('status').filter({ hasText: 'Analyzing the sentence' });
+  await expect(progress).toBeVisible();
+
+  return { sentence, progress, respond: analysisResponse.resolve };
+}
+
+test('a failed analysis restores the scrollable draft on a short screen', async ({ page }) => {
+  const { sentence, progress, respond } = await startDelayedAnalysis(page);
+  await page.setViewportSize({ width: 320, height: 240 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '150%';
+  });
+  const scrollHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
+  await expect.poll(scrollHeight).toBeGreaterThan(240);
+  const message = progress.getByText('5 seconds');
+  await message.scrollIntoViewIfNeeded();
+  await expect(message).toBeInViewport();
+  respond({ status: 500, json: { message: 'Analysis failed' } });
+  await expect(progress).toBeHidden();
+  const input = page.getByRole('textbox', { name: 'English sentence' });
+  await expect(input).toHaveValue(sentence);
+  await expect.poll(scrollHeight).toBeGreaterThan(240);
+  await input.scrollIntoViewIfNeeded();
+  await expect(input).toBeInViewport();
+});
+
 for (const scenario of [
   { name: 'stay on the analyzer', leave: false, returnBeforeResponse: false },
   { name: 'move to Home', leave: true, returnBeforeResponse: false },
   { name: 'move to Home and go back', leave: true, returnBeforeResponse: true },
 ]) {
   test(`a delayed analysis saves its result when users ${scenario.name}`, async ({ page }) => {
-    const sample = editorSamples[0];
-    const sentence = 'Global warming is a significant issue that needs our immediate attention.';
-    const analysisResponse = Promise.withResolvers<void>();
-    await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
-    await page.route('**/api/analyzer/remaining-counts', (route) =>
-      route.fulfill({ json: { analysis: 7, random_sentence: 20 } }),
-    );
-    await page.route('**/api/analyzer', async (route) => {
-      await analysisResponse.promise;
-      await route.fulfill({ json: { ...sample, source: 'user', isAnalyzedByGPT: true } });
-    });
-    await page.goto('/analyzer');
-
+    const { sentence, progress, respond } = await startDelayedAnalysis(page);
     const navigation = page.getByRole('navigation', { name: 'Main navigation' });
     const sentences = navigation.getByRole('link', { name: 'Sentences', exact: true });
     const structure = page.getByRole('region', { name: 'Sentence structure' });
     const editSentence = page.getByRole('link', { name: `Edit sentence: ${sentence}` });
-    await page.getByRole('textbox', { name: 'English sentence' }).fill(sentence);
-    await page.getByRole('button', { name: 'Analyze', exact: true }).click();
-    const analysisRequest = page.waitForRequest('**/api/analyzer');
-    await page
-      .getByRole('alertdialog')
-      .getByRole('button', { name: 'Analyze', exact: true })
-      .click();
-    await analysisRequest;
-    const progress = page.getByRole('status').filter({ hasText: 'Analyzing the sentence' });
-    await expect(progress).toBeVisible();
+
+    if (!scenario.leave) {
+      const header = await visibleBounds(navigation);
+      const viewport = page.viewportSize();
+      assert(viewport);
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollHeight))
+        .toBe(viewport.height);
+      const bounds = await visibleBounds(progress);
+      expect(bounds.y + bounds.height / 2).toBeCloseTo(
+        (header.y + header.height + viewport.height) / 2,
+        0,
+      );
+    }
 
     if (scenario.leave) {
       await navigation.getByRole('link', { name: 'Home', exact: true }).click();
@@ -351,7 +386,7 @@ for (const scenario of [
       }
     }
 
-    analysisResponse.resolve();
+    respond({ json: { ...editorSamples[0], source: 'user', isAnalyzedByGPT: true } });
     await expect(page.getByText('Sentence analyzed', { exact: true })).toBeVisible();
     await expect(progress).toBeHidden();
     const editorURL = /\/editor\/user\/[\w-]{21}$/;
