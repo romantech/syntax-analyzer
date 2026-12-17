@@ -494,8 +494,21 @@ for (const language of ['ko', 'en'] as const) {
       await expect(details).toHaveAttribute('aria-expanded', 'false');
       expect(await wordLayout(region)).toEqual(baseline);
 
-      await expandAll.click();
+      await expandAll.press('Enter');
       await expect(collapseAll).toBeVisible();
+      if (!isMobile) {
+        await expect(collapseAll).toHaveCSS('outline-style', 'solid');
+        const ringTop = await collapseAll.evaluate((button) => {
+          const style = getComputedStyle(button);
+          return (
+            button.getBoundingClientRect().top -
+            parseFloat(style.outlineWidth) -
+            parseFloat(style.outlineOffset)
+          );
+        });
+        const regionTop = await region.evaluate((element) => element.getBoundingClientRect().top);
+        expect(ringTop).toBeGreaterThanOrEqual(regionTop);
+      }
       await expectCardLayout(region);
       expect(await wordLayout(region)).toEqual(baseline);
       await collapseAll.click();

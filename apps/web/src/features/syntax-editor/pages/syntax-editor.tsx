@@ -178,7 +178,16 @@ export default function SyntaxEditor() {
             <ScrollArea.Corner bg="transparent" />
           </ScrollArea.Root>
         ) : (
-          <Box gridColumn={1} minW={0} overflow="auto" pb={4} px={4} {...sentenceRegionProps}>
+          <Box
+            gridColumn={1}
+            minW={0}
+            overflow="auto"
+            mt="-4px"
+            pt="4px"
+            pb={4}
+            px={4}
+            {...sentenceRegionProps}
+          >
             {sentenceContent}
           </Box>
         )}

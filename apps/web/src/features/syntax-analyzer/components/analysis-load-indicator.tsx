@@ -26,11 +26,10 @@ export default function AnalysisLoadIndicator({
       gap={{ base: 0, md: 2 }}
       isLoading={play}
       w="max-content"
-      maxW="calc(100% - 32px)"
+      maxW="full"
       textAlign={{ base: 'center', lg: 'start' }}
       textWrap={{ mdDown: 'balance' }}
       pointerEvents="none"
-      css={{ mdDown: { '@media (orientation: portrait)': { mt: -6 } } }}
       {...stackProps}
     >
       {/* The animation has transparent padding below the artwork. */}
@@ -38,6 +37,7 @@ export default function AnalysisLoadIndicator({
         w={{ base: 64, md: 32, lg: 350 }}
         maxW={{ mdDown: 'min(100%, 45svh)' }}
         mb={{ mdDown: -8 }}
+        css={{ mdDown: { '@media (orientation: portrait)': { mb: '-3.25rem' } } }}
         aspectRatio={1}
         _light={{ filter: 'grayscale(1) invert(1)' }}
         aria-hidden="true"
@@ -50,10 +50,7 @@ export default function AnalysisLoadIndicator({
           </ErrorBoundary>
         )}
       </Box>
-      <Stack
-        gap={{ base: 2, lg: 5 }}
-        css={{ mdDown: { '@media (orientation: portrait)': { position: 'relative', top: -5 } } }}
-      >
+      <Stack gap={{ base: 2, lg: 5 }}>
         <Heading
           fontSize={{ base: '4xl', md: '3xl', lg: '6xl' }}
           lineHeight={{ base: 1.2, lg: 1 }}
