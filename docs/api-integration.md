@@ -17,6 +17,8 @@ Node.js 26.x와 루트 [package.json](../package.json)에 지정된 pnpm 버전�
 
 저장소 루트에서 `pnpm install`로 워크스페이스 의존성과 Husky 훅을 설치한다. `pnpm lint`, `pnpm test`, `pnpm build`는 두 앱을 확인하고, `pnpm i18n:check`는 웹 번역을 확인한다.
 
+커밋 전에 Husky가 `lint-staged`를 실행한다. 스테이징한 코드와 JSON, Markdown(`.md`) 파일을 각 패키지의 Biome 설정에 따라 검사하고 자동 수정한다.
+
 푸시 전에 Husky가 `pnpm type-check`로 API, 웹, 공용 패키지의 타입을 검사한다. 커밋하지 않은 변경도 검사 대상이며, 오류가 있으면 푸시를 중단한다. 테스트와 전체 빌드는 PR CI에서 실행한다.
 
 문장 성분 정의, 분석 토큰 한도, 태그 중복 제거는 웹과 API가 함께 사용하는 [공용 패키지](../packages/shared)에서 관리한다.

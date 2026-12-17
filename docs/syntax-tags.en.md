@@ -71,7 +71,7 @@ In the default view, a clause-level prepositional phrase with no separate role t
 Both `after locking the door` and `when locking the door` take the `Adverbial` tag because they tell us when an action happens. Their structures differ.
 
 - `after locking the door` is a `Prepositional phrase`. The gerund phrase `locking the door` is the object of the preposition `after`. The same pattern applies to gerund phrases after `before` and `without`.
-- `when locking the door` is a reduced `Adverbial clause` with the subject and a form of *be* omitted. `when` is a conjunction and `locking` is a present participle. The same pattern applies to participle phrases after `while`.
+- `when locking the door` is a reduced `Adverbial clause` with the subject and a form of _be_ omitted. `when` is a conjunction and `locking` is a present participle. The same pattern applies to participle phrases after `while`.
 
 ### Conjunctions introducing noun clauses
 
