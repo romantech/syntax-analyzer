@@ -2,7 +2,14 @@ require('module-alias/register');
 
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const {
+  ContentFilterFinishReasonError,
+  LengthFinishReasonError,
+} = require('openai/core/error');
 const { createChatOpenAI } = require('../dist/services/openAI/openAIUtils');
+const {
+  generateStructuredAnalysis,
+} = require('../dist/services/openAI/structuredAnalysis');
 const { startApp, analysisPromptValues } = require('../test-support/app');
 const prepositionalAttachmentCases = require('../test-support/prepositionalAttachmentCases');
 
@@ -287,6 +294,150 @@ test('serves structured basic analyses with existing quota and response fields',
   assert.equal(refunds, refundsBeforeMissingPrompt + 2);
 });
 
+test('rechecks missing one-word subjects in separate and consecutive sentences', async (context) => {
+  const first = 'Money played a part in their decision to get divorced .';
+  const second = 'It had an influence on their decision to split up .';
+  const common = (objectEnd) => [
+    { begin: 0, end: 1, tags: ['subject'] },
+    { begin: 1, end: 2, tags: ['verb'] },
+    { begin: 2, end: objectEnd, tags: ['object', 'noun phrase'] },
+    { begin: 2, end: 3, tags: ['determiner'] },
+    { begin: 4, end: 10, tags: ['prepositional phrase'] },
+    { begin: 5, end: 10, tags: ['prepositional object', 'noun phrase'] },
+    { begin: 5, end: 6, tags: ['determiner'] },
+    { begin: 7, end: 10, tags: ['infinitive phrase'] },
+  ];
+  const part = [
+    ...common(4),
+    { begin: 7, end: 9, tags: ['to-infinitive'] },
+    { begin: 8, end: 9, tags: ['verb'] },
+    { begin: 9, end: 10, tags: ['subject complement', 'adjective'] },
+  ];
+  const influence = [...common(10), { begin: 8, end: 10, tags: ['verb'] }];
+  const both = [
+    ...part,
+    ...influence.map(({ begin, end, tags }) => ({
+      begin: begin + 11,
+      end: end + 11,
+      tags,
+    })),
+  ];
+  const short = [
+    { begin: 0, end: 1, tags: ['subject'] },
+    { begin: 1, end: 2, tags: ['verb'] },
+    { begin: 3, end: 4, tags: ['subject'] },
+    { begin: 4, end: 5, tags: ['verb'] },
+  ];
+  await assertAnalysisSpans(context, [
+    { sentence: first, spans: part, invalidSpans: part.slice(1) },
+    {
+      sentence: second,
+      spans: influence,
+      invalidSpans: [
+        { begin: 0, end: 1, tags: ['noun phrase'] },
+        ...influence.slice(1),
+      ],
+    },
+    {
+      sentence: `${first} ${second}`,
+      spans: both,
+      invalidSpans: both.filter(({ tags }) => !tags.includes('subject')),
+      // The retry includes the final period in the object and its nested PP.
+      modelSpans: both.map((span) =>
+        [13, 15, 16].includes(span.begin) && span.end === 21
+          ? { ...span, end: 22 }
+          : span,
+      ),
+    },
+    {
+      sentence: 'Birds sang . They flew .',
+      spans: short,
+      invalidSpans: short.filter(({ begin }) => begin !== 3),
+    },
+    {
+      sentence: 'Rain fell . We left .',
+      spans: short,
+      modelSpans: short.map((span) =>
+        span.tags.includes('subject')
+          ? { ...span, tags: ['noun phrase', 'subject'] }
+          : span,
+      ),
+    },
+    {
+      sentence: 'Stop . Now listen .',
+      spans: [
+        { begin: 0, end: 1, tags: ['verb'] },
+        { begin: 2, end: 3, tags: ['adverbial', 'adverb'] },
+        { begin: 3, end: 4, tags: ['verb'] },
+      ],
+    },
+    {
+      sentence: 'Please listen .',
+      // An invalid second tree must not lose the usable imperative.
+      invalidSpans: [{ begin: 1, end: 2, tags: ['verb'] }],
+      modelSpans: [{ begin: 2, end: 3, tags: ['subject'] }],
+      spans: [{ begin: 1, end: 2, tags: ['verb'] }],
+    },
+  ]);
+});
+
+test('keeps the first analysis only for invalid output during an optional subject recheck', async () => {
+  const verb = { begin: 1, end: 2, tags: ['verb'] };
+  const response = (text, finish_reason = 'stop') => ({
+    text,
+    response_metadata: { finish_reason },
+  });
+  const analyze = (recheck, signal = new AbortController().signal) => {
+    let first = true;
+    return generateStructuredAnalysis(
+      () => ({
+        invoke: async () => {
+          if (!first) return recheck();
+          first = false;
+          return response(JSON.stringify({ spans: [verb] }));
+        },
+      }),
+      'test-analysis',
+      ['Please', 'listen', '.'],
+      {
+        initial: analysisPromptValues[0],
+        retryInstruction: analysisPromptValues[1],
+      },
+      signal,
+    );
+  };
+
+  for (const output of [
+    response('{"spans":[{"begin":0,"end":1,"tags":["subject"]}]}', 'length'),
+    response('{"spans":'),
+    response('{"spans":null}'),
+    new LengthFinishReasonError(),
+    new ContentFilterFinishReasonError(),
+  ]) {
+    const { rootSegment } = await analyze(() => {
+      if (output instanceof Error) throw output;
+      return output;
+    });
+    assert.deepEqual(taggedSpans(rootSegment), [verb]);
+  }
+
+  const controller = new AbortController();
+  await assert.rejects(
+    analyze(() => {
+      controller.abort();
+      return response('');
+    }, controller.signal),
+    { name: 'AbortError' },
+  );
+  const failure = new Error('Connection failed');
+  await assert.rejects(
+    analyze(() => {
+      throw failure;
+    }),
+    failure,
+  );
+});
+
 test('keeps determiners inside the complete subject noun phrase', async (context) => {
   const subject = { begin: 0, end: 2, tags: ['subject', 'noun phrase'] };
   const determiner = { begin: 0, end: 1, tags: ['determiner'] };
@@ -409,6 +560,7 @@ test('returns full prepositional objects and preserves the surrounding analysis'
     {
       sentence: 'Maya is weighing rent costs against a shorter commute .',
       spans: [
+        { begin: 0, end: 1, tags: ['subject'] },
         { begin: 1, end: 3, tags: ['verb'] },
         { begin: 1, end: 2, tags: ['progressive auxiliary'] },
         { begin: 2, end: 3, tags: ['verb'] },
@@ -675,6 +827,7 @@ test('separates linking verbs from complements and preserves comparative spans',
     {
       sentence: 'She runs faster and takes the better route .',
       spans: [
+        { begin: 0, end: 1, tags: ['subject'] },
         { begin: 1, end: 2, tags: ['verb'] },
         { begin: 2, end: 3, tags: ['adverb'] },
         { begin: 4, end: 5, tags: ['verb'] },
@@ -958,11 +1111,21 @@ test('keeps the subject outside inverted verb groups and preserves contiguous ve
   ]);
 });
 
+function taggedSpans({ begin, end, constituents, children }) {
+  const tags = constituents.map(({ label }) => label);
+  return [
+    ...(tags.length ? [{ begin, end, tags }] : []),
+    ...children.flatMap(taggedSpans),
+  ];
+}
+
 async function assertAnalysisSpans(context, cases) {
   const outputs = new Map(
     cases.map(({ sentence, spans, modelSpans, invalidSpans }) => [
       sentence,
-      invalidSpans ? [invalidSpans, spans] : [modelSpans ?? spans],
+      invalidSpans
+        ? [invalidSpans, modelSpans ?? spans]
+        : [modelSpans ?? spans],
     ]),
   );
   const baseURL = await startApp(context, {
@@ -981,14 +1144,6 @@ async function assertAnalysisSpans(context, cases) {
     }),
   });
 
-  function taggedSpans({ begin, end, constituents, children }) {
-    const tags = constituents.map(({ label }) => label);
-    return [
-      ...(tags.length ? [{ begin, end, tags }] : []),
-      ...children.flatMap(taggedSpans),
-    ];
-  }
-
   for (const { sentence, spans } of cases) {
     const response = await fetch(`${baseURL}/analyzer`, {
       method: 'POST',
@@ -996,6 +1151,7 @@ async function assertAnalysisSpans(context, cases) {
       body: JSON.stringify({ model: 'fast-ft', sentence: sentence.split(' ') }),
     });
     assert.equal(response.status, 200, sentence);
+    assert.equal(outputs.get(sentence).length, 0, sentence);
     assert.deepEqual(
       taggedSpans((await response.json()).rootSegment),
       spans,

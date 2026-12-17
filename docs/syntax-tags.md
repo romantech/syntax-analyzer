@@ -78,6 +78,16 @@ AI 분석과 구문 편집기는 아래 태그를 사용해 영어 문장의 구
 
 `The volunteers will pack lunches together tomorrow.`에서 `The volunteers` 전체가 주어입니다. 주어의 상세 태그를 펼치면 `The volunteers`에 `명사구`, `The`에 `한정사` 태그가 표시됩니다.
 
+### 연속된 문장의 주어와 목적어
+
+> Money played a part in their decision to get divorced. It had an influence on their decision to split up.
+
+- `Money`와 `It`은 각각 한 단어로 된 주어입니다. 두 단어 모두 `주어`만 표시하고 `명사구`는 생략합니다.
+- ‘~에 한몫하다’라는 뜻의 `play a part in`에서는 `a part`가 목적어이고, `in their decision to get divorced`는 별도의 전치사구입니다.
+- `influence on`에서 `on` 이하는 영향이 미치는 대상을 나타냅니다. 이 전치사구를 명사구에 포함해 `an influence on their decision to split up` 전체를 목적어로 봅니다.
+- 여기서는 `get divorced`를 상태 변화로 보고 `divorced`에 `형용사`와 `주격 보어`를 붙입니다. `get arrested by police`처럼 행위가 분명한 수동태에서는 `arrested`에 `동사`와 `과거분사`를 붙입니다.
+- `to split up`은 부정사구입니다. ‘헤어지다’라는 뜻의 `split up`을 하나의 동사로 묶고 `up`에 별도 태그를 붙이지 않습니다.
+
 ### 동사구와 주격 보어
 
 `Because the trail was steep, Maya chose the slower route.`에서 `was`는 동사이고 `steep`은 주어 `the trail`의 상태를 설명하는 주격 보어입니다. 두 단어를 합친 `was steep`에는 `동사구` 태그가 표시됩니다.

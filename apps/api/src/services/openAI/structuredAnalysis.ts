@@ -24,10 +24,11 @@ const analysisSpansSchema = z.object({
 });
 const outputSchema = toJsonSchema(analysisSpansSchema);
 
-const syntaxTagInstructions = `Apply these learning tags throughout the sentence, including inside clauses and nonfinite phrases. Keep all identifiable core roles. Exclude surrounding punctuation at every level.
+const syntaxTagInstructions = `Analyze every sentence in the input, including embedded clauses and nonfinite phrases. Keep one continuous token index across sentence boundaries. Count punctuation but exclude it from constituent boundaries.
 
 Nouns and clauses
-- Tag a multiword nominal subject as both "subject" and "noun phrase" over its full span, including determiners and attached modifiers. In "The volunteers will pack lunches", tag "The volunteers" [0, 2) with both and "The" [0, 1) as "determiner". Do not repeat "subject" on the head. Omit "noun phrase" on a single token.
+- Check each finite clause for its own overt "subject", even a single noun, name or pronoun. In "Rain fell . We left ." tag "Rain" [0, 1) and "We" [3, 4) as "subject". On a single token omit only the "noun phrase" label, never its role. Do not invent a subject for an imperative or repeat a shared subject.
+- Tag a multiword nominal subject as both "subject" and "noun phrase" over its full span, including determiners and attached modifiers. In "The volunteers will pack lunches", tag "The volunteers" [0, 2) with both and "The" [0, 1) as "determiner". Do not repeat "subject" on the head.
 - Tag articles and other determiners (my, some, which, that) on their own tokens only when used as determiners. In "She said that he left", tag "that" as "conjunction" inside the "noun clause" and "object" covering "that he left".
 - Give a relative pronoun (that, which, who, whom) both "relative pronoun" and its role inside the "relative clause". In "Leo has noticed a sign that points to the station", keep "a sign that points to the station" as "object" and "noun phrase", "that points to the station" as "relative clause" and "that" as "subject" and "relative pronoun". In "a sign that Leo noticed", "that" is "object" and "relative pronoun", and "Leo" is "subject". Exclude conjunctions and determiners ("that sign").
 - Use the most specific clause label. Prefer "relative clause" over "adjectival clause" or "dependent clause", and "coordinating clause" over "parallel clause". Omit "independent clause" for the whole sentence. In "Because the trail was steep, Maya chose the slower route", separate the fronted "adverbial clause" from the "independent clause" at the comma.
@@ -43,7 +44,9 @@ Verbs and complements
 - Include selected prepositions in a predicative adjective's full "subject complement" and "adjectival phrase". In "She is capable of solving the problem", tag "capable" as "adjective", "of solving the problem" as "prepositional phrase", "of" as "preposition", "solving the problem" as "prepositional object" and "gerund phrase", and "the problem" as "object" and "noun phrase".
 - In "I know what she is afraid of", tag "what she is afraid of" as "object" and "noun clause", "afraid of" as "subject complement" and "adjectival phrase", "afraid" as "adjective" and stranded "of" only as "preposition". Give "what" both "interrogative pronoun" and "prepositional object". Never span the gap.
 - Use "comparative adjective" on "slower" in "the slower route" and all of "more dangerous" or "less steep", including in subject complements. Keep the enclosing roles. Exclude comparative adverbs ("runs faster"), ordinary adjectives and superlatives.
-- Tag "to" plus its adjacent base verb as "to-infinitive". When a verb like "want" takes an infinitive as its object, tag the entire infinitive including its complements as "object" and "infinitive phrase". In "I do not want to know what that character is capable of !", use [4, 12) for both, [4, 6) for "to know" and [6, 12) for the embedded "object" and "noun clause". A purpose infinitive ("to catch the bus" in "She left to catch the bus") takes "adverbial" and "infinitive phrase".
+- Tag "to" plus its adjacent base verb as "to-infinitive", never "to" alone. When a verb like "want" takes an infinitive as its object, tag the entire infinitive including its complements as "object" and "infinitive phrase". In "I do not want to know what that character is capable of !", use [4, 12) for both, [4, 6) for "to know" and [6, 12) for the embedded "object" and "noun clause". A purpose infinitive ("to catch the bus" in "She left to catch the bus") takes "adverbial" and "infinitive phrase".
+- Distinguish a change of state ("get divorced": linking "get" plus "divorced" as "subject complement" and "adjective") from an event passive ("get arrested by police": "arrested" as "verb" and "past participle"). In "to get divorced" nest "to get" and "divorced" inside the "infinitive phrase", without a crossing "get divorced" span.
+- Keep a phrasal verb and its adjacent particle together as "verb" without a separate role for the particle. In "to split up", tag the full "infinitive phrase" and nest "split up" as "verb". Omit the crossing "to split" span.
 
 Modifiers and prepositional phrases
 - Tag optional clause-level time, place, manner, reason and purpose modifiers as "adverbial" alongside their form, e.g. "outside the store" in "Shoppers waited outside the store" also takes "prepositional phrase". Required locations or directions ("on the table" in "She put the book on the table") take "locative complement" and their form without "adverbial".
@@ -51,10 +54,40 @@ Modifiers and prepositional phrases
 - In "a sign that points to the station", "to the station" identifies the target of "points". Keep it inside the relative clause as "prepositional phrase" alone, with "the station" as "noun phrase" and "prepositional object". Do not infer a place adverbial or a required location from "to" alone.
 - Nest a clear noun modifier inside the full noun phrase ("Which label on the tin" as subject). If noun and clause attachment are both plausible, tag the phrase and its object separately without "adverbial" or a wrapper implying attachment. In "Which tiny label do shoppers often overlook on tea tins?", keep "Which tiny label" as "object" and "noun phrase", "do" as "do-support auxiliary", "shoppers" as "subject", "often" as "adverbial" and "adverb", "overlook" as "verb" and "on tea tins" as "prepositional phrase" alone.
 - In idiomatic "opened the door to more options" and "paved the way for change", keep "the door" or "the way" as "object" and "noun phrase", followed by a separate selected "prepositional phrase" without "adverbial". In literal "opened the door to the basement", include "to the basement" in the object when it identifies the door.
+- Distinguish a phrase selected by an idiom ("play a part in the outcome": "a part" as "object" and "noun phrase", separate "in the outcome" as "prepositional phrase" only) from a noun's own complement ("have an influence on prices": "an influence on prices" as "object" and "noun phrase" containing "on prices"). Include any infinitive modifying the prepositional object in its full span.
 - Resolve successive phrases by meaning. Extend each enclosing noun phrase, prepositional object and prepositional phrase through its nested modifiers. In "to the prospect of a wider selection of products from local farms", all four phrases end at "farms". Keep modifiers of the same noun as siblings ("from Paris" and "to Rome" in "the route from Paris to Rome").`;
 
 const invalidOutput = () =>
   throwCustomError('Invalid sentence analysis.', 502, 'invalid-model-output');
+
+const terminalMark = /^[.!?]$/u;
+
+// An unmarked word before a verb could also introduce an imperative or
+// inversion. Ask for a second reading rather than guessing its role.
+const unmarkedOpenings = (
+  sentence: string[],
+  spans: z.infer<typeof analysisSpansSchema>['spans'],
+) => {
+  const openings: number[] = [];
+  for (const [index, token] of sentence.entries()) {
+    if (index && !terminalMark.test(sentence[index - 1])) continue;
+    if (!/^\p{L}+$/u.test(token)) continue;
+    const beforeVerb = spans.some(
+      ({ begin, tags }) => begin === index + 1 && tags.includes('verb'),
+    );
+    if (!beforeVerb) continue;
+    const marked = spans.some(({ begin, end, tags }) => {
+      if (begin > index || end <= index) return false;
+      return tags.some(
+        (tag) =>
+          tag !== 'independent clause' &&
+          !(tag === 'noun phrase' && end - begin === 1),
+      );
+    });
+    if (!marked) openings.push(index);
+  }
+  return openings;
+};
 
 export const generateStructuredAnalysis = async (
   createModel: CreateChatModel,
@@ -71,12 +104,21 @@ export const generateStructuredAnalysis = async (
   });
 
   const tokens = new HumanMessage(JSON.stringify(sentence));
+  const marks = sentence.flatMap((token, i) =>
+    terminalMark.test(token) ? [i] : [],
+  );
+  const instructions =
+    marks.length > 1
+      ? `${syntaxTagInstructions}\nThe zero-based indices of . ! ? tokens are ${marks.join(', ')}. Count each one when locating the next subject. Never include them in a subject.`
+      : syntaxTagInstructions;
   const retryPrompt = `${initial}\n${retryInstruction}`;
+  let rootSegment: ReturnType<typeof buildAnalysisSegmentTree> = null;
+  let recheck = '';
   for (const prompt of [initial, retryPrompt]) {
     signal.throwIfAborted();
     const response = await llm
       .invoke(
-        [new SystemMessage(`${prompt}\n\n${syntaxTagInstructions}`), tokens],
+        [new SystemMessage(`${prompt}\n\n${instructions}${recheck}`), tokens],
         {
           signal,
           response_format: {
@@ -94,34 +136,38 @@ export const generateStructuredAnalysis = async (
           error instanceof LengthFinishReasonError ||
           error instanceof ContentFilterFinishReasonError
         ) {
-          return invalidOutput();
+          return null;
         }
         throw error;
       });
     signal.throwIfAborted();
-    if (response.response_metadata.finish_reason !== 'stop') {
-      return invalidOutput();
-    }
+    // Invalid output ends the attempt. Only a subject recheck has a usable tree to keep.
+    if (response?.response_metadata.finish_reason !== 'stop') break;
 
     let payload: unknown;
     try {
       payload = JSON.parse(response.text);
     } catch {
-      return invalidOutput();
+      break;
     }
     const parsed = analysisSpansSchema.safeParse(payload);
-    if (!parsed.success) return invalidOutput();
-    const rootSegment = buildAnalysisSegmentTree(sentence, parsed.data.spans);
-    if (rootSegment) {
-      return {
-        id: randomUUID(),
-        source: 'user',
-        createdAt: new Date().toISOString(),
-        isAnalyzedByGPT: true,
-        sentence,
-        rootSegment,
-      } as const;
-    }
+    if (!parsed.success) break;
+    const { spans } = parsed.data;
+    const candidate = buildAnalysisSegmentTree(sentence, spans);
+    if (!candidate) continue;
+    rootSegment = candidate;
+    if (prompt === retryPrompt) break;
+    const openings = unmarkedOpenings(sentence, spans);
+    if (!openings.length) break;
+    recheck = `\nCheck whether the unmarked words at token indices ${openings.join(', ')} are subjects. Tag each overt subject, but do not invent one.`;
   }
-  return invalidOutput();
+  if (!rootSegment) return invalidOutput();
+  return {
+    id: randomUUID(),
+    source: 'user',
+    createdAt: new Date().toISOString(),
+    isAnalyzedByGPT: true,
+    sentence,
+    rootSegment,
+  } as const;
 };
