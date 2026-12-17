@@ -24,7 +24,7 @@
     "url": "https://github.com/romantech/syntax-analyzer/issues"
   },
   "lint-staged": {
-    "*.{js,jsx,ts,tsx,json}": "biome check --write"
+    "*.{js,jsx,ts,tsx,json,md}": "biome check --write"
   },
   "scripts": {
     "dev": "pnpm --filter syntax-analyzer-web dev",

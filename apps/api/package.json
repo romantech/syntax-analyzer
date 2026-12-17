@@ -56,6 +56,6 @@
   },
   "private": true,
   "lint-staged": {
-    "*.{js,jsx,ts,tsx,json}": "pnpm --filter syntax-analyzer-api exec biome check --write"
+    "*.{js,jsx,ts,tsx,json,md}": "pnpm --filter syntax-analyzer-api exec biome check --write"
   }
 }

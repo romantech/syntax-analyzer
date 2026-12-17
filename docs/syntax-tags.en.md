@@ -66,6 +66,13 @@ The table shows each tag’s base type. When a tag with the base type `token`, s
 
 In the default view, a clause-level prepositional phrase with no separate role tag appears as a `Prepositional phrase`. In `said to staff`, expand `to staff` to see the `Prepositional object` tag on `staff`.
 
+### `-ing` after prepositions and conjunctions
+
+Both `after locking the door` and `when locking the door` take the `Adverbial` tag because they tell us when an action happens. Their structures differ.
+
+- `after locking the door` is a `Prepositional phrase`. The gerund phrase `locking the door` is the object of the preposition `after`. The same pattern applies to gerund phrases after `before` and `without`.
+- `when locking the door` is a reduced `Adverbial clause` with the subject and a form of _be_ omitted. `when` is a conjunction and `locking` is a present participle. The same pattern applies to participle phrases after `while`.
+
 ### Conjunctions introducing noun clauses
 
 In `She said that he left.`, `that` introduces the noun clause `that he left`. The default view labels `that` as a `Conjunction`.

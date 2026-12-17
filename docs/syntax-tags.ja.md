@@ -66,6 +66,13 @@ AI分析と構文エディターでは、次のタグを使って英文の構造
 
 節レベルの前置詞句に役割を示すタグが別に付いていない場合、初期表示では `前置詞句` と表示されます。`said to staff` の `to staff` を展開すると、`staff` に `前置詞の目的語` タグが表示されます。
 
+### 前置詞・接続詞の後の `-ing`
+
+`after locking the door` と `when locking the door` はどちらも動作の時を表す `副詞的修飾語` です。構造に応じて次のタグも表示します。
+
+- `after locking the door` は `前置詞句` です。動名詞句 `locking the door` が前置詞 `after` の目的語です。`before` や `without` の後の動名詞句も同様に分析します。
+- `when locking the door` は主語と be 動詞が省略された `副詞節` です。`when` は接続詞で、`locking` は現在分詞です。`while` の後の分詞句も同様に分析します。
+
 ### 名詞節を導く接続詞
 
 `She said that he left.` では、名詞節 `that he left` を導く `that` に、初期表示で `接続詞` タグが付きます。

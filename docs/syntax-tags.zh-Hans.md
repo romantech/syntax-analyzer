@@ -66,6 +66,13 @@ AI 分析和句法编辑器使用以下标签来展示英语句子的结构。
 
 如果分句层级的介词短语没有单独的功能标签，默认视图会显示 `介词短语` 标签。展开 `said to staff` 中的 `to staff`，即可看到 `staff` 上的 `介词宾语` 标签。
 
+### 介词和连词后的 `-ing` 形式
+
+`after locking the door` 和 `when locking the door` 都表示动作发生的时间，因此都标为`状语`。根据结构，还会显示以下标签。
+
+- `after locking the door` 是`介词短语`。动名词短语 `locking the door` 作介词 `after` 的宾语。`before` 和 `without` 后的动名词短语也按此方式分析。
+- `when locking the door` 是省略了主语和 be 动词的`状语从句`。`when` 是连词，`locking` 是现在分词。`while` 后的分词短语也按此方式分析。
+
 ### 引导名词性从句的连词
 
 在 `She said that he left.` 中，`that` 引导名词性从句 `that he left`，默认视图将 `that` 标为 `连词`。
