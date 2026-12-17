@@ -2,7 +2,14 @@ require('module-alias/register');
 
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const {
+  ContentFilterFinishReasonError,
+  LengthFinishReasonError,
+} = require('openai/core/error');
 const { createChatOpenAI } = require('../dist/services/openAI/openAIUtils');
+const {
+  generateStructuredAnalysis,
+} = require('../dist/services/openAI/structuredAnalysis');
 const { startApp, analysisPromptValues } = require('../test-support/app');
 const prepositionalAttachmentCases = require('../test-support/prepositionalAttachmentCases');
 
@@ -372,6 +379,63 @@ test('rechecks missing one-word subjects in separate and consecutive sentences',
       spans: [{ begin: 1, end: 2, tags: ['verb'] }],
     },
   ]);
+});
+
+test('keeps the first analysis only for invalid output during an optional subject recheck', async () => {
+  const verb = { begin: 1, end: 2, tags: ['verb'] };
+  const response = (text, finish_reason = 'stop') => ({
+    text,
+    response_metadata: { finish_reason },
+  });
+  const analyze = (recheck, signal = new AbortController().signal) => {
+    let first = true;
+    return generateStructuredAnalysis(
+      () => ({
+        invoke: async () => {
+          if (!first) return recheck();
+          first = false;
+          return response(JSON.stringify({ spans: [verb] }));
+        },
+      }),
+      'test-analysis',
+      ['Please', 'listen', '.'],
+      {
+        initial: analysisPromptValues[0],
+        retryInstruction: analysisPromptValues[1],
+      },
+      signal,
+    );
+  };
+
+  for (const output of [
+    response('{"spans":[{"begin":0,"end":1,"tags":["subject"]}]}', 'length'),
+    response('{"spans":'),
+    response('{"spans":null}'),
+    new LengthFinishReasonError(),
+    new ContentFilterFinishReasonError(),
+  ]) {
+    const { rootSegment } = await analyze(() => {
+      if (output instanceof Error) throw output;
+      return output;
+    });
+    assert.deepEqual(taggedSpans(rootSegment), [verb]);
+  }
+
+  const controller = new AbortController();
+  await assert.rejects(
+    analyze(() => {
+      controller.abort();
+      return response('');
+    }, controller.signal),
+    { name: 'AbortError' },
+  );
+  const failure = new Error('Connection failed');
+  await assert.rejects(
+    analyze(() => {
+      throw failure;
+    }),
+    failure,
+  );
 });
 
 test('keeps determiners inside the complete subject noun phrase', async (context) => {
@@ -1047,6 +1111,14 @@ test('keeps the subject outside inverted verb groups and preserves contiguous ve
   ]);
 });
 
+function taggedSpans({ begin, end, constituents, children }) {
+  const tags = constituents.map(({ label }) => label);
+  return [
+    ...(tags.length ? [{ begin, end, tags }] : []),
+    ...children.flatMap(taggedSpans),
+  ];
+}
+
 async function assertAnalysisSpans(context, cases) {
   const outputs = new Map(
     cases.map(({ sentence, spans, modelSpans, invalidSpans }) => [
@@ -1071,14 +1143,6 @@ async function assertAnalysisSpans(context, cases) {
       }),
     }),
   });
-
-  function taggedSpans({ begin, end, constituents, children }) {
-    const tags = constituents.map(({ label }) => label);
-    return [
-      ...(tags.length ? [{ begin, end, tags }] : []),
-      ...children.flatMap(taggedSpans),
-    ];
-  }
 
   for (const { sentence, spans } of cases) {
     const response = await fetch(`${baseURL}/analyzer`, {

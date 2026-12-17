@@ -136,23 +136,22 @@ export const generateStructuredAnalysis = async (
           error instanceof LengthFinishReasonError ||
           error instanceof ContentFilterFinishReasonError
         ) {
-          return invalidOutput();
+          return null;
         }
         throw error;
       });
     signal.throwIfAborted();
-    if (response.response_metadata.finish_reason !== 'stop') {
-      return invalidOutput();
-    }
+    // Invalid output ends the attempt. Only a subject recheck has a usable tree to keep.
+    if (response?.response_metadata.finish_reason !== 'stop') break;
 
     let payload: unknown;
     try {
       payload = JSON.parse(response.text);
     } catch {
-      return invalidOutput();
+      break;
     }
     const parsed = analysisSpansSchema.safeParse(payload);
-    if (!parsed.success) return invalidOutput();
+    if (!parsed.success) break;
     const { spans } = parsed.data;
     const candidate = buildAnalysisSegmentTree(sentence, spans);
     if (!candidate) continue;
