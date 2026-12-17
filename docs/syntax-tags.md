@@ -66,6 +66,13 @@ AI 분석과 구문 편집기는 아래 태그를 사용해 영어 문장의 구
 
 절 수준의 전치사구에 별도의 역할 태그가 없으면 기본 보기에 `전치사구`가 표시됩니다. `said to staff`에서 `to staff`를 펼치면 `staff`에 `전치사 목적어` 태그가 표시됩니다.
 
+### 전치사·접속사 뒤의 `-ing`
+
+`after locking the door`와 `when locking the door`는 모두 동작의 시점을 나타내는 `부사어`입니다. 구조에 따라 다음 태그를 함께 표시합니다.
+
+- `after locking the door`는 `전치사구`입니다. `after`는 전치사이고 `locking the door`는 전치사 목적어인 동명사구입니다. `before`와 `without` 뒤의 동명사구도 같은 방식으로 분석합니다.
+- `when locking the door`는 주어와 be동사가 생략된 `부사절`입니다. `when`은 접속사이고 `locking`은 현재분사입니다. `while` 뒤의 분사구도 같은 방식으로 분석합니다.
+
 ### 명사절 접속사
 
 `She said that he left.`에서 명사절 `that he left`를 이끄는 `that`은 기본 보기에서 `접속사`로 표시됩니다.

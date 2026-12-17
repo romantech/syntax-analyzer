@@ -653,6 +653,135 @@ test('returns full prepositional objects and preserves the surrounding analysis'
   );
 });
 
+test('distinguishes gerund objects from reduced adverbial clauses', async (context) => {
+  const report = { begin: 6, end: 9, tags: ['object', 'noun phrase'] };
+  const sending = { begin: 5, end: 6, tags: ['gerund'] };
+  const street = { begin: 4, end: 6, tags: ['object', 'noun phrase'] };
+  const preposition = { begin: 2, end: 3, tags: ['preposition'] };
+  const gerund = { begin: 3, end: 4, tags: ['gerund'] };
+  await assertAnalysisSpans(context, [
+    {
+      sentence: 'Mina corrects the typo before sending her weekly report .',
+      modelSpans: [
+        { begin: 4, end: 9, tags: ['adverbial', 'adverbial clause'] },
+        { begin: 4, end: 5, tags: ['conjunction'] },
+        { begin: 5, end: 9, tags: ['gerund phrase'] },
+        sending,
+        report,
+      ],
+      spans: [
+        { begin: 4, end: 9, tags: ['adverbial', 'prepositional phrase'] },
+        { begin: 4, end: 5, tags: ['preposition'] },
+        { begin: 5, end: 9, tags: ['prepositional object', 'gerund phrase'] },
+        sending,
+        report,
+      ],
+    },
+    {
+      sentence: 'She left after finishing her work .',
+      modelSpans: [
+        { begin: 2, end: 6, tags: ['prepositional phrase'] },
+        { begin: 3, end: 6, tags: ['gerund phrase'] },
+        gerund,
+      ],
+      spans: [
+        { begin: 2, end: 6, tags: ['adverbial', 'prepositional phrase'] },
+        preposition,
+        { begin: 3, end: 6, tags: ['prepositional object', 'gerund phrase'] },
+        gerund,
+      ],
+    },
+    {
+      sentence: 'He listened to music while studying .',
+      modelSpans: [
+        { begin: 4, end: 6, tags: ['adverbial clause'] },
+        { begin: 4, end: 5, tags: ['conjunction'] },
+        { begin: 5, end: 6, tags: ['verb'] },
+      ],
+      spans: [
+        { begin: 4, end: 6, tags: ['adverbial', 'adverbial clause'] },
+        { begin: 4, end: 5, tags: ['conjunction'] },
+        { begin: 5, end: 6, tags: ['participle'] },
+      ],
+    },
+    {
+      sentence: 'While studying , she listened .',
+      modelSpans: [
+        { begin: 0, end: 2, tags: ['adverbial clause', 'adverbial'] },
+        { begin: 0, end: 1, tags: ['conjunction'] },
+        { begin: 1, end: 2, tags: ['participle phrase', 'participle'] },
+      ],
+      spans: [
+        { begin: 0, end: 2, tags: ['adverbial', 'adverbial clause'] },
+        { begin: 0, end: 1, tags: ['conjunction'] },
+        { begin: 1, end: 2, tags: ['participle'] },
+      ],
+    },
+    {
+      sentence: 'Be careful when crossing the street .',
+      modelSpans: [
+        { begin: 2, end: 7, tags: ['adverbial clause'] },
+        { begin: 2, end: 3, tags: ['conjunction'] },
+        { begin: 3, end: 6, tags: ['verb phrase'] },
+        { begin: 3, end: 4, tags: ['verb', 'participle'] },
+        street,
+      ],
+      spans: [
+        { begin: 2, end: 6, tags: ['adverbial', 'adverbial clause'] },
+        { begin: 2, end: 3, tags: ['conjunction'] },
+        { begin: 3, end: 6, tags: ['participle phrase'] },
+        { begin: 3, end: 4, tags: ['participle'] },
+        street,
+      ],
+    },
+    {
+      sentence: 'She left without saying goodbye .',
+      modelSpans: [
+        { begin: 2, end: 5, tags: ['prepositional phrase', 'adverbial'] },
+        preposition,
+        { begin: 3, end: 5, tags: ['gerund phrase'] },
+        gerund,
+      ],
+      spans: [
+        { begin: 2, end: 5, tags: ['adverbial', 'prepositional phrase'] },
+        preposition,
+        { begin: 3, end: 5, tags: ['prepositional object', 'gerund phrase'] },
+        gerund,
+      ],
+    },
+    {
+      sentence: 'She left after reading became difficult .',
+      spans: [
+        { begin: 2, end: 6, tags: ['adverbial', 'adverbial clause'] },
+        { begin: 2, end: 3, tags: ['conjunction'] },
+        { begin: 3, end: 4, tags: ['subject', 'gerund'] },
+        { begin: 4, end: 5, tags: ['verb'] },
+        { begin: 5, end: 6, tags: ['subject complement'] },
+      ],
+    },
+    {
+      sentence: 'The day after moving in was hectic .',
+      spans: [
+        { begin: 0, end: 5, tags: ['subject', 'noun phrase'] },
+        { begin: 2, end: 5, tags: ['prepositional phrase'] },
+        preposition,
+        { begin: 3, end: 5, tags: ['prepositional object', 'gerund phrase'] },
+        gerund,
+      ],
+    },
+    {
+      sentence: 'Reading books before dinner helps .',
+      spans: [
+        { begin: 0, end: 4, tags: ['subject', 'gerund phrase'] },
+        { begin: 0, end: 1, tags: ['gerund'] },
+        { begin: 2, end: 4, tags: ['adverbial', 'prepositional phrase'] },
+        preposition,
+        { begin: 3, end: 4, tags: ['prepositional object'] },
+      ],
+    },
+  ]);
+});
+
 test('keeps relative pronouns and their roles distinct from other uses of that', async (context) => {
   const pointing = [
     { begin: 0, end: 1, tags: ['subject'] },

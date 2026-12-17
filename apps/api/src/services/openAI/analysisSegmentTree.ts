@@ -101,6 +101,91 @@ const buildSpanTree = (sentence: string[], orderedSpans: AnalysisSpan[]) => {
   return root;
 };
 
+const modifierTags: AnalysisSpan['tags'] = [
+  'adverbial',
+  'adverbial clause',
+  'dependent clause',
+  'prepositional phrase',
+];
+const predicateTags: AnalysisSpan['tags'] = [
+  'gerund phrase',
+  'participle phrase',
+  'verb phrase',
+  'prepositional object',
+];
+const ingTags: AnalysisSpan['tags'] = ['gerund', 'participle', 'verb'];
+
+// Require a tagged -ing predicate covering the rest of the modifier. In
+// "after reading became difficult", "reading" is the subject of a finite clause.
+const correctIngModifier = (
+  node: SpanNode,
+  sentence: string[],
+  topLevel: boolean,
+) => {
+  const { begin, end, tags, children } = node;
+  const word = sentence[begin].toLowerCase();
+  const reduced = word === 'while' || word === 'when';
+  if (!reduced && !['before', 'after', 'without'].includes(word)) return;
+
+  // A PP inside a noun phrase or a selected complement need not be adverbial.
+  const timePhrase =
+    topLevel && word !== 'without' && tags.includes('prepositional phrase');
+  const adverbial =
+    tags.includes('adverbial') || tags.includes('adverbial clause');
+  if (
+    (!timePhrase && !adverbial) ||
+    !tags.every((tag) => modifierTags.includes(tag))
+  ) {
+    return;
+  }
+
+  const body = children.at(-1);
+  if (
+    body?.begin !== begin + 1 ||
+    (children.length > 1 &&
+      !children[0].tags.every(
+        (tag) => tag === 'preposition' || tag === 'conjunction',
+      )) ||
+    !/ing$/iu.test(sentence[body.begin]) ||
+    (body.end !== end &&
+      !(body.end === end - 1 && /^[.!?]$/u.test(sentence[end - 1])))
+  ) {
+    return;
+  }
+
+  const single = body.end === body.begin + 1;
+  const head = single ? body : body.children[0];
+  if (
+    head?.begin !== body.begin ||
+    head.end !== head.begin + 1 ||
+    !head.tags.some((tag) => ingTags.includes(tag)) ||
+    !head.tags.every(
+      (tag) => ingTags.includes(tag) || predicateTags.includes(tag),
+    ) ||
+    (!single && !body.tags.every((tag) => predicateTags.includes(tag)))
+  ) {
+    return;
+  }
+
+  node.end = body.end;
+  node.tags = [
+    'adverbial',
+    reduced ? 'adverbial clause' : 'prepositional phrase',
+  ];
+  node.children = [
+    {
+      begin,
+      end: begin + 1,
+      tags: [reduced ? 'conjunction' : 'preposition'],
+      children: [],
+    },
+    body,
+  ];
+  head.tags = [reduced ? 'participle' : 'gerund'];
+  if (!single) body.tags = [reduced ? 'participle phrase' : 'gerund phrase'];
+  if (!reduced) body.tags.unshift('prepositional object');
+};
+
 const correctSegmentTree = (
   sentence: string[],
   root: SpanNode,
@@ -149,6 +234,7 @@ const correctSegmentTree = (
     : undefined;
 
   const appendSegment = (parent: Segment, node: SpanNode): boolean => {
+    correctIngModifier(node, sentence, parent === rootSegment);
     const { begin, end, tags, children } = node;
     const segmentEnd =
       terminalObject &&
