@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.18.1](https://github.com/romantech/syntax-analyzer/compare/v1.18.0...v1.18.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **api:** distinguish gerund objects from reduced adverbial clauses ([#465](https://github.com/romantech/syntax-analyzer/issues/465)) ([83f3250](https://github.com/romantech/syntax-analyzer/commit/83f3250b268bd7f88794dc6c51e70d495393d4c1)), closes [#330](https://github.com/romantech/syntax-analyzer/issues/330)
+
 ## [1.18.0](https://github.com/romantech/syntax-analyzer/compare/v1.17.1...v1.18.0) (2026-12-17)
 
 
