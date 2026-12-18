@@ -102,7 +102,11 @@ test('navigation and sentence tabs stretch toward their destination', async ({
   expectElasticMotion(await switchTab(editor), true);
   await expect(page).toHaveURL(/\/editor\/sample\//);
 
-  if (isMobile) await page.getByRole('button', { name: 'Sentence list', exact: true }).tap();
+  if (isMobile) {
+    const structure = page.getByRole('region', { name: 'Sentence structure' });
+    await expect(structure.getByText('Global', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Sentence list', exact: true }).tap();
+  }
   const tabs = page.getByRole('tablist', { name: 'Sentence list' });
   const samples = tabs.getByRole('tab', { name: 'Sample sentences' });
   const saved = tabs.getByRole('tab', { name: 'My sentences' });

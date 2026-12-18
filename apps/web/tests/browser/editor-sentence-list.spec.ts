@@ -47,6 +47,7 @@ for (const via of ['the Sentences link', 'browser back'] as const) {
 
     await editor.click();
     await expect(page).toHaveURL(samplePath);
+    await expect(subjects).toHaveCount(1);
     await addSubjectTag(page, isMobile);
     await expect(subjects).toHaveCount(2);
     await expect(save).toBeEnabled();
@@ -137,6 +138,7 @@ test('the Editor link remembers the last sample in the same tab', async ({ conte
   await otherTab.close();
 
   await home.click();
+  await expect(home).toHaveAttribute('aria-current', 'page');
   current = [first];
   await editor.click();
   await expect(page).toHaveURL(firstPath);
