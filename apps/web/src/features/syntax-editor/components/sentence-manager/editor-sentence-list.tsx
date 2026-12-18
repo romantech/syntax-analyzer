@@ -68,7 +68,12 @@ export default function EditorSentenceList({ source, isTapMode = false }: Editor
                 current,
                 closeButton: (
                   <Drawer.CloseTrigger asChild>
-                    <CloseButton position="static" boxSize={11} aria-label={t('common.close')}>
+                    <CloseButton
+                      position="static"
+                      boxSize={11}
+                      mb="2px"
+                      aria-label={t('common.close')}
+                    >
                       <X />
                     </CloseButton>
                   </Drawer.CloseTrigger>
