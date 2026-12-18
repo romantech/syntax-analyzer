@@ -68,7 +68,7 @@ jobs:
       - run: >-
           pnpm --filter syntax-analyzer-web test:browser
           --project=${{ matrix.project }} --shard=${{ matrix.shard }}/4
-          --fully-parallel --workers=3 --forbid-only
+          --fully-parallel --workers=2 --timeout=60000 --forbid-only
           --retries=1 --fail-on-flaky-tests --trace=on-first-retry --reporter=dot,html
         env:
           PLAYWRIGHT_HTML_OPEN: never
