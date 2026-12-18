@@ -205,6 +205,8 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 
 ### API 요청 로그
 
+브라우저에 분석 결과가 저장됐는지는 서버 로그로 확인할 수 없다. [제품 분석 도구 검토안](product-analytics.md)에서 요청 실패와 저장 실패를 구분하는 기준을 다룬다.
+
 - 응답의 `X-Request-Id`로 인스턴스 로그에서 해당 요청을 찾는다. 요청 로그에는 서버가 생성한 ID, HTTP 메서드, 허용된 경로, 상태 코드, 처리 시간과 분류 가능한 오류 유형을 기록한다.
 - 4xx는 `warn`, 5xx는 `error` 수준으로 기록한다. 쿼리, 요청 본문, 요청 헤더, 모델 응답과 외부 오류 원문은 요청 로그에 포함하지 않는다.
 - `invalid-model-output`은 모델 출력이 응답 형식이나 검증 규칙을 충족하지 못했을 때 기록한다.
