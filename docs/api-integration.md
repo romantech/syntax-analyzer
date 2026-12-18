@@ -97,7 +97,11 @@ pnpm --filter syntax-analyzer-web exec playwright install webkit
 pnpm --filter syntax-analyzer-web test:browser
 ```
 
-테스트는 목 개발 서버를 시작하거나 같은 주소에서 실행 중인 서버를 재사용한다.
+로컬에서는 목 개발 서버를 시작하거나 같은 주소에서 실행 중인 서버를 재사용한다. PR CI에서는 각 작업이 목 서버를 새로 시작한다. 실제 API 서버나 API 키는 필요 없다.
+
+PR CI는 Chrome과 모바일 WebKit 테스트를 각각 4개로 나눠 lint, 번역 검사, 단위 테스트, 빌드와 병렬로 실행한다. 실패한 테스트만 한 번 더 실행해 트레이스를 기록한다. 재실행에서 통과해도 필수 검사 `Validate`는 실패한다.
+
+실패한 작업의 `playwright-<브라우저>-<번호>` 아티팩트는 7일간 보관한다. 압축을 풀고 `pnpm --filter syntax-analyzer-web exec playwright show-report <리포트 폴더의 절대 경로>`로 HTML 리포트를 열면 실패 내용과 재실행 트레이스를 확인할 수 있다.
 
 저장 문장 주소는 `/editor/user/<id>` 형식이다. 같은 브라우저에서 목록에 문장을 추가하거나 삭제해도 해당 ID의 문장이 남아 있으면 같은 주소로 다시 열 수 있다. 기존 숫자 주소는 열 때의 목록 순번(0부터 시작)으로 해석한다.
 
