@@ -88,6 +88,25 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
     server.middlewares.use(async (request, response, next) => {
       const url = URL.parse(request.url ?? '/', 'http://localhost');
       const route = `${request.method} ${url?.pathname}`;
+      const send = (status: number, body: unknown) => {
+        response.writeHead(status, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        response.end(JSON.stringify(body));
+      };
+      if (route === 'GET /api/mock-posthog/array/phc_mock/config') {
+        return send(200, { sessionRecording: { endpoint: '/s/' } });
+      }
+      if (route === 'POST /api/mock-posthog/s/') {
+        request.resume();
+        return send(200, { status: 1 });
+      }
+      if (route === 'POST /api/mock-analytics') {
+        request.resume();
+        response.writeHead(204).end();
+        return;
+      }
       if (
         !url ||
         ![
@@ -101,13 +120,6 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
         return next();
       }
 
-      const send = (status: number, body: unknown) => {
-        response.writeHead(status, {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'no-store',
-        });
-        response.end(JSON.stringify(body));
-      };
       const fail = (status: number, message: string) => send(status, { status: 'error', message });
 
       if (scenario === 'slow') await setTimeout(1500);

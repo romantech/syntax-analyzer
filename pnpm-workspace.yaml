@@ -15,6 +15,8 @@ overrides:
 
 allowBuilds:
   "@parcel/watcher": true
+  # core-js only displays a funding message on install.
+  core-js: false
   # SWC uses the platform binary installed from its optional dependencies.
   "@swc/core": false
   # The install script only checks dependencies and logs a TypeError in 4.6.0.

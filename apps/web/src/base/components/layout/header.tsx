@@ -1,6 +1,7 @@
 import {
   Box,
   Button,
+  Checkbox,
   Flex,
   HStack,
   Icon,
@@ -10,15 +11,18 @@ import {
   Spacer,
   Spinner,
 } from '@chakra-ui/react';
-import { Coffee, Ellipsis, Moon, Sun } from 'lucide-react';
+import { Coffee, Ellipsis, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BsGithub } from 'react-icons/bs';
 import { matchPath, NavLink, useLocation, useMatch, useNavigation } from 'react-router';
 
+import { analyticsEnabled, type Consent, readConsent, setConsent } from '@/lib/product-analytics';
+import { showToast } from '@/lib/toast';
 import { SITE_URLS } from '@/routes/paths';
 
+import ConfirmModal from '../modal/confirm-modal';
 import { ElasticIndicator } from '../ui/elastic-indicator';
 import { LanguageMenu } from './language-menu';
 
@@ -78,6 +82,8 @@ export function Header() {
   ] as const;
   const { pathname } = useLocation();
   const { theme, setTheme } = useTheme();
+  const [choice, setChoice] = useState<Consent>();
+  const openConsent = () => setChoice(readConsent());
 
   const ToggleIcon = theme === 'light' ? Moon : Sun;
 
@@ -162,6 +168,16 @@ export function Header() {
           css={{ _dark: { '& :is(a, button)': { _hover: { bg: 'bg.muted' } } } }}
         >
           <Flex display={{ base: 'none', sm: 'flex' }}>
+            {analyticsEnabled && (
+              <IconButton
+                aria-label={t('analytics.settings')}
+                title={t('analytics.settings')}
+                variant="ghost"
+                onClick={openConsent}
+              >
+                <ShieldCheck />
+              </IconButton>
+            )}
             {externalLinks.map(({ label, href, icon }) => (
               <Button key={href} asChild variant="ghost">
                 <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
@@ -203,6 +219,12 @@ export function Header() {
                     },
                   }}
                 >
+                  {analyticsEnabled && (
+                    <Menu.Item value="analytics" minH="44px" onSelect={openConsent}>
+                      <Icon as={ShieldCheck} boxSize={4} aria-hidden />
+                      {t('analytics.settings')}
+                    </Menu.Item>
+                  )}
                   {externalLinks.map(({ label, href, icon: LinkIcon }) => (
                     <Menu.Item key={href} value={href} asChild minH="44px">
                       <a href={href} target="_blank" rel="noopener noreferrer">
@@ -217,6 +239,59 @@ export function Header() {
           </Menu.Root>
         </Flex>
       </HStack>
+      {analyticsEnabled && (
+        <ConfirmModal
+          isOpen={!!choice}
+          onClose={() => setChoice(undefined)}
+          headerContent={t('analytics.settings')}
+          bodyContent={
+            <>
+              <Checkbox.Root
+                colorPalette="teal"
+                minH={11}
+                checked={choice === 'stats' || choice === 'replay'}
+                onCheckedChange={({ checked }) => setChoice(checked ? 'stats' : 'off')}
+              >
+                <Checkbox.HiddenInput />
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <Checkbox.Label fontWeight="semibold">{t('analytics.stats')}</Checkbox.Label>
+              </Checkbox.Root>
+              <Box fontSize="sm" color="fg.muted" mb={2}>
+                {t('analytics.purpose')}
+              </Box>
+              <Checkbox.Root
+                colorPalette="teal"
+                minH={11}
+                disabled={choice === 'off'}
+                checked={choice === 'replay'}
+                onCheckedChange={({ checked }) => setChoice(checked ? 'replay' : 'stats')}
+              >
+                <Checkbox.HiddenInput />
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <Checkbox.Label fontWeight="semibold">{t('analytics.replay')}</Checkbox.Label>
+              </Checkbox.Root>
+              <Box fontSize="sm" color="fg.muted" mb={3}>
+                {t('analytics.masking')}
+              </Box>
+              <Box fontSize="sm">{t('analytics.privacy')}</Box>
+            </>
+          }
+          confirmLabel={t('common.save')}
+          onConfirm={() => {
+            if (!choice) return;
+            if (choice === readConsent() || setConsent(choice)) {
+              showToast({ title: t('analytics.saved'), status: 'success' });
+            } else {
+              showToast({ title: t('analytics.storageError'), status: 'error' });
+            }
+            setChoice(undefined);
+          }}
+        />
+      )}
     </Box>
   );
 }

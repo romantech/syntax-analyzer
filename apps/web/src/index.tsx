@@ -12,6 +12,7 @@ import '@/i18n';
 
 import { ConfiguredQueryProvider } from '@/lib/react-query';
 import { AppToaster } from '@/lib/toast';
+import { redactPageUrl } from '@/lib/vercel-analytics';
 import { router } from '@/routes';
 import { system } from '@/theme';
 
@@ -23,8 +24,8 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
   <StrictMode>
-    <Analytics />
-    <SpeedInsights />
+    <Analytics beforeSend={redactPageUrl} />
+    <SpeedInsights beforeSend={redactPageUrl} />
     <ChakraProvider value={system}>
       <ThemeProvider
         attribute="class"

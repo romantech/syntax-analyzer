@@ -19,6 +19,7 @@ import {
 } from '@/features/syntax-editor/store/analysis-store';
 import type { TAnalysis } from '@/features/syntax-editor/types/analysis';
 import i18n from '@/i18n';
+import { trackAnalysis } from '@/lib/product-analytics';
 import { showToast } from '@/lib/toast';
 import { getSyntaxEditorPath, router } from '@/routes';
 import { tokenizeAnalysisSentence } from '../helpers/tokenize-analysis-sentence';
@@ -47,16 +48,20 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
   });
 
   const { mutate, isPending } = useCreateAnalysisMutation({
-    onMutate: () => router.state.location,
-    onSuccess: (data, _variables, requestLocation) => {
+    onMutate: () => ({ location: router.state.location, finish: trackAnalysis('analyzer') }),
+    onError: (error, _variables, request) => request?.finish?.(error),
+    onSuccess: (data, _variables, request) => {
+      const receivedAt = performance.now();
       const analysis = updateAnalysisMetaData(data);
-      if (!saveUserAnalysis(analysis)) return;
+      const saved = saveUserAnalysis(analysis);
+      request?.finish?.(saved ? 'saved' : 'storage-error', receivedAt);
+      if (!saved) return;
 
       showToast({ title: i18n.t('analyzer.success'), status: 'success', duration: 4000 });
 
       // Going back to the analyzer creates a new location even at the same URL.
       const { location, navigation } = router.state;
-      if (location === requestLocation && navigation.state === 'idle') {
+      if (location === request?.location && navigation.state === 'idle') {
         void router.navigate(getSyntaxEditorPath('user', analysis.id));
       }
     },

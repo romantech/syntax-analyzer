@@ -1,0 +1,254 @@
+import { expect, type Page, type Request, test } from '@playwright/test';
+import editorSamples from '../../../api/data/editor-samples.json' with { type: 'json' };
+
+async function choose(
+  page: Page,
+  action: 'Cancel' | 'Allow sharing' | 'Withdraw consent' | 'Replay',
+) {
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
+  const more = page.getByRole('button', { name: 'More options' });
+  if (await more.isVisible()) {
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Usage sharing' }).click();
+  } else {
+    await page.getByRole('button', { name: 'Usage sharing' }).click();
+  }
+  const dialog = page.getByRole('alertdialog');
+  if (action === 'Cancel') await expect(dialog.getByRole('checkbox').last()).toBeDisabled();
+  if (action !== 'Cancel') {
+    await dialog.getByText('Share analysis statistics', { exact: true }).click();
+    if (action === 'Replay')
+      await dialog.getByText('Allow masked session replay', { exact: true }).click();
+  }
+  await dialog
+    .getByRole('button', { name: action === 'Cancel' ? 'Cancel' : 'Save', exact: true })
+    .click();
+  await expect(dialog).toBeHidden();
+}
+
+async function analyze(page: Page) {
+  await page.getByRole('main').getByRole('button', { name: 'Analyze', exact: true }).click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog.getByRole('button', { name: 'Analyze', exact: true }).click();
+  await expect(dialog).toBeHidden();
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({ json: { analysis: 10, random_sentence: 10 } }),
+  );
+});
+
+test('sharing is optional, separates request and save failures and excludes sentence data', async ({
+  page,
+}) => {
+  const requests: Request[] = [];
+  const sdkRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/mock-posthog/')) sdkRequests.push(request.url());
+  });
+  await page.route('**/api/mock-analytics', (route) => {
+    requests.push(route.request());
+    return route.abort();
+  });
+  await page.route('**/api/analyzer', (route) =>
+    route.fulfill({ status: 503, body: 'private error' }),
+  );
+  await page.goto('/analyzer?private=secret');
+  await choose(page, 'Cancel');
+  const input = page.getByRole('textbox', { name: 'English sentence' });
+  await input.fill('Private content stays here.');
+  await analyze(page);
+  await expect(input).toBeEnabled();
+  expect(requests).toHaveLength(0);
+  await choose(page, 'Allow sharing');
+  await analyze(page);
+  await expect.poll(() => requests.length).toBe(2);
+  const events = () => requests.map((request) => request.postDataJSON().batch[0]);
+  expect(events().find((e) => e.event === 'analysis_request_failed').properties.reason).toBe('5xx');
+  await page.unroute('**/api/analyzer');
+  await page.route('**/api/analyzer', (route) =>
+    route.fulfill({ json: { ...editorSamples[0], source: 'user' } }),
+  );
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'userAnalysisList') throw new Error('private storage error');
+      write.call(this, key, value);
+    };
+  });
+  await analyze(page);
+  await expect.poll(() => requests.length).toBe(4);
+  expect(events().filter((e) => e.event === 'analysis_requested')).toHaveLength(2);
+  expect(events().filter((e) => e.event === 'analysis_save_failed')).toHaveLength(1);
+  expect(new Set(events().map((e) => e.distinct_id)).size).toBe(1);
+  for (const request of requests) {
+    expect(request.headers().referer).toBeUndefined();
+    expect(request.headers().cookie).toBeUndefined();
+    expect(request.postData()).not.toMatch(/private|secret|sentence|error message/i);
+    const event = request.postDataJSON().batch[0];
+    expect(event.uuid).toMatch(
+      /^[a-f0-9]{8}-[a-f0-9]{4}-7[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/,
+    );
+    expect(event.options.process_person_profile).toBe(false);
+    expect(event.properties).not.toHaveProperty('$geoip_disable');
+    expect(event.properties).toMatchObject({
+      surface: 'analyzer',
+      language: 'en',
+    });
+  }
+  await page.reload();
+  await input.fill('We stayed.');
+  await analyze(page);
+  await expect(page).toHaveURL(/\/editor\/user\//);
+  await expect.poll(() => events().some((e) => e.event === 'analysis_saved')).toBe(true);
+  expect(events().at(-1).distinct_id).not.toBe(events()[0].distinct_id);
+  expect(sdkRequests).toEqual([]);
+});
+
+test('replay masks page text, attributes, inputs and URLs and stops on withdrawal', async ({
+  page,
+}) => {
+  const snapshots: string[] = [];
+  await page.route('**/api/mock-posthog/s/*', (route) => {
+    const body = route.request().postData() ?? '';
+    snapshots.push(body.startsWith('{') ? body : Buffer.from(body, 'base64').toString());
+    return route.fulfill({ status: 200, json: { status: 1 } });
+  });
+  await page.goto('/analyzer?utm_source=CanaryQuery#CanaryHash');
+  const input = page.getByRole('textbox', { name: 'English sentence' });
+  await input.fill('CanarySentence.');
+  await page.evaluate(() => {
+    const result = document.createElement('div');
+    result.textContent = 'CanaryAnalysis';
+    result.setAttribute('aria-label', 'CanaryLabel');
+    document.body.append(result);
+  });
+  await choose(page, 'Replay');
+  // The recorder buffers the initial snapshot until the first interaction.
+  await expect
+    .poll(
+      async () => {
+        await input.click();
+        return snapshots.some((body) => body.includes('"type":2'));
+      },
+      { timeout: 15000 },
+    )
+    .toBe(true);
+  await input.fill('Canary stayed.');
+  await expect
+    .poll(() => snapshots.some((body) => body.includes('"text":"**************"')), {
+      timeout: 10000,
+    })
+    .toBe(true);
+  await page.route('**/api/analyzer', (route) => route.fulfill({ status: 503 }));
+  const event = page.waitForRequest('**/api/mock-analytics');
+  await analyze(page);
+  const { distinct_id, session_id } = (await event).postDataJSON().batch[0];
+  expect(session_id).toBeTruthy();
+  expect(JSON.parse(snapshots[0]).properties).toMatchObject({
+    distinct_id,
+    $session_id: session_id,
+  });
+  await choose(page, 'Withdraw consent');
+  const count = snapshots.length;
+  await input.fill('CanaryWithdrawn.');
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  await page.reload();
+  await expect(input).toBeVisible();
+  expect(snapshots).toHaveLength(count);
+  for (const body of snapshots) {
+    expect(JSON.parse(body).event).toBe('$snapshot');
+    expect(body.match(/Canary\w+/g)).toBeNull();
+  }
+});
+
+test('revoking and granting again in a second tab excludes the pending result', async ({
+  page,
+  context,
+}) => {
+  const events: string[] = [];
+  await page.route('**/api/mock-analytics', (route) => {
+    events.push(route.request().postDataJSON().batch[0].event);
+    return route.fulfill({ status: 204 });
+  });
+  const pending = Promise.withResolvers<void>();
+  await page.route('**/api/analyzer', async (route) => {
+    await pending.promise;
+    await route.fulfill({ json: { ...editorSamples[0], source: 'user' } });
+  });
+  await page.goto('/analyzer');
+  await choose(page, 'Allow sharing');
+  await page.getByRole('textbox', { name: 'English sentence' }).fill('We stayed.');
+  await analyze(page);
+  await expect.poll(() => events).toEqual(['analysis_requested']);
+  const other = await context.newPage();
+  await other.goto('/analyzer');
+  await choose(other, 'Withdraw consent');
+  await choose(other, 'Allow sharing');
+  await other.close();
+  pending.resolve();
+  await expect(page).toHaveURL(/\/editor\/user\//);
+  expect(events).toEqual(['analysis_requested']);
+});
+
+test('editor distinguishes changed sentences, invalid responses and successful saves', async ({
+  page,
+}) => {
+  const sample = editorSamples[0];
+  const record = {
+    ...sample,
+    id: 'private-id',
+    source: 'user',
+    isAnalyzedByGPT: false,
+    rootSegment: { ...sample.rootSegment, constituents: [], children: [] },
+  };
+  await page.addInitScript(
+    (data) => localStorage.setItem('userAnalysisList', JSON.stringify([data])),
+    record,
+  );
+  const requests: Request[] = [];
+  await page.route('**/api/mock-analytics', (route) => {
+    requests.push(route.request());
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto('/editor/user/private-id');
+  await choose(page, 'Allow sharing');
+  const start = async () => {
+    await page.getByRole('button', { name: 'Analyze with AI', exact: true }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Analyze', exact: true })
+      .click();
+  };
+  const events = () => requests.map((request) => request.postDataJSON().batch[0]);
+  await page.route(
+    '**/api/analyzer',
+    async (route) => {
+      await page.evaluate(() => localStorage.setItem('userAnalysisList', '[]'));
+      await route.fulfill({ json: sample });
+    },
+    { times: 1 },
+  );
+  await start();
+  await expect.poll(() => events().some((e) => e.event === 'analysis_skipped')).toBe(true);
+  await page.reload();
+  await page.route(
+    '**/api/analyzer',
+    (route) => route.fulfill({ json: { ...sample, sentence: [] } }),
+    { times: 1 },
+  );
+  await start();
+  await expect
+    .poll(() => events().some((e) => e.properties.reason === 'invalid_response'))
+    .toBe(true);
+  await page.route('**/api/analyzer', (route) => route.fulfill({ json: sample }));
+  await start();
+  await expect.poll(() => events().some((e) => e.event === 'analysis_saved')).toBe(true);
+  expect(events()).toHaveLength(6);
+  for (const event of events()) {
+    expect(event.properties.surface).toBe('editor');
+    expect(JSON.stringify(event)).not.toContain('private-id');
+  }
+});
