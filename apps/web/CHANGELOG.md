@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.19.0](https://github.com/romantech/syntax-analyzer/compare/v1.18.1...v1.19.0) (2026-12-19)
+
+
+### Features
+
+* **web:** add PostHog analytics and region-based replay consent ([#473](https://github.com/romantech/syntax-analyzer/issues/473)) ([eac206b](https://github.com/romantech/syntax-analyzer/commit/eac206bb4b3a72159eff5d90614d4be4dff5448f)), closes [#444](https://github.com/romantech/syntax-analyzer/issues/444)
+
+
+### Bug Fixes
+
+* **web:** clarify analytics sharing options ([#476](https://github.com/romantech/syntax-analyzer/issues/476)) ([e0009d8](https://github.com/romantech/syntax-analyzer/commit/e0009d8495eeae66436c7384b08b0a67aa5057a0))
+
 ## [1.18.1](https://github.com/romantech/syntax-analyzer/compare/v1.18.0...v1.18.1) (2026-12-18)
 
 
