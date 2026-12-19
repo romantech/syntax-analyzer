@@ -133,6 +133,12 @@ PR CI는 Chrome과 모바일 WebKit 테스트를 각각 4개로 나눠 lint, 번
 
 Vercel 웹과 Koyeb API는 `main`에서 각각 자동 배포된다. 웹이 새 API 계약에 의존하면 API 변경과 웹 전환을 별도 PR로 나눈다. Vercel은 저장소 루트의 [설정](../vercel.json)으로 웹을 빌드하고 `apps/web/dist`를 배포한다.
 
+### PostHog 지역 판별
+
+- [지역 판별 함수](../api/analytics-policy.js)는 웹과 함께 Vercel에 배포한다. Koyeb API 변경이나 추가 환경 변수는 없다.
+- 같은 출처의 `GET /api/analytics-policy`는 Vercel의 `x-vercel-ip-country`를 읽고 `{ "requiresConsent": true }` 또는 `{ "requiresConsent": false }`만 반환한다. 응답은 `Cache-Control: private, no-store`로 캐시하지 않는다.
+- 배포 후 이 경로가 SPA의 HTML 대신 JSON을 반환하는지 확인한다. 응답 오류, 4초 시간 초과, 국가 미확인 시 사전 동의 방식으로 동작한다. [대상 지역 및 검증 방법](product-analytics.md#지역별-동의-배너)
+
 ### 번역과 해설 API 배포
 
 - API 배포 전에 대상 Redis의 `analyzer:prompt` 해시에 `explanation` 필드를 추가한다. 값은 [초기 프롬프트](../apps/api/data/explanation-prompt.txt) 전체다. 모델 ID는 `analyzer:model`의 `explanation` 필드에 등록한다.
@@ -204,6 +210,8 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 - 배포 후 같은 네트워크의 별도 브라우저 두 개에서 IP 잔여량을 공유하는지 확인한다. 한 브라우저에서 사용한 뒤 다른 네트워크로 바꾸고, 전체 및 IP 상한에 여유가 있을 때 잔여량이 이어지는지 확인한다.
 
 ### API 요청 로그
+
+브라우저에 분석 결과가 저장됐는지는 서버 로그로 확인할 수 없다. [제품 분석 설정과 검증](product-analytics.md#설정과-검증)에서 선택적 이벤트 수집 방법과 요청 실패·저장 실패를 구분하는 기준을 다룬다.
 
 - 응답의 `X-Request-Id`로 인스턴스 로그에서 해당 요청을 찾는다. 요청 로그에는 서버가 생성한 ID, HTTP 메서드, 허용된 경로, 상태 코드, 처리 시간과 분류 가능한 오류 유형을 기록한다.
 - 4xx는 `warn`, 5xx는 `error` 수준으로 기록한다. 쿼리, 요청 본문, 요청 헤더, 모델 응답과 외부 오류 원문은 요청 로그에 포함하지 않는다.

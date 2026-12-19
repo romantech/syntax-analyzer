@@ -1,0 +1,75 @@
+import { SessionReplayExtensions } from 'posthog-js/dist/extension-bundles';
+import posthog from 'posthog-js/dist/module.slim.no-external';
+import 'posthog-js/dist/lazy-recorder';
+
+import { redactPageUrl } from './vercel-analytics';
+
+let currentId: string | undefined;
+let allowed = () => false;
+
+export function stop() {
+  if (!currentId) return;
+  allowed = () => false;
+  currentId = undefined;
+  posthog.opt_out_capturing();
+}
+
+export function sessionId() {
+  return currentId && allowed() ? posthog.get_session_id() : undefined;
+}
+
+export function start(
+  token: string,
+  host: string,
+  id: string,
+  isEnabled: () => boolean,
+  mock: boolean,
+) {
+  if (currentId === id) return;
+  currentId = id;
+  allowed = isEnabled;
+  if (posthog.__loaded) {
+    posthog.reset({ resetDeviceID: true, bootstrap: { distinctID: id, isIdentifiedID: false } });
+    posthog.opt_in_capturing({ captureEventName: false });
+    return;
+  }
+  posthog.init(token, {
+    api_host: host,
+    defaults: '2026-08-30',
+    extensionClasses: SessionReplayExtensions,
+    bootstrap: { distinctID: id, isIdentifiedID: false },
+    persistence: 'memory',
+    person_profiles: 'never',
+    // A queued batch can otherwise flush on pagehide after sharing is disabled.
+    request_batching: false,
+    disable_external_dependency_loading: true,
+    advanced_disable_feature_flags: true,
+    autocapture: false,
+    capture_pageview: false,
+    capture_pageleave: false,
+    capture_performance: false,
+    capture_heatmaps: false,
+    capture_exceptions: false,
+    enable_recording_console_log: false,
+    disable_compression: mock,
+    opt_out_useragent_filter: mock,
+    before_send: (event) => (event?.event === '$snapshot' && allowed() ? event : null),
+    session_recording: {
+      maskAllInputs: true,
+      maskTextSelector: '*',
+      maskAttributeFn: (name, value) =>
+        ['class', 'style', 'type', 'role', 'width', 'height'].includes(name) ? value : '',
+      blockSelector: 'input[type=file], iframe, canvas, video, img',
+      captureCanvas: { recordCanvas: false },
+      captureJsonLd: false,
+      recordHeaders: false,
+      recordBody: false,
+      compress_events: !mock,
+      maskCapturedNetworkRequestFn: (request) => {
+        const page = redactPageUrl({ url: location.href });
+        return page ? { ...request, name: page.url } : null;
+      },
+    },
+  });
+  if (posthog.has_opted_out_capturing()) posthog.opt_in_capturing({ captureEventName: false });
+}

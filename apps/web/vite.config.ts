@@ -33,6 +33,8 @@ export default defineConfig(({ command, isPreview, mode }) => ({
               // 온라인에서 새로고침하면 최신 앱을 받고, 오프라인에서는 저장된 앱을 연다.
               directoryIndex: null,
               navigateFallback: null,
+              // Skip the recorder download when replay is disabled.
+              globIgnores: ['**/session-replay-*.js'],
               runtimeCaching: [
                 {
                   urlPattern: ({ request }) => request.mode === 'navigate',

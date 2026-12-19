@@ -15,6 +15,7 @@ import {
   useRemainingCountQuery,
 } from '@/features/syntax-analyzer';
 import { translateValidationMessage } from '@/features/syntax-analyzer/schemes/validation-messages';
+import { trackAnalysis } from '@/lib/product-analytics';
 import { showToast } from '@/lib/toast';
 import { router } from '@/routes';
 import {
@@ -78,6 +79,7 @@ export default function EditorAiAnalysis({
       selected,
       location: router.state.location,
       history: analysisStore.get(segmentHistoryAtom),
+      finish: trackAnalysis('editor'),
     }),
     onSuccess: (result, { sentence }, request) => {
       if (
@@ -85,6 +87,7 @@ export default function EditorAiAnalysis({
         router.state.location !== request.location ||
         router.state.navigation.state !== 'idle'
       ) {
+        request?.finish?.('skipped');
         return;
       }
       if (
@@ -93,6 +96,7 @@ export default function EditorAiAnalysis({
         analysisStore.get(isSegmentTouchedAtom) ||
         isCurrentStoredUserAnalysis(request.selected) === false
       ) {
+        request.finish?.('skipped');
         showToast({ title: t('editor.aiAnalysisSkipped'), status: 'error' });
         return;
       }
@@ -100,12 +104,15 @@ export default function EditorAiAnalysis({
         result.sentence.length !== sentence.length ||
         result.sentence.some((token, index) => token !== sentence[index])
       ) {
+        request.finish?.('invalid_response');
         showToast({ title: t('common.requestError'), status: 'error' });
         return;
       }
+      const receivedAt = performance.now();
       analysisStore.set(resetControlPanelAtom);
       analysisStore.set(updateSegmentHistoryAndIndexAtom, result.rootSegment, true);
       const saved = analysisStore.set(saveHistorySegmentAtom);
+      request.finish?.(saved, receivedAt);
       sentenceRegionRef.current?.focus({ preventScroll: true });
       if (saved === 'saved') {
         showToast({ title: t('editor.aiAnalysisApplied'), status: 'success' });
@@ -113,7 +120,10 @@ export default function EditorAiAnalysis({
         showToast({ title: t('editor.sentenceChangesSaveError'), status: 'error' });
       }
     },
-    onError: () => void queryClient.invalidateQueries({ queryKey: REMAINING_COUNT_BASE_KEY }),
+    onError: (error, _variables, request) => {
+      request?.finish?.(error);
+      void queryClient.invalidateQueries({ queryKey: REMAINING_COUNT_BASE_KEY });
+    },
   });
 
   if (!shouldShow) return null;

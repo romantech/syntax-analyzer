@@ -5,6 +5,7 @@ import {
   MAX_ANALYSIS_TOKENS,
 } from 'syntax-analyzer-shared/analysis-limits.js';
 import type { Plugin } from 'vite';
+import analyticsPolicy from '../../../api/analytics-policy.js';
 import editorSamples from '../../api/data/editor-samples.json' with { type: 'json' };
 
 import { generateNumberID } from '../src/base/utils/identifier.ts';
@@ -88,6 +89,33 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
     server.middlewares.use(async (request, response, next) => {
       const url = URL.parse(request.url ?? '/', 'http://localhost');
       const route = `${request.method} ${url?.pathname}`;
+      const send = (status: number, body: unknown) => {
+        response.writeHead(status, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'no-store',
+        });
+        response.end(JSON.stringify(body));
+      };
+      if (url && route === 'GET /api/analytics-policy') {
+        const policy = analyticsPolicy.fetch(
+          new Request(url, {
+            headers: { 'x-vercel-ip-country': process.env.MOCK_ANALYTICS_COUNTRY ?? 'US' },
+          }),
+        );
+        return send(200, await policy.json());
+      }
+      if (route === 'GET /api/mock-posthog/array/phc_mock/config') {
+        return send(200, { sessionRecording: { endpoint: '/s/' } });
+      }
+      if (route === 'POST /api/mock-posthog/s/') {
+        request.resume();
+        return send(200, { status: 1 });
+      }
+      if (route === 'POST /api/mock-analytics') {
+        request.resume();
+        response.writeHead(204).end();
+        return;
+      }
       if (
         !url ||
         ![
@@ -101,13 +129,6 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
         return next();
       }
 
-      const send = (status: number, body: unknown) => {
-        response.writeHead(status, {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'no-store',
-        });
-        response.end(JSON.stringify(body));
-      };
       const fail = (status: number, message: string) => send(status, { status: 'error', message });
 
       if (scenario === 'slow') await setTimeout(1500);
