@@ -18,7 +18,7 @@ export function SharingBanner({ onSettings, onSave }: SharingBannerProps) {
     <Portal>
       <Box
         as="section"
-        aria-label={t('analytics.settings')}
+        aria-label={t('analytics.bannerTitle')}
         position="fixed"
         insetX={3}
         bottom={{
@@ -41,7 +41,7 @@ export function SharingBanner({ onSettings, onSave }: SharingBannerProps) {
         <Flex align="center" gap={2}>
           <Icon as={ShieldCheck} color="teal.fg" boxSize={5} aria-hidden />
           <Text fontWeight="semibold" flex={1}>
-            {t('analytics.settings')}
+            {t('analytics.bannerTitle')}
           </Text>
           <Button variant="ghost" minH={11} size="sm" me={-2} onClick={onSettings}>
             {t('analytics.customize')}
