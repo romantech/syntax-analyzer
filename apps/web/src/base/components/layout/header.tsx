@@ -25,6 +25,7 @@ import { SITE_URLS } from '@/routes/paths';
 import ConfirmModal from '../modal/confirm-modal';
 import { ElasticIndicator } from '../ui/elastic-indicator';
 import { LanguageMenu } from './language-menu';
+import { SharingBanner } from './sharing-banner';
 
 function EditorTabSpinner() {
   const [visible, setVisible] = useState(false);
@@ -84,6 +85,14 @@ export function Header() {
   const { theme, setTheme } = useTheme();
   const [choice, setChoice] = useState<Sharing>();
   const openSharing = () => setChoice(readSharing());
+  const saveSharing = (value: Sharing) => {
+    if (setSharing(value)) {
+      showToast({ title: t('analytics.saved'), status: 'success' });
+    } else {
+      showToast({ title: t('analytics.storageError'), status: 'error' });
+    }
+    setChoice(undefined);
+  };
 
   const ToggleIcon = theme === 'light' ? Moon : Sun;
 
@@ -239,6 +248,7 @@ export function Header() {
           </Menu.Root>
         </Flex>
       </HStack>
+      {analyticsEnabled && <SharingBanner onSettings={openSharing} onSave={saveSharing} />}
       {analyticsEnabled && (
         <ConfirmModal
           isOpen={!!choice}
@@ -282,13 +292,7 @@ export function Header() {
           }
           confirmLabel={t('common.save')}
           onConfirm={() => {
-            if (!choice) return;
-            if (choice === readSharing() || setSharing(choice)) {
-              showToast({ title: t('analytics.saved'), status: 'success' });
-            } else {
-              showToast({ title: t('analytics.storageError'), status: 'error' });
-            }
-            setChoice(undefined);
+            if (choice) saveSharing(choice);
           }}
         />
       )}

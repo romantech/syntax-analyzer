@@ -5,6 +5,7 @@ import {
   MAX_ANALYSIS_TOKENS,
 } from 'syntax-analyzer-shared/analysis-limits.js';
 import type { Plugin } from 'vite';
+import analyticsPolicy from '../../../api/analytics-policy.js';
 import editorSamples from '../../api/data/editor-samples.json' with { type: 'json' };
 
 import { generateNumberID } from '../src/base/utils/identifier.ts';
@@ -95,6 +96,14 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
         });
         response.end(JSON.stringify(body));
       };
+      if (url && route === 'GET /api/analytics-policy') {
+        const policy = analyticsPolicy.fetch(
+          new Request(url, {
+            headers: { 'x-vercel-ip-country': process.env.MOCK_ANALYTICS_COUNTRY ?? 'US' },
+          }),
+        );
+        return send(200, await policy.json());
+      }
       if (route === 'GET /api/mock-posthog/array/phc_mock/config') {
         return send(200, { sessionRecording: { endpoint: '/s/' } });
       }

@@ -47,6 +47,94 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
+test('no collection during policy lookup or before an explicit choice, including on failure', async ({
+  page,
+}) => {
+  const pending = Promise.withResolvers<void>();
+  const sent: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/mock-')) sent.push(request.url());
+  });
+  await page.route('**/api/analytics-policy', async (route) => {
+    await pending.promise;
+    return route.abort();
+  });
+  await page.route('**/api/analyzer', (route) => route.fulfill({ status: 503 }));
+  await page.goto('/analyzer');
+  const banner = page.getByRole('region', { name: 'Usage sharing' });
+  const input = page.getByRole('textbox', { name: 'English sentence' });
+  await input.fill('We stayed.');
+  await analyze(page);
+  await expect(input).toBeEnabled();
+  await expect(banner).toBeHidden();
+  pending.resolve();
+  await banner.getByRole('button', { name: 'Customize' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog.getByRole('checkbox').first()).not.toBeChecked();
+  await expect(dialog.getByRole('checkbox').last()).not.toBeChecked();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await banner.getByRole('button', { name: 'Reject all' }).click();
+  await expect(banner).toBeHidden();
+  await page.reload();
+  await input.fill('We stayed.');
+  await analyze(page);
+  await expect(input).toBeEnabled();
+  await expect(banner).toBeHidden();
+  expect(sent).toEqual([]);
+});
+
+test('a required choice starts replay only after accepting and updates other tabs', async ({
+  page,
+  context,
+}) => {
+  await context.route('**/api/analytics-policy', (route) =>
+    route.fulfill({ json: { requiresConsent: true } }),
+  );
+  const other = await context.newPage();
+  const requests: string[] = [];
+  context.on('request', (request) => {
+    if (request.url().includes('/api/mock-posthog/')) requests.push(request.url());
+  });
+  await page.goto('/analyzer');
+  await other.goto('/analyzer');
+  const banner = page.getByRole('region', { name: 'Usage sharing' });
+  await expect(banner).toBeVisible();
+  const otherBanner = other.getByRole('region', { name: 'Usage sharing' });
+  await expect(otherBanner).toBeVisible();
+  expect(requests).toEqual([]);
+  const config = page.waitForRequest('**/api/mock-posthog/array/phc_mock/config');
+  await banner.getByRole('button', { name: 'Accept all' }).click();
+  await config;
+  await expect(banner).toBeHidden();
+  await expect(otherBanner).toBeHidden();
+  await choose(other, 'Stop replay');
+  await other.close();
+});
+
+test('customizing allows statistics without replay and keeps that choice', async ({ page }) => {
+  await page.route('**/api/analytics-policy', (route) =>
+    route.fulfill({ json: { requiresConsent: true } }),
+  );
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/mock-posthog/')) requests.push(request.url());
+  });
+  await page.goto('/analyzer');
+  const banner = page.getByRole('region', { name: 'Usage sharing' });
+  await banner.getByRole('button', { name: 'Customize' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog.getByText('Share analysis statistics', { exact: true }).click();
+  await expect(dialog.getByRole('checkbox').last()).not.toBeChecked();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(banner).toBeHidden();
+  await page.reload();
+  await page.getByRole('textbox', { name: 'English sentence' }).fill('We stayed.');
+  const event = page.waitForRequest('**/api/mock-analytics');
+  await analyze(page);
+  expect((await event).postDataJSON().batch[0].event).toBe('analysis_requested');
+  expect(requests).toEqual([]);
+});
+
 test('sharing is optional, separates request and save failures and excludes sentence data', async ({
   page,
 }) => {
@@ -176,7 +264,10 @@ test('replay starts by default, masks page text, attributes, inputs and URLs and
 });
 
 test('disabling replay alone keeps statistics enabled across reloads', async ({ page }) => {
+  const config = page.waitForRequest('**/api/mock-posthog/array/phc_mock/config');
   await page.goto('/analyzer');
+  await config;
+  await expect(page.getByRole('region', { name: 'Usage sharing' })).toBeHidden();
   await choose(page, 'Stop replay');
   const requests: string[] = [];
   page.on('request', (request) => {

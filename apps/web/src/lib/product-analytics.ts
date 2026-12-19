@@ -16,14 +16,16 @@ const sharingKey = mock ? 'mock-analytics-consent' : 'syntax-analyzer-analytics-
 let session: { grant: string; id: string } | undefined;
 let storageFailed = false;
 let recorder: typeof import('./session-replay') | undefined;
+let requiresConsent: boolean | undefined;
+const listeners = new Set<() => void>();
 
-function readGrant() {
+function storedGrant() {
   if (!analyticsEnabled || storageFailed) return null;
   try {
     const grant = localStorage.getItem(sharingKey);
     if (grant === null) {
       // Earlier builds removed the app preference on opt-out, but the SDK kept its denial.
-      return localStorage.getItem(`__ph_opt_in_out_${token}`) === '0' ? null : 'replay:default';
+      return localStorage.getItem(`__ph_opt_in_out_${token}`) === '0' ? null : undefined;
     }
     if (grant === 'off') return null;
     return /^(stats|replay):[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
@@ -34,6 +36,21 @@ function readGrant() {
   } catch {
     return null;
   }
+}
+
+function readGrant() {
+  const grant = storedGrant();
+  // Only an explicit policy response can enable collection without a saved choice.
+  return grant === undefined && requiresConsent === false ? 'replay:default' : grant;
+}
+
+export function needsSharingChoice() {
+  return requiresConsent === true && storedGrant() === undefined;
+}
+
+export function subscribeToSharing(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 export type Sharing = 'off' | 'stats' | 'replay';
@@ -73,15 +90,38 @@ function syncReplay() {
     });
 }
 
+function syncSharing() {
+  syncReplay();
+  for (const listener of listeners) listener();
+}
+
+async function loadPolicy() {
+  try {
+    const response = await fetch('/api/analytics-policy', {
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(4000),
+    });
+    requiresConsent = !response.ok || (await response.json())?.requiresConsent !== false;
+  } catch {
+    requiresConsent = true;
+  }
+  syncSharing();
+}
+
 if (analyticsEnabled) {
   window.addEventListener('storage', (event) => {
-    if (event.key === sharingKey || event.key === null) syncReplay();
+    if (event.key === sharingKey || event.key === null) syncSharing();
   });
-  window.addEventListener('pageshow', syncReplay);
-  syncReplay();
+  window.addEventListener('pageshow', syncSharing);
+  if (storedGrant() === undefined) void loadPolicy();
+  else syncSharing();
 }
 
 export function setSharing(choice: Sharing) {
+  if (choice !== 'off' && storedGrant() && readSharing() === choice) return true;
   try {
     // A new grant invalidates pending requests in every tab, even after a quick re-opt-in.
     localStorage.setItem(sharingKey, choice === 'off' ? 'off' : `${choice}:${crypto.randomUUID()}`);
@@ -89,7 +129,7 @@ export function setSharing(choice: Sharing) {
   } catch {
     storageFailed = true;
   }
-  syncReplay();
+  syncSharing();
   return !storageFailed;
 }
 
