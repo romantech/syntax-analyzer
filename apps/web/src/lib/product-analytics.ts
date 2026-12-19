@@ -4,7 +4,7 @@ import i18n, { getActiveLanguage } from '@/i18n';
 const mock = import.meta.env.DEV && import.meta.env.MODE === 'mock';
 const token = mock ? 'phc_mock' : import.meta.env.VITE_POSTHOG_PROJECT_TOKEN;
 const host = import.meta.env.VITE_POSTHOG_HOST;
-// The consent notice covers only the EU ingestion host.
+// The privacy notice covers only the EU ingestion host.
 export const analyticsEnabled =
   (mock ||
     (import.meta.env.PROD &&
@@ -12,19 +12,23 @@ export const analyticsEnabled =
       /^phc_[a-zA-Z0-9_-]+$/.test(token))) &&
   typeof crypto.randomUUID === 'function';
 const endpoint = mock ? '/api/mock-analytics' : `${host}/i/v1/analytics/events`;
-const consentKey = mock ? 'mock-analytics-consent' : 'syntax-analyzer-analytics-eu-v2';
+const sharingKey = mock ? 'mock-analytics-consent' : 'syntax-analyzer-analytics-eu-v2';
 let session: { grant: string; id: string } | undefined;
-let withdrawalFailed = false;
+let storageFailed = false;
 let recorder: typeof import('./session-replay') | undefined;
 
 function readGrant() {
-  if (!analyticsEnabled) return null;
+  if (!analyticsEnabled || storageFailed) return null;
   try {
-    const grant = localStorage.getItem(consentKey);
-    return grant &&
-      /^(stats|replay):[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
-        grant,
-      )
+    const grant = localStorage.getItem(sharingKey);
+    if (grant === null) {
+      // Earlier builds removed the app preference on opt-out, but the SDK kept its denial.
+      return localStorage.getItem(`__ph_opt_in_out_${token}`) === '0' ? null : 'replay:default';
+    }
+    if (grant === 'off') return null;
+    return /^(stats|replay):[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
+      grant,
+    )
       ? grant
       : null;
   } catch {
@@ -32,16 +36,16 @@ function readGrant() {
   }
 }
 
-export type Consent = 'off' | 'stats' | 'replay';
+export type Sharing = 'off' | 'stats' | 'replay';
 
-export function readConsent(): Consent {
+export function readSharing(): Sharing {
   const grant = readGrant();
   return grant?.startsWith('replay:') ? 'replay' : grant ? 'stats' : 'off';
 }
 
 function currentSession() {
   const grant = readGrant();
-  if (!grant || withdrawalFailed) session = undefined;
+  if (!grant) session = undefined;
   else if (session?.grant !== grant) session = { grant, id: crypto.randomUUID() };
   return session;
 }
@@ -71,23 +75,22 @@ function syncReplay() {
 
 if (analyticsEnabled) {
   window.addEventListener('storage', (event) => {
-    if (event.key === consentKey || event.key === null) syncReplay();
+    if (event.key === sharingKey || event.key === null) syncReplay();
   });
   window.addEventListener('pageshow', syncReplay);
   syncReplay();
 }
 
-export function setConsent(choice: Consent) {
+export function setSharing(choice: Sharing) {
   try {
     // A new grant invalidates pending requests in every tab, even after a quick re-opt-in.
-    if (choice === 'off') localStorage.removeItem(consentKey);
-    else localStorage.setItem(consentKey, `${choice}:${crypto.randomUUID()}`);
-    withdrawalFailed = false;
+    localStorage.setItem(sharingKey, choice === 'off' ? 'off' : `${choice}:${crypto.randomUUID()}`);
+    storageFailed = false;
   } catch {
-    withdrawalFailed = true;
+    storageFailed = true;
   }
   syncReplay();
-  return !withdrawalFailed;
+  return !storageFailed;
 }
 
 const outcomes = {

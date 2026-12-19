@@ -1,7 +1,7 @@
 {
   "analytics": {
     "masking": "We mask all text and input values when recording screen changes, clicks and scrolling. Recordings are kept for 30 days.",
-    "privacy": "Both options are voluntary. To stop sharing, uncheck them here and save.",
+    "privacy": "Statistics and replay are on by default. To stop both, uncheck “Share analysis statistics” and save.",
     "purpose": "To improve AI analysis, we tell PostHog in Germany when you request an analysis and whether it was saved. We include the error category, response time range, screen, language and a temporary ID. PostHog estimates your location from your IP address and keeps statistics for one year.",
     "replay": "Allow masked session replay",
     "saved": "Sharing preferences saved.",

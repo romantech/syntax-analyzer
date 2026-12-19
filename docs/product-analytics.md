@@ -1,18 +1,18 @@
 # 제품 분석 도구 선정과 수집 범위
 
-[이슈 #444](https://github.com/romantech/syntax-analyzer/issues/444) · 2026-12-18 검토 · 기본 비활성화
+[이슈 #444](https://github.com/romantech/syntax-analyzer/issues/444) · 2026-12-18 검토 · 연동 시 통계와 녹화 기본 활성화
 
 **PostHog Cloud 무료 플랜을 1차 도입 대상으로 선정한다.** 먼저 분석을 요청한 뒤 결과가 브라우저에 저장되는 비율을 측정한다. 저장률이 낮을 때 API 오류, 브라우저 저장 오류, 편집 중 변경으로 인한 적용 생략 중 어디부터 개선할지 판단할 수 있다.
 
-기존 [Vercel Web Analytics와 Speed Insights](../apps/web/src/index.tsx)는 각각 유입·국가별 방문 통계와 웹 성능 측정에 계속 사용한다. PostHog의 분석 통계와 세션 리플레이는 사용자가 선택한 범위에서만 수집한다.
+기존 [Vercel Web Analytics와 Speed Insights](../apps/web/src/index.tsx)는 각각 유입·국가별 방문 통계와 웹 성능 측정에 계속 사용한다. PostHog가 연결된 빌드에서는 첫 방문부터 분석 통계와 세션 리플레이가 켜진다. 사용자는 녹화만 끄거나 두 기능을 모두 끌 수 있다.
 
 ## 설정과 검증
 
-- 상단 방패 버튼 또는 모바일 더보기 메뉴에서 **사용 통계 공유**를 연다. **분석 통계 공유**를 선택하면 GeoIP로 대략적인 위치를 추정한다. **텍스트를 가린 화면 녹화 허용**까지 선택해야 리플레이가 시작된다. 저장하면 적용되며, 통계를 해제하고 저장하면 둘 다 중단된다. 기존 Vercel 통계는 이 설정과 별개다.
-- `pnpm dev:mock`은 테스트용 토큰과 로컬 경로 `/api/mock-analytics`, `/api/mock-posthog/`를 사용한다. 서버는 본문을 저장하지 않는다. `pnpm --filter syntax-analyzer-web test:browser product-analytics.spec.ts`로 전송 내용, 마스킹, 실패 유형, 다른 탭에서의 동의 철회를 확인한다.
+- 상단 방패 버튼 또는 모바일 더보기 메뉴에서 **사용 통계 공유**를 연다. 기본적으로 GeoIP로 대략적인 위치를 추정하고 전체 텍스트를 가린 화면을 녹화한다. **텍스트를 가린 화면 녹화 허용**을 해제하고 저장하면 녹화만 중단된다. **분석 통계 공유**를 해제하고 저장하면 둘 다 중단된다. 기존 Vercel 통계는 이 설정과 별개다.
+- `pnpm dev:mock`은 테스트용 토큰과 로컬 경로 `/api/mock-analytics`, `/api/mock-posthog/`를 사용한다. 서버는 본문을 저장하지 않는다. `pnpm --filter syntax-analyzer-web test:browser product-analytics.spec.ts`로 전송 내용, 마스킹, 실패 유형, 다른 탭에서의 공유 중단를 확인한다.
 - 실제 연동에는 **EU 프로젝트**의 공개 프로젝트 토큰(`phc_`로 시작)이 필요하다. 개인 API 키나 시크릿 키는 사용하지 않는다. `VITE_` 변수는 브라우저 번들에 포함된다.
-- 로컬에서만 연동하려면 루트의 Git 제외 파일 `.env.posthog.local`에 아래 두 변수를 넣고 `pnpm --filter syntax-analyzer-web exec vite build --mode posthog`로 빌드한다. 이 파일은 기본 개발 서버나 일반 빌드가 읽지 않는다. 해당 빌드를 실행하면 동의 후 실제 프로젝트에 전송된다.
-- EU 프로젝트에서 IP 익명화, GeoIP 변환, 세션 리플레이를 켠다. 이벤트 보관 1년과 녹화 보관 30일이 동의 안내와 일치하는지 확인한다. 실제 연동 검증에는 합성 문장만 사용한다. Activity에서 `analysis_requested`와 `analysis_saved`의 위치와 세션 정보를 확인하고, Replay에서 문장·해설·입력값이 가려졌는지 확인한다.
+- 로컬에서만 연동하려면 루트의 Git 제외 파일 `.env.posthog.local`에 아래 두 변수를 넣고 `pnpm --filter syntax-analyzer-web exec vite build --mode posthog`로 빌드한다. 이 파일은 기본 개발 서버나 일반 빌드가 읽지 않는다. 해당 빌드를 실행하면 별도의 동의 절차 없이 실제 프로젝트로 전송이 시작된다.
+- EU 프로젝트에서 IP 익명화, GeoIP 변환, 세션 리플레이를 켠다. 이벤트 보관 1년과 녹화 보관 30일이 설정 안내와 일치하는지 확인한다. 실제 연동 검증에는 합성 문장만 사용한다. Activity에서 `analysis_requested`와 `analysis_saved`의 위치와 세션 정보를 확인하고, Replay에서 문장·해설·입력값이 가려졌는지 확인한다.
 - Vercel **Production** 환경에만 `VITE_POSTHOG_PROJECT_TOKEN`과 `VITE_POSTHOG_HOST=https://eu.i.posthog.com`을 설정하고 웹을 다시 빌드한다. 일반 개발 모드와 토큰 또는 EU 주소가 없는 빌드에서는 공유 설정을 표시하지 않는다. Preview도 배포용 빌드이므로 두 값을 설정하면 전송이 가능하다.
 - 중단하려면 토큰을 제거하고 다시 배포한다. 기존 탭과 캐시된 앱은 새 빌드로 갱신될 때까지 이전 설정을 사용할 수 있다.
 
@@ -33,7 +33,7 @@
 
 ## 1차 구현 범위
 
-[분석기](../apps/web/src/features/syntax-analyzer/hooks/use-analysis-form.ts)와 [편집기](../apps/web/src/features/syntax-editor/components/editor-ai-analysis.tsx)의 AI 분석에만 적용한다. 각 요청의 `onMutate`에서 시작 화면 `surface`(`analyzer`, `editor`), UI 언어 `language`(`ko`, `en`, `ja`, `zh-Hans`), 시작 시각, 동의 상태를 보관한다. 결과에도 시작 당시의 화면과 언어를 사용한다.
+[분석기](../apps/web/src/features/syntax-analyzer/hooks/use-analysis-form.ts)와 [편집기](../apps/web/src/features/syntax-editor/components/editor-ai-analysis.tsx)의 AI 분석에만 적용한다. 각 요청의 `onMutate`에서 시작 화면 `surface`(`analyzer`, `editor`), UI 언어 `language`(`ko`, `en`, `ja`, `zh-Hans`), 시작 시각, 공유 설정를 보관한다. 결과에도 시작 당시의 화면과 언어를 사용한다.
 
 | 이벤트                    | 한 번 기록하는 시점                                                                                                                                              |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -49,24 +49,25 @@
 
 ### 지표 해석
 
-- **요청 대비 저장률**은 같은 기간의 `analysis_saved / analysis_requested`로 근사한다. 실패·생략도 요청 수로 나눠 화면과 언어별로 비교한다. 탭 종료, 동의 철회, 차단, 기간 경계 때문에 결과가 비어도 실패로 간주하지 않는다.
-- **세션 전환율**은 요청을 보낸 임시 ID 중 5분 내 저장까지 도달한 ID의 비율로 본다. 한 세션의 여러 시도가 섞일 수 있어 요청별 저장률과 따로 표시한다. 동의자 표본에 Vercel의 전체 방문자 수를 분모로 쓰지 않는다.
-- **국가별 유입**은 [Vercel 국가 통계](https://vercel.com/docs/analytics/using-web-analytics)로 본다. PostHog GeoIP는 통계 공유에 동의한 사용자의 위치별 분석 저장률을 비교하는 데 사용한다. IP 기반 추정 위치와 UI 언어는 따로 본다.
+- **요청 대비 저장률**은 같은 기간의 `analysis_saved / analysis_requested`로 근사한다. 실패·생략도 요청 수로 나눠 화면과 언어별로 비교한다. 탭 종료, 공유 중단, 차단, 기간 경계 때문에 결과가 비어도 실패로 간주하지 않는다.
+- **세션 전환율**은 요청을 보낸 임시 ID 중 5분 내 저장까지 도달한 ID의 비율로 본다. 한 세션의 여러 시도가 섞일 수 있어 요청별 저장률과 따로 표시한다. PostHog 표본에 Vercel의 전체 방문자 수를 분모로 쓰지 않는다.
+- **국가별 유입**은 [Vercel 국가 통계](https://vercel.com/docs/analytics/using-web-analytics)로 본다. PostHog GeoIP는 통계 공유가 켜진 사용자의 위치별 분석 저장률을 비교하는 데 사용한다. IP 기반 추정 위치와 UI 언어는 따로 본다.
 
 ## 전송과 개인정보 보호
 
-- 기본값은 꺼짐이다. 실제 연동은 EU 주소와 공개 프로젝트 토큰을 설정한 배포용 빌드에서만 활성화하며, 선택 동의 전·거부 시 PostHog 요청을 보내지 않는다. 거부해도 모든 기능을 제공하고 설정에서 철회할 수 있게 한다.
-- 동의할 때마다 새 값을 `localStorage`에 저장하고 철회 시 삭제한다. 이 값은 전송하지 않는다. [전송 모듈](../apps/web/src/lib/product-analytics.ts)은 탭 메모리에 별도 임시 ID를 만들고 새로고침이나 재동의 후 새 ID를 사용한다. 요청 시작과 결과 전송 시 동의 값이 다르면 결과를 제외한다. 다른 탭에서 철회하고 재동의한 경우도 같다.
+- EU 주소와 공개 프로젝트 토큰을 설정한 배포용 빌드는 별도 동의를 받기 전에 수집을 시작한다. **운영 적용 전** 서비스 대상 지역의 사전 동의 요건을 검토한다. 예를 들어 [프랑스 CNIL의 세션 리플레이 권고 5절](https://www.cnil.fr/sites/default/files/2026-11/rejeu_session_recommandation.pdf#page=6)은 사전 동의를 요구한다.
+- 공유 중단 시 `localStorage`에 `off`를 저장한다. 통계만 켠 설정, 기존 SDK의 거부 기록도 유지한다. 선택 기록이 없으면 두 기능이 켜지므로 사이트 데이터를 모두 지우면 기본값으로 돌아간다. 저장소를 읽을 수 없거나 값이 잘못되면 전송하지 않는다.
+- [전송 모듈](../apps/web/src/lib/product-analytics.ts)은 저장한 설정값과 별개로 탭 메모리에 임시 ID를 만들고 새로고침이나 설정 변경 후 새 ID를 사용한다. 다른 탭을 포함해 요청 도중 공유를 껐다가 다시 켜면 해당 요청의 결과는 전송하지 않는다.
 - 브라우저에서 전용 `fetch`로 프로젝트 리전의 `/i/v1/analytics/events`에 전송한다. 공개 프로젝트 토큰과 v1 필수 헤더·시각·UUID를 사용한다. 수집용 ID는 앱의 ID와 독립적으로 생성한다. 리플레이가 시작되면 같은 세션의 녹화를 찾을 수 있도록 `session_id`를 추가한다. 각 이벤트에는 임시 `distinct_id`, 고정 `event`, 허용한 `properties`, `options.process_person_profile: false`를 사용한다.
 - [IP 저장과 GeoIP 변환](https://posthog.com/docs/privacy/data-collection)은 별개다. PostHog는 전송 과정에서 받은 접속 IP로 위치를 추정하며 프로젝트의 IP 익명화 설정을 유지한다.
 - [인증 정보를 포함하는 앱용 Axios](../apps/web/src/lib/axios.ts)를 쓰지 않는다. `credentials: 'omit'`, `referrerPolicy: 'no-referrer'`를 설정하고 입력 문장·토큰·주제·결과·번역·해설·오류 원문·페이지 URL·문장 ID·API 요청 ID·할당량 쿠키를 보내지 않는다.
 - [편집기 경로](../apps/web/src/routes/paths.ts)에 문장 ID가 들어가므로 기존 [Analytics](https://vercel.com/docs/analytics/privacy-policy)와 [Speed Insights](https://vercel.com/docs/speed-insights/package)의 `beforeSend`에서 편집기 경로를 `/editor`로 통일한다. 쿼리와 해시를 제거하고 알 수 없는 경로의 이벤트는 건너뛴다.
-- [녹화 모듈](../apps/web/src/lib/session-replay.ts)은 별도 녹화 동의 후에만 SDK를 불러온다. 페이지뷰와 클릭 분석 이벤트를 자동 생성하지 않는다. 녹화에는 화면 구조, 클릭 위치, 스크롤, 화면 크기와 시각이 남는다. [전체 텍스트와 입력값을 가리고](https://posthog.com/docs/session-replay/privacy) 접근성 라벨과 링크 등 속성을 비우며 이미지·영상·캔버스·iframe은 차단한다. 페이지 주소에는 위와 같은 경로 제한을 적용한다. 콘솔 로그, 네트워크 본문과 헤더는 기록하지 않는다.
+- [녹화 모듈](../apps/web/src/lib/session-replay.ts)은 녹화가 켜졌을 때만 SDK를 불러온다. 페이지뷰와 클릭 분석 이벤트를 자동 생성하지 않는다. 녹화에는 화면 구조, 클릭 위치, 스크롤, 화면 크기와 시각이 남는다. [전체 텍스트와 입력값을 가리고](https://posthog.com/docs/session-replay/privacy) 접근성 라벨과 링크 등 속성을 비우며 이미지·영상·캔버스·iframe은 차단한다. 페이지 주소에는 위와 같은 경로 제한을 적용한다. 콘솔 로그, 네트워크 본문과 헤더는 기록하지 않는다.
 - 운영 전에 수집 목적·항목·수신자·이전 국가·보관 기간·철회 및 삭제 절차를 안내한다. 적용 지역의 [개인정보 국외 이전 근거](https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1029332483)와 [기기 저장·접근 동의 예외 조건](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-the-use-of-storage-and-access-technologies/what-are-the-exceptions/)은 따로 확인한다.
 
 ## 성능과 운영
 
-테스트용 EU 설정으로 웹을 빌드했을 때 `posthog-js@1.466.2`의 녹화 전용 청크는 gzip 기준 약 139 kB였다. 이 파일은 [서비스 워커의 사전 캐시](../apps/web/vite.config.ts)에서 제외한다. 통계만 선택한 경우 SDK를 불러오지 않고 분석 이벤트를 직접 전송한다. 녹화 SDK의 일괄 전송을 끄고 동의 철회 시 재시도도 중단한다.
+테스트용 EU 설정으로 웹을 빌드했을 때 `posthog-js@1.466.2`의 녹화 전용 청크는 gzip 기준 약 139 kB였다. 이 파일은 [서비스 워커의 사전 캐시](../apps/web/vite.config.ts)에서 제외한다. 통계만 선택한 경우 SDK를 불러오지 않고 분석 이벤트를 직접 전송한다. 녹화 SDK의 일괄 전송을 끄고 공유 중단 시 재시도도 중단한다.
 
 EU 수집 주소에 로컬 개발 오리진으로 CORS 사전 요청을 보내 v1 필수 헤더와 POST 허용을 확인했다. 실제 이벤트는 전송하지 않았다.
 

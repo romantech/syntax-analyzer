@@ -3,7 +3,7 @@ import editorSamples from '../../../api/data/editor-samples.json' with { type: '
 
 async function choose(
   page: Page,
-  action: 'Cancel' | 'Allow sharing' | 'Withdraw consent' | 'Replay',
+  action: 'Cancel' | 'Allow sharing' | 'Stop sharing' | 'Stop replay',
 ) {
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
   const more = page.getByRole('button', { name: 'More options' });
@@ -14,11 +14,18 @@ async function choose(
     await page.getByRole('button', { name: 'Usage sharing' }).click();
   }
   const dialog = page.getByRole('alertdialog');
-  if (action === 'Cancel') await expect(dialog.getByRole('checkbox').last()).toBeDisabled();
-  if (action !== 'Cancel') {
+  const stats = dialog.getByRole('checkbox').first();
+  const replay = dialog.getByRole('checkbox').last();
+  if (action === 'Cancel') {
+    await expect(stats).not.toBeChecked();
+    await expect(replay).toBeDisabled();
+  } else if (action === 'Stop replay') {
+    await expect(stats).toBeChecked();
+    await expect(replay).toBeChecked();
+    await dialog.getByText('Allow masked session replay', { exact: true }).click();
+  } else {
+    await expect(stats).toBeChecked({ checked: action === 'Stop sharing' });
     await dialog.getByText('Share analysis statistics', { exact: true }).click();
-    if (action === 'Replay')
-      await dialog.getByText('Allow masked session replay', { exact: true }).click();
   }
   await dialog
     .getByRole('button', { name: action === 'Cancel' ? 'Cancel' : 'Save', exact: true })
@@ -55,6 +62,10 @@ test('sharing is optional, separates request and save failures and excludes sent
   await page.route('**/api/analyzer', (route) =>
     route.fulfill({ status: 503, body: 'private error' }),
   );
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('mock-analytics-consent'))
+      localStorage.setItem('mock-analytics-consent', 'off');
+  });
   await page.goto('/analyzer?private=secret');
   await choose(page, 'Cancel');
   const input = page.getByRole('textbox', { name: 'English sentence' });
@@ -107,7 +118,7 @@ test('sharing is optional, separates request and save failures and excludes sent
   expect(sdkRequests).toEqual([]);
 });
 
-test('replay masks page text, attributes, inputs and URLs and stops on withdrawal', async ({
+test('replay starts by default, masks page text, attributes, inputs and URLs and stops on withdrawal', async ({
   page,
 }) => {
   const snapshots: string[] = [];
@@ -125,7 +136,6 @@ test('replay masks page text, attributes, inputs and URLs and stops on withdrawa
     result.setAttribute('aria-label', 'CanaryLabel');
     document.body.append(result);
   });
-  await choose(page, 'Replay');
   // The recorder buffers the initial snapshot until the first interaction.
   await expect
     .poll(
@@ -151,17 +161,41 @@ test('replay masks page text, attributes, inputs and URLs and stops on withdrawa
     distinct_id,
     $session_id: session_id,
   });
-  await choose(page, 'Withdraw consent');
+  await choose(page, 'Stop sharing');
   const count = snapshots.length;
   await input.fill('CanaryWithdrawn.');
   await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
   await page.reload();
   await expect(input).toBeVisible();
+  await choose(page, 'Cancel');
   expect(snapshots).toHaveLength(count);
   for (const body of snapshots) {
     expect(JSON.parse(body).event).toBe('$snapshot');
     expect(body.match(/Canary\w+/g)).toBeNull();
   }
+});
+
+test('disabling replay alone keeps statistics enabled across reloads', async ({ page }) => {
+  await page.goto('/analyzer');
+  await choose(page, 'Stop replay');
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/mock-posthog/')) requests.push(request.url());
+  });
+  await page.reload();
+  await choose(page, 'Stop sharing');
+  expect(requests).toEqual([]);
+});
+
+test('a previous SDK opt-out without an app preference stays off', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('__ph_opt_in_out_phc_mock', '0'));
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/mock-posthog/')) requests.push(request.url());
+  });
+  await page.goto('/analyzer');
+  await choose(page, 'Cancel');
+  expect(requests).toEqual([]);
 });
 
 test('revoking and granting again in a second tab excludes the pending result', async ({
@@ -179,13 +213,12 @@ test('revoking and granting again in a second tab excludes the pending result', 
     await route.fulfill({ json: { ...editorSamples[0], source: 'user' } });
   });
   await page.goto('/analyzer');
-  await choose(page, 'Allow sharing');
   await page.getByRole('textbox', { name: 'English sentence' }).fill('We stayed.');
   await analyze(page);
   await expect.poll(() => events).toEqual(['analysis_requested']);
   const other = await context.newPage();
   await other.goto('/analyzer');
-  await choose(other, 'Withdraw consent');
+  await choose(other, 'Stop sharing');
   await choose(other, 'Allow sharing');
   await other.close();
   pending.resolve();
@@ -214,7 +247,6 @@ test('editor distinguishes changed sentences, invalid responses and successful s
     return route.fulfill({ status: 204 });
   });
   await page.goto('/editor/user/private-id');
-  await choose(page, 'Allow sharing');
   const start = async () => {
     await page.getByRole('button', { name: 'Analyze with AI', exact: true }).click();
     await page

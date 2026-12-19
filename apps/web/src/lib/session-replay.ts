@@ -22,12 +22,12 @@ export function start(
   token: string,
   host: string,
   id: string,
-  consent: () => boolean,
+  isEnabled: () => boolean,
   mock: boolean,
 ) {
   if (currentId === id) return;
   currentId = id;
-  allowed = consent;
+  allowed = isEnabled;
   if (posthog.__loaded) {
     posthog.reset({ resetDeviceID: true, bootstrap: { distinctID: id, isIdentifiedID: false } });
     posthog.opt_in_capturing({ captureEventName: false });
@@ -40,7 +40,7 @@ export function start(
     bootstrap: { distinctID: id, isIdentifiedID: false },
     persistence: 'memory',
     person_profiles: 'never',
-    // A queued batch can otherwise flush on pagehide after consent is withdrawn.
+    // A queued batch can otherwise flush on pagehide after sharing is disabled.
     request_batching: false,
     disable_external_dependency_loading: true,
     advanced_disable_feature_flags: true,

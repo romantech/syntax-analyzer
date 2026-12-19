@@ -18,7 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { BsGithub } from 'react-icons/bs';
 import { matchPath, NavLink, useLocation, useMatch, useNavigation } from 'react-router';
 
-import { analyticsEnabled, type Consent, readConsent, setConsent } from '@/lib/product-analytics';
+import { analyticsEnabled, readSharing, type Sharing, setSharing } from '@/lib/product-analytics';
 import { showToast } from '@/lib/toast';
 import { SITE_URLS } from '@/routes/paths';
 
@@ -82,8 +82,8 @@ export function Header() {
   ] as const;
   const { pathname } = useLocation();
   const { theme, setTheme } = useTheme();
-  const [choice, setChoice] = useState<Consent>();
-  const openConsent = () => setChoice(readConsent());
+  const [choice, setChoice] = useState<Sharing>();
+  const openSharing = () => setChoice(readSharing());
 
   const ToggleIcon = theme === 'light' ? Moon : Sun;
 
@@ -173,7 +173,7 @@ export function Header() {
                 aria-label={t('analytics.settings')}
                 title={t('analytics.settings')}
                 variant="ghost"
-                onClick={openConsent}
+                onClick={openSharing}
               >
                 <ShieldCheck />
               </IconButton>
@@ -220,7 +220,7 @@ export function Header() {
                   }}
                 >
                   {analyticsEnabled && (
-                    <Menu.Item value="analytics" minH="44px" onSelect={openConsent}>
+                    <Menu.Item value="analytics" minH="44px" onSelect={openSharing}>
                       <Icon as={ShieldCheck} boxSize={4} aria-hidden />
                       {t('analytics.settings')}
                     </Menu.Item>
@@ -283,7 +283,7 @@ export function Header() {
           confirmLabel={t('common.save')}
           onConfirm={() => {
             if (!choice) return;
-            if (choice === readConsent() || setConsent(choice)) {
+            if (choice === readSharing() || setSharing(choice)) {
               showToast({ title: t('analytics.saved'), status: 'success' });
             } else {
               showToast({ title: t('analytics.storageError'), status: 'error' });
