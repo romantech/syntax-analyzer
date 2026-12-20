@@ -9,9 +9,9 @@ async function choose(
   const more = page.getByRole('button', { name: 'More options' });
   if (await more.isVisible()) {
     await more.click();
-    await page.getByRole('menuitem', { name: 'Usage data sharing' }).click();
+    await page.getByRole('menuitem', { name: 'Service improvement settings' }).click();
   } else {
-    await page.getByRole('button', { name: 'Usage data sharing' }).click();
+    await page.getByRole('button', { name: 'Service improvement settings' }).click();
   }
   const dialog = page.getByRole('alertdialog');
   const stats = dialog.getByRole('checkbox').first();
@@ -23,10 +23,10 @@ async function choose(
     await expect(stats).toBeChecked();
     await expect(replay).toBeChecked();
     if (action === 'Stop replay')
-      await dialog.getByText('Share on-screen activity', { exact: true }).click();
+      await dialog.getByText('On-screen activity recordings', { exact: true }).click();
   } else {
     await expect(stats).toBeChecked({ checked: action === 'Stop sharing' });
-    await dialog.getByText('Share visit and analysis statistics', { exact: true }).click();
+    await dialog.getByText('Usage statistics', { exact: true }).click();
   }
   await dialog
     .getByRole('button', { name: action === 'Cancel' ? 'Cancel' : 'Save', exact: true })
@@ -69,12 +69,12 @@ test('no collection during policy lookup or before an explicit choice, including
   await expect(input).toBeEnabled();
   await expect(banner).toBeHidden();
   pending.resolve();
-  await banner.getByRole('button', { name: 'Choose what to share' }).click();
+  await banner.getByRole('button', { name: 'Customize' }).click();
   const dialog = page.getByRole('alertdialog');
   await expect(dialog.getByRole('checkbox').first()).not.toBeChecked();
   await expect(dialog.getByRole('checkbox').last()).not.toBeChecked();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await banner.getByRole('button', { name: 'Don’t share' }).click();
+  await banner.getByRole('button', { name: 'Decline' }).click();
   await expect(banner).toBeHidden();
   await page.reload();
   await input.fill('We stayed.');
@@ -104,7 +104,7 @@ test('a required choice starts replay only after accepting and updates other tab
   await expect(otherBanner).toBeVisible();
   expect(requests).toEqual([]);
   const config = page.waitForRequest('**/api/mock-posthog/array/phc_mock/config');
-  await banner.getByRole('button', { name: 'Share all' }).click();
+  await banner.getByRole('button', { name: 'Accept' }).click();
   await config;
   await expect(banner).toBeHidden();
   await expect(otherBanner).toBeHidden();
@@ -182,9 +182,9 @@ test('customizing allows statistics without replay and keeps that choice', async
   });
   await page.goto('/analyzer');
   const banner = page.getByRole('region', { name: 'Help us improve' });
-  await banner.getByRole('button', { name: 'Choose what to share' }).click();
+  await banner.getByRole('button', { name: 'Customize' }).click();
   const dialog = page.getByRole('alertdialog');
-  await dialog.getByText('Share visit and analysis statistics', { exact: true }).click();
+  await dialog.getByText('Usage statistics', { exact: true }).click();
   await expect(dialog.getByRole('checkbox').last()).not.toBeChecked();
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(banner).toBeHidden();
