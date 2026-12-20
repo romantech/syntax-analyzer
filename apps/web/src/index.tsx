@@ -10,6 +10,7 @@ import { RouterProvider } from 'react-router';
 
 import '@/i18n';
 
+import { analyticsEnabled, syncPage } from '@/lib/product-analytics';
 import { ConfiguredQueryProvider } from '@/lib/react-query';
 import { AppToaster } from '@/lib/toast';
 import { redactPageUrl } from '@/lib/vercel-analytics';
@@ -20,6 +21,12 @@ const rootElement = document.getElementById('root');
 
 if (!rootElement) {
   throw new Error('Root element #root was not found.');
+}
+
+if (analyticsEnabled) {
+  router.subscribe(({ navigation }) => {
+    if (navigation.state === 'idle') syncPage();
+  });
 }
 
 createRoot(rootElement).render(

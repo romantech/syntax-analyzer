@@ -4,14 +4,14 @@
     "bannerTitle": "Help us improve",
     "customize": "Choose what to share",
     "masking": "To find out where people run into trouble, we record changes on the page for later playback, including clicks and scrolling. We hide all text and anything you enter. We keep these records for 30 days.",
-    "notice": "Would you share usage statistics and on-screen activity to help improve AI analysis? We hide the sentences you enter and all text on the page. You can use every feature without sharing.",
-    "privacy": "You can change your choices anytime. Turning off analysis statistics also stops activity recording.",
-    "purpose": "To make analysis faster and more reliable, we track when you request an analysis and whether the result is saved. We also collect error types, response time ranges, the screen and language you use, and a temporary ID. PostHog estimates your region from your IP address and stores statistics on its EU servers in Germany for one year.",
+    "notice": "Would you share visit and analysis statistics and on-screen activity to help improve this service? We hide the sentences you enter and all text on the page. You can use every feature without sharing.",
+    "privacy": "You can change your choices anytime. Turning off statistics sharing also stops activity recording.",
+    "purpose": "We collect the pages you visit, time on each page, referring domain, device type, language and temporary IDs. We also track analysis requests, whether results are saved, error types and response time ranges. PostHog estimates your region from your IP address and stores statistics on its EU servers in Germany for one year.",
     "rejectAll": "Don’t share",
     "replay": "Share on-screen activity",
     "saved": "Sharing preferences saved.",
     "settings": "Usage data sharing",
-    "stats": "Share analysis statistics",
+    "stats": "Share visit and analysis statistics",
     "storageError": "Could not save this choice. Check your browser storage."
   },
   "analyzer": {
