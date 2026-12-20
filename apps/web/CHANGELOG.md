@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.20.0](https://github.com/romantech/syntax-analyzer/compare/v1.19.0...v1.20.0) (2026-12-20)
+
+
+### Features
+
+* raise AI quotas with usage statistics consent ([#487](https://github.com/romantech/syntax-analyzer/issues/487)) ([3c23148](https://github.com/romantech/syntax-analyzer/commit/3c231481add836caaa8206e2fbcd283a298e18e1))
+* **web:** send Web Vitals to PostHog ([#484](https://github.com/romantech/syntax-analyzer/issues/484)) ([c4e1791](https://github.com/romantech/syntax-analyzer/commit/c4e179126689832afa6674ba5483e262a0ea5896))
+* **web:** track page views and exits in PostHog ([#481](https://github.com/romantech/syntax-analyzer/issues/481)) ([650dc83](https://github.com/romantech/syntax-analyzer/commit/650dc83c7fb36308bf8f608eb9af3da4e7302026))
+
+
+### Bug Fixes
+
+* **web:** clarify analytics consent and settings ([#483](https://github.com/romantech/syntax-analyzer/issues/483)) ([c5813c5](https://github.com/romantech/syntax-analyzer/commit/c5813c5e33f7bb1a3f25ecc42584cffb897558e6))
+
 ## [1.19.0](https://github.com/romantech/syntax-analyzer/compare/v1.18.1...v1.19.0) (2026-12-19)
 
 
