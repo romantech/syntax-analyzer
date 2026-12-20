@@ -210,12 +210,14 @@ The response contains 0–5 words, 0–3 expressions and 0–2 grammar notes. Al
 - The analyzer endpoints accept `X-Analyzer-Browser: 1`. When cookie signing is configured, the API uses an existing signed anonymous browser cookie or issues a new one. The cookie lasts 30 days and identifies the same browser across networks. In production it uses `Secure`, `HttpOnly`, and `SameSite=Lax`.
 - For requests without browser identification, the per-client balance is keyed by IP. The separate IP cap is shared by browser and legacy requests.
 
-| Operation                  | Shared | Per browser or legacy IP | Per-IP cap |
-| -------------------------- | -----: | -----------------------: | ---------: |
-| Sentence explanation       |    100 |                       10 |         20 |
-| Syntax analysis            |    100 |                       10 |         20 |
-| Random sentence generation |    100 |                       20 |         20 |
+| Operation                  | Shared | Standard | With statistics consent | IP cap (standard / consent) |
+| -------------------------- | -----: | -------: | ----------------------: | --------------------------: |
+| Syntax analysis            |    100 |       10 |                      20 |                     20 / 20 |
+| Random sentence generation |    100 |       20 |                      30 |                     20 / 30 |
+| Sentence explanation       |    100 |       10 |                      20 |                     20 / 20 |
 
+- With explicit usage statistics consent, send `X-Analyzer-Statistics: 1` alongside `X-Analyzer-Browser: 1` on all analyzer requests. The first remaining-counts lookup issues a signed HttpOnly grant bound to the browser cookie. Repeat the lookup once to present both cookies. Missing or mismatched cookies and legacy clients get standard limits.
+- On withdrawal, omit the statistics header. Standard limits apply immediately and the API expires the grant on the next browser request. Changing preferences preserves usage and expiration. The same IP balance covers both tiers, with the last ten generation credits available only with consent.
 - After validation, each analysis, explanation or generation request reserves one credit from each of the three quotas, including when a request generates multiple sentences.
 - If any quota has insufficient credits, the API returns HTTP 400 with `{"status":"error","message":"No remaining request count available."}`.
 - An invalid stored quota balance can cause HTTP 500 with `{"status":"error","message":"Invalid stored analyzer quota."}`.
@@ -249,6 +251,7 @@ GET /analyzer/remaining-counts
 - `analysis` : Remaining count for syntax analysis
 - `explanation` counts remaining sentence explanations.
 - `random_sentence` : Remaining count for random sentence generation
+- With a verified statistics grant, the response also includes `"limits": {"analysis": 20, "random_sentence": 30, "explanation": 20}`. These are browser limits. Remaining counts can be lower because of the IP or shared cap.
 </details>
 
 <details><summary>400 Bad Request</summary>

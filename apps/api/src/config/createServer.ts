@@ -6,7 +6,10 @@ import helmet from 'helmet';
 import type Redis from 'ioredis';
 import type { Environment } from '@/config/environment';
 import { errorHandler, notFoundHandler } from '@/middlewares';
-import { ANALYZER_BROWSER_HEADER } from '@/middlewares/identifyAnalyzerClient';
+import {
+  ANALYZER_BROWSER_HEADER,
+  STATISTICS_HEADER,
+} from '@/middlewares/identifyAnalyzerClient';
 import { requestLogger } from '@/middlewares/requestLogger';
 import { setupRoutes } from '@/routes';
 import { AnalyzerRequests } from '@/services/analyzerRequests';
@@ -17,7 +20,12 @@ const corsOptions: CorsOptions = {
   /** Access-Control-Allow-Methods 응답 헤더 설정 (허용할 HTTP 메서드 목록) */
   methods: ['GET', 'POST'],
   /** Access-Control-Allow-Headers 응답 헤더 설정 (허용할 요청 헤더 목록) */
-  allowedHeaders: ['Content-Type', 'Authorization', ANALYZER_BROWSER_HEADER],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    ANALYZER_BROWSER_HEADER,
+    STATISTICS_HEADER,
+  ],
   /**
    * Access-Control-Allow-Credentials 응답 헤더 설정
    * 기본적으로 자격증명이 포함된 응답은 JS 에서 접근할 수 없음.

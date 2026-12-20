@@ -50,6 +50,9 @@ export function SharingBanner({ onSettings, onSave }: SharingBannerProps) {
         <Text fontSize="sm" color="fg.muted" wordBreak="keep-all" mb={3}>
           {t('analytics.notice')}
         </Text>
+        <Text fontSize="sm" wordBreak="keep-all" mb={3}>
+          {t('analytics.statisticsQuota')}
+        </Text>
         <Flex gap={2} css={{ '& button': { borderColor: 'border.emphasized' } }}>
           <Button flex={1} minH={11} variant="outline" onClick={() => onSave('off')}>
             {t('analytics.rejectAll')}
