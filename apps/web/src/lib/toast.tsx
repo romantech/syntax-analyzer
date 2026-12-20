@@ -38,6 +38,11 @@ export function AppToaster() {
             borderRadius="md"
             boxShadow="lg"
             css={{
+              // Keep the slide and Chakra's invisible hover area away from Safari's toolbar.
+              '@supports (-webkit-touch-callout: none)': {
+                translate: 'var(--x) min(var(--y), 0.75rem)',
+                overflow: 'clip',
+              },
               '&[data-type=success]': {
                 bg: 'green.100',
                 color: 'green.700',
