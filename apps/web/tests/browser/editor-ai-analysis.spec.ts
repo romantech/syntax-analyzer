@@ -226,11 +226,16 @@ for (const action of ['changed', 'deleted']) {
     await request;
     const latest =
       action === 'deleted' ? [tooLong] : [{ ...saved, rootSegment: sample.rootSegment }, tooLong];
-    await otherTab.evaluate(
-      (records) => localStorage.setItem('userAnalysisList', JSON.stringify(records)),
-      latest,
-    );
-    finishAnalysis();
+    try {
+      await otherTab.evaluate(
+        (records) => localStorage.setItem('userAnalysisList', JSON.stringify(records)),
+        latest,
+      );
+      // Deliver the delayed response only after the editing tab can read the change.
+      await expect.poll(() => storedSentences(page)).toEqual(latest);
+    } finally {
+      finishAnalysis();
+    }
     await expect(
       page.getByText('The sentence changed, so the analysis could not be applied.'),
     ).toBeVisible();
