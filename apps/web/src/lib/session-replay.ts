@@ -22,14 +22,16 @@ export function start(
   token: string,
   host: string,
   id: string,
+  sessionID: string,
   isEnabled: () => boolean,
   mock: boolean,
 ) {
+  allowed = isEnabled;
   if (currentId === id) return;
   currentId = id;
-  allowed = isEnabled;
+  const bootstrap = { distinctID: id, isIdentifiedID: false, sessionID };
   if (posthog.__loaded) {
-    posthog.reset({ resetDeviceID: true, bootstrap: { distinctID: id, isIdentifiedID: false } });
+    posthog.reset({ resetDeviceID: true, bootstrap });
     posthog.opt_in_capturing({ captureEventName: false });
     return;
   }
@@ -37,7 +39,7 @@ export function start(
     api_host: host,
     defaults: '2026-08-30',
     extensionClasses: SessionReplayExtensions,
-    bootstrap: { distinctID: id, isIdentifiedID: false },
+    bootstrap,
     persistence: 'memory',
     person_profiles: 'never',
     // A queued batch can otherwise flush on pagehide after sharing is disabled.

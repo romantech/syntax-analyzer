@@ -1,5 +1,6 @@
 import type { AxiosError } from 'axios';
 import i18n, { getActiveLanguage } from '@/i18n';
+import { redactPageUrl } from './vercel-analytics';
 
 const mock = import.meta.env.DEV && import.meta.env.MODE === 'mock';
 const token = mock ? 'phc_mock' : import.meta.env.VITE_POSTHOG_PROJECT_TOKEN;
@@ -13,7 +14,15 @@ export const analyticsEnabled =
   typeof crypto.randomUUID === 'function';
 const endpoint = mock ? '/api/mock-analytics' : `${host}/i/v1/analytics/events`;
 const sharingKey = mock ? 'mock-analytics-consent' : 'syntax-analyzer-analytics-eu-v2';
-let session: { grant: string; id: string } | undefined;
+
+interface Session {
+  grant: string;
+  id: string;
+  sessionId: string;
+  page?: { pathname: string; url: string; start: number; sessionId: string };
+}
+
+let session: Session | undefined;
 let storageFailed = false;
 let recorder: typeof import('./session-replay') | undefined;
 let requiresConsent: boolean | undefined;
@@ -60,10 +69,16 @@ export function readSharing(): Sharing {
   return grant?.startsWith('replay:') ? 'replay' : grant ? 'stats' : 'off';
 }
 
+function uuidV7(now: number) {
+  const time = now.toString(16).padStart(12, '0');
+  return `${time.slice(0, 8)}-${time.slice(8)}-7${crypto.randomUUID().slice(15)}`;
+}
+
 function currentSession() {
   const grant = readGrant();
   if (!grant) session = undefined;
-  else if (session?.grant !== grant) session = { grant, id: crypto.randomUUID() };
+  else if (session?.grant !== grant)
+    session = { grant, id: crypto.randomUUID(), sessionId: uuidV7(Date.now()) };
   return session;
 }
 
@@ -81,6 +96,7 @@ function syncReplay() {
         token,
         mock ? `${location.origin}/api/mock-posthog` : host,
         active.id,
+        active.sessionId,
         () => active === currentSession(),
         mock,
       );
@@ -91,8 +107,17 @@ function syncReplay() {
 }
 
 function syncSharing() {
+  syncPage();
   syncReplay();
   for (const listener of listeners) listener();
+}
+
+function updateSharing(previous: string | null, next: string | null) {
+  // Toggling replay alone keeps the current visit. Never bridge a withdrawal or a missed storage event.
+  if (session?.grant === (previous ?? 'replay:default') && next && next === readGrant()) {
+    session = { ...session, grant: next };
+  }
+  syncSharing();
 }
 
 async function loadPolicy() {
@@ -113,24 +138,103 @@ async function loadPolicy() {
 
 if (analyticsEnabled) {
   window.addEventListener('storage', (event) => {
-    if (event.key === sharingKey || event.key === null) syncSharing();
+    if (event.key === sharingKey) updateSharing(event.oldValue, event.newValue);
+    if (event.key === null) syncSharing();
   });
   window.addEventListener('pageshow', syncSharing);
+  window.addEventListener('pagehide', () => {
+    const active = currentSession();
+    if (active) leavePage(active);
+  });
   if (storedGrant() === undefined) void loadPolicy();
   else syncSharing();
 }
 
 export function setSharing(choice: Sharing) {
   if (choice !== 'off' && storedGrant() && readSharing() === choice) return true;
+  const previous = readGrant() ?? null;
+  const next = choice === 'off' ? 'off' : `${choice}:${crypto.randomUUID()}`;
   try {
-    // A new grant invalidates pending requests in every tab, even after a quick re-opt-in.
-    localStorage.setItem(sharingKey, choice === 'off' ? 'off' : `${choice}:${crypto.randomUUID()}`);
+    localStorage.setItem(sharingKey, next);
     storageFailed = false;
   } catch {
     storageFailed = true;
   }
-  syncSharing();
+  updateSharing(previous, next);
   return !storageFailed;
+}
+
+function send(id: string, sessionId: string, event: string, properties: Record<string, unknown>) {
+  const now = new Date();
+  const timestamp = now.toISOString();
+  void fetch(endpoint, {
+    keepalive: event === '$pageleave',
+    method: 'POST',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    redirect: 'error',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'PostHog-Sdk-Info': 'syntax-analyzer/1.0.0',
+      'PostHog-Request-Id': crypto.randomUUID(),
+      'PostHog-Attempt': '1',
+      'PostHog-Request-Timestamp': timestamp,
+    },
+    body: JSON.stringify({
+      created_at: timestamp,
+      batch: [
+        {
+          event,
+          uuid: uuidV7(now.getTime()),
+          timestamp,
+          distinct_id: id,
+          session_id: sessionId,
+          options: { process_person_profile: false },
+          properties,
+        },
+      ],
+    }),
+  }).catch(() => {});
+}
+
+function leavePage(active: Session) {
+  const page = active.page;
+  if (!page) return;
+  active.page = undefined;
+  const $pathname = new URL(page.url).pathname;
+  send(active.id, page.sessionId, '$pageleave', {
+    $current_url: page.url,
+    $pathname,
+    $host: location.host,
+    $prev_pageview_pathname: $pathname,
+    $prev_pageview_duration: (performance.now() - page.start) / 1000,
+  });
+}
+
+export function syncPage() {
+  const active = currentSession();
+  if (!active || active.page?.pathname === location.pathname) return;
+  leavePage(active);
+  const page = redactPageUrl({ url: location.href });
+  if (!page) return;
+
+  const sessionId = recorder?.sessionId() ?? active.sessionId;
+  active.page = { pathname: location.pathname, url: page.url, start: performance.now(), sessionId };
+  const referrer = document.referrer && new URL(document.referrer);
+  const tablet = /iPad|Tablet|Android(?!.*Mobile)/i.test(navigator.userAgent);
+  send(active.id, sessionId, '$pageview', {
+    $current_url: page.url,
+    $pathname: new URL(page.url).pathname,
+    $host: location.host,
+    $device_type: tablet
+      ? 'Tablet'
+      : /Mobile|iPhone/i.test(navigator.userAgent)
+        ? 'Mobile'
+        : 'Desktop',
+    $referring_domain:
+      referrer && referrer.hostname !== location.hostname ? referrer.hostname : undefined,
+  });
 }
 
 const outcomes = {
@@ -153,48 +257,11 @@ function failureReason(error: AxiosError) {
 export function trackAnalysis(surface: 'analyzer' | 'editor') {
   const active = currentSession();
   if (!active) return;
-  const sessionId = recorder?.sessionId();
+  const sessionId = recorder?.sessionId() ?? active.sessionId;
   const language = getActiveLanguage(i18n);
   const start = performance.now();
 
-  async function send(event: string, latency?: string, reason?: string) {
-    const now = new Date();
-    const timestamp = now.toISOString();
-    // Capture v1 recommends UUIDv7. Retain the random tail and variant from randomUUID.
-    const time = now.getTime().toString(16).padStart(12, '0');
-    const uuid = `${time.slice(0, 8)}-${time.slice(8)}-7${crypto.randomUUID().slice(15)}`;
-    await fetch(endpoint, {
-      method: 'POST',
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-      redirect: 'error',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        'PostHog-Sdk-Info': 'syntax-analyzer/1.0.0',
-        'PostHog-Request-Id': crypto.randomUUID(),
-        'PostHog-Attempt': '1',
-        'PostHog-Request-Timestamp': timestamp,
-      },
-      body: JSON.stringify({
-        created_at: timestamp,
-        batch: [
-          {
-            event,
-            uuid,
-            timestamp,
-            distinct_id: active?.id,
-            session_id: sessionId,
-            options: { process_person_profile: false },
-            properties: { surface, language, latency, reason },
-          },
-        ],
-      }),
-    });
-  }
-
-  // Collector errors must not interrupt analysis, local saves, or navigation.
-  void send('analysis_requested').catch(() => {});
+  send(active.id, sessionId, 'analysis_requested', { surface, language });
   let finished = false;
   return (outcome: keyof typeof outcomes | AxiosError, end = performance.now()) => {
     if (finished || active !== currentSession()) return;
@@ -208,6 +275,6 @@ export function trackAnalysis(surface: 'analyzer' | 'editor') {
         : outcome === 'invalid_response'
           ? outcome
           : undefined;
-    void send(event, latency, reason).catch(() => {});
+    send(active.id, sessionId, event, { surface, language, latency, reason });
   };
 }
