@@ -8,6 +8,7 @@
 
 ## 설정과 검증
 
+- 이용 통계를 켜면 앱이 PostHog의 **Web vitals autocapture** 설정과 관계없이 `$web_vitals`를 직접 전송한다.
 - 상단 방패 버튼 또는 모바일 더보기 메뉴에서 **서비스 개선 설정**을 연다. 통계 공유를 켜면 GeoIP로 대략적인 접속 지역을 추정한다. **화면 활동 기록**을 해제하고 저장하면 화면 기록만 중단된다. **이용 통계**를 해제하고 저장하면 둘 다 중단된다. 기존 Vercel 통계는 이 설정과 별개다.
 - `pnpm dev:mock`은 테스트용 토큰과 로컬 경로 `/api/mock-analytics`, `/api/mock-posthog/`를 사용한다. 서버는 본문을 저장하지 않는다. `pnpm --filter syntax-analyzer-web test:browser product-analytics.spec.ts`로 첫 진입과 동의 직후의 조회, 브라우저 뒤로·앞으로 가기, 이탈과 복원, 마스킹, 실패 유형, 다른 탭에서의 공유 중단을 확인한다.
 - 실제 연동에는 **EU 프로젝트**의 공개 프로젝트 토큰(`phc_`로 시작)이 필요하다. 개인 API 키나 시크릿 키는 사용하지 않는다. `VITE_` 변수는 브라우저 번들에 포함된다.

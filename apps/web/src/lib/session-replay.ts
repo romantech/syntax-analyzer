@@ -49,6 +49,7 @@ export function start(
     autocapture: false,
     capture_pageview: false,
     capture_pageleave: false,
+    // product-analytics sends Web Vitals even when replay is disabled.
     capture_performance: false,
     capture_heatmaps: false,
     capture_exceptions: false,

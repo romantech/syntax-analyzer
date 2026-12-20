@@ -382,6 +382,9 @@ importers:
       syntax-analyzer-shared:
         specifier: workspace:*
         version: link:../../packages/shared
+      web-vitals:
+        specifier: 6.2.3
+        version: 6.2.3
       yup:
         specifier: ^1.7.1
         version: 1.7.1
