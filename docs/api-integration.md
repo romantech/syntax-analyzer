@@ -99,6 +99,8 @@ pnpm --filter syntax-analyzer-web test:browser
 
 로컬에서는 목 개발 서버를 시작하거나 같은 주소에서 실행 중인 서버를 재사용한다. PR CI에서는 각 작업이 목 서버를 새로 시작한다. 실제 API 서버나 API 키는 필요 없다.
 
+iOS Safari의 하단 툴바 색상은 iPhone이나 iOS 시뮬레이터에서 확인한다. 라이트·다크 모드에서 랜덤 문장을 복사한 직후 화면을 살짝 스크롤한다. 토스트가 자동으로 사라지거나 닫기 버튼을 누른 뒤 툴바에 성공·오류 색상이 남지 않아야 한다.
+
 PR CI는 Chrome과 모바일 WebKit 테스트를 각각 4개로 나눠 lint, 번역 검사, 단위 테스트, 빌드와 병렬로 실행한다. 실패한 테스트만 한 번 더 실행해 트레이스를 기록한다. 재실행에서 통과해도 필수 검사 `Validate`는 실패한다.
 
 실패한 작업의 `playwright-<브라우저>-<번호>` 아티팩트는 7일간 보관한다. 압축을 풀고 `pnpm --filter syntax-analyzer-web exec playwright show-report <리포트 폴더의 절대 경로>`로 HTML 리포트를 열면 실패 내용과 재실행 트레이스를 확인할 수 있다.
