@@ -1,4 +1,5 @@
 import type { AxiosError } from 'axios';
+import type { Metric } from 'web-vitals';
 import i18n, { getActiveLanguage } from '@/i18n';
 import { redactPageUrl } from './vercel-analytics';
 
@@ -23,6 +24,7 @@ interface Session {
 }
 
 let session: Session | undefined;
+let vitalsStarted = false;
 let storageFailed = false;
 let recorder: typeof import('./session-replay') | undefined;
 let requiresConsent: boolean | undefined;
@@ -80,6 +82,35 @@ function currentSession() {
   else if (session?.grant !== grant)
     session = { grant, id: crypto.randomUUID(), sessionId: uuidV7(Date.now()) };
   return session;
+}
+
+function startWebVitals(id: string, sessionId: string, url: string) {
+  // Observers span the document. Never attach buffered measurements to a new grant.
+  if (vitalsStarted) return;
+  vitalsStarted = true;
+  void import('web-vitals')
+    .then(({ onCLS, onFCP, onINP, onLCP }) => {
+      if (currentSession()?.id !== id) return;
+      const report = ({ name, value, rating, navigationURL }: Metric) => {
+        if (currentSession()?.id !== id || !Number.isFinite(value) || value < 0) return;
+        const page = redactPageUrl({ url: navigationURL || url });
+        if (!page) return;
+        send(id, sessionId, '$web_vitals', {
+          $current_url: page.url,
+          $pathname: new URL(page.url).pathname,
+          $host: location.host,
+          [`$web_vitals_${name}_value`]: value,
+          [`$web_vitals_${name}_event`]: { name, value, rating },
+        });
+      };
+      onCLS(report);
+      onFCP(report);
+      onINP(report);
+      onLCP(report);
+    })
+    .catch(() => {
+      // Performance reporting is optional.
+    });
 }
 
 function syncReplay() {
@@ -168,7 +199,7 @@ function send(id: string, sessionId: string, event: string, properties: Record<s
   const now = new Date();
   const timestamp = now.toISOString();
   void fetch(endpoint, {
-    keepalive: event === '$pageleave',
+    keepalive: event === '$pageleave' || event === '$web_vitals',
     method: 'POST',
     credentials: 'omit',
     referrerPolicy: 'no-referrer',
@@ -235,6 +266,7 @@ export function syncPage() {
     $referring_domain:
       referrer && referrer.hostname !== location.hostname ? referrer.hostname : undefined,
   });
+  startWebVitals(active.id, sessionId, page.url);
 }
 
 const outcomes = {

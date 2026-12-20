@@ -1,6 +1,13 @@
 import { expect, type Page, type Request, test } from '@playwright/test';
 import editorSamples from '../../../api/data/editor-samples.json' with { type: 'json' };
 
+function waitForEvent(page: Page, event: string) {
+  return page.waitForRequest(
+    (req) =>
+      req.url().endsWith('/api/mock-analytics') && req.postDataJSON().batch[0].event === event,
+  );
+}
+
 async function choose(
   page: Page,
   action: 'Save' | 'Cancel' | 'Allow sharing' | 'Stop sharing' | 'Stop replay',
@@ -165,11 +172,70 @@ test('statistics follow consent, route history, pagehide and restoration without
       expect(event.properties.$prev_pageview_duration).toBeGreaterThanOrEqual(0);
   }
   await choose(page, 'Stop sharing');
+  const count = events().length;
   await nav.getByRole('link', { name: 'Sentences', exact: true }).click();
   await expect(page).toHaveURL(/analyzer/);
   await page.reload();
   await expect(nav).toBeVisible();
-  expect(events()).toHaveLength(9);
+  expect(events()).toHaveLength(count);
+});
+
+test('statistics report redacted Web Vitals without replay and stop on withdrawal', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Requires Chrome paint and layout shift measurements');
+  await page.route('**/api/analytics-policy', (route) =>
+    route.fulfill({ json: { requiresConsent: true } }),
+  );
+  const metrics: Request[] = [];
+  page.on('request', (request) => {
+    if (
+      request.url().endsWith('/api/mock-analytics') &&
+      request.postDataJSON().batch[0].event === '$web_vitals'
+    )
+      metrics.push(request);
+  });
+  await page.goto('/analyzer?private=secret#hidden');
+  await expect(page.getByRole('region', { name: 'Help us improve' })).toBeVisible();
+  const view = waitForEvent(page, '$pageview');
+  await choose(page, 'Allow sharing');
+  const first = (await view).postDataJSON().batch[0];
+  const values = (name: string) =>
+    metrics
+      .map((request) => request.postDataJSON().batch[0].properties[`$web_vitals_${name}_value`])
+      .filter((value) => value !== undefined);
+  await expect.poll(() => values('FCP')).toEqual([expect.any(Number)]);
+  await page.getByRole('textbox', { name: 'English sentence' }).click();
+  await expect.poll(() => values('LCP')).toEqual([expect.any(Number)]);
+  // Keep the document alive so Playwright can observe the final keepalive requests.
+  const hide = () =>
+    page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Reflect.deleteProperty(document, 'visibilityState');
+    });
+  await hide();
+  await expect.poll(() => values('CLS')).toEqual([expect.any(Number)]);
+  await expect.poll(() => values('INP')).toEqual([expect.any(Number)]);
+  await page.reload();
+  await expect.poll(() => values('FCP')).toHaveLength(2);
+  await choose(page, 'Stop sharing');
+  await hide();
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'English sentence' })).toBeVisible();
+  expect(values('CLS')).toHaveLength(1);
+  for (const request of metrics) {
+    expect(request.postData()).not.toMatch(/private|secret|hidden|entries|attribution/);
+    expect(request.postDataJSON().batch[0].properties).toMatchObject({
+      $current_url: first.properties.$current_url,
+      $pathname: '/analyzer',
+    });
+  }
+  expect(metrics[0].postDataJSON().batch[0]).toMatchObject({
+    distinct_id: first.distinct_id,
+    session_id: first.session_id,
+  });
 });
 
 test('customizing allows statistics without replay and keeps that choice', async ({ page }) => {
@@ -188,15 +254,11 @@ test('customizing allows statistics without replay and keeps that choice', async
   await expect(dialog.getByRole('checkbox').last()).not.toBeChecked();
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(banner).toBeHidden();
-  const firstView = page.waitForRequest(
-    (req) =>
-      req.url().endsWith('/api/mock-analytics') &&
-      req.postDataJSON().batch[0].event === '$pageview',
-  );
+  const firstView = waitForEvent(page, '$pageview');
   await page.reload();
   const view = (await firstView).postDataJSON().batch[0];
   await page.getByRole('textbox', { name: 'English sentence' }).fill('We stayed.');
-  const event = page.waitForRequest('**/api/mock-analytics');
+  const event = waitForEvent(page, 'analysis_requested');
   await analyze(page);
   expect((await event).postDataJSON().batch[0]).toMatchObject({
     event: 'analysis_requested',
@@ -233,8 +295,9 @@ test('sharing is optional, separates request and save failures and excludes sent
   expect(requests).toHaveLength(0);
   await choose(page, 'Allow sharing');
   await analyze(page);
-  await expect.poll(() => requests.length).toBe(3);
   const events = () => requests.map((request) => request.postDataJSON().batch[0]);
+  const analyses = () => events().filter((e) => e.event.startsWith('analysis_'));
+  await expect.poll(() => analyses().length).toBe(2);
   expect(events().find((e) => e.event === 'analysis_request_failed').properties.reason).toBe('5xx');
   await page.unroute('**/api/analyzer');
   await page.route('**/api/analyzer', (route) =>
@@ -248,7 +311,7 @@ test('sharing is optional, separates request and save failures and excludes sent
     };
   });
   await analyze(page);
-  await expect.poll(() => requests.length).toBe(5);
+  await expect.poll(() => analyses().length).toBe(4);
   expect(events().filter((e) => e.event === 'analysis_requested')).toHaveLength(2);
   expect(events().filter((e) => e.event === 'analysis_save_failed')).toHaveLength(1);
   expect(new Set(events().map((e) => e.distinct_id)).size).toBe(1);
@@ -262,7 +325,7 @@ test('sharing is optional, separates request and save failures and excludes sent
     );
     expect(event.options.process_person_profile).toBe(false);
     expect(event.properties).not.toHaveProperty('$geoip_disable');
-    if (event.event === '$pageview') continue;
+    if (event.event === '$pageview' || event.event === '$web_vitals') continue;
     expect(event.properties).toMatchObject({
       surface: 'analyzer',
       language: 'en',
@@ -280,7 +343,7 @@ test('sharing is optional, separates request and save failures and excludes sent
 test('replay starts by default, masks page text, attributes, inputs and URLs and stops on withdrawal', async ({
   page,
 }) => {
-  const firstView = page.waitForRequest('**/api/mock-analytics');
+  const firstView = waitForEvent(page, '$pageview');
   const snapshots: string[] = [];
   await page.route('**/api/mock-posthog/s/*', (route) => {
     const body = route.request().postData() ?? '';
@@ -314,7 +377,7 @@ test('replay starts by default, masks page text, attributes, inputs and URLs and
     })
     .toBe(true);
   await page.route('**/api/analyzer', (route) => route.fulfill({ status: 503 }));
-  const event = page.waitForRequest('**/api/mock-analytics');
+  const event = waitForEvent(page, 'analysis_requested');
   await analyze(page);
   const { distinct_id, session_id } = (await event).postDataJSON().batch[0];
   expect(session_id).toBeTruthy();
