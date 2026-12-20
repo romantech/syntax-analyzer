@@ -11,11 +11,15 @@ export default function RemainingCounts() {
   const { t } = useTranslation();
   const { data, isPending, isLoadingError, refetch } = useRemainingCountQuery();
   const quotas = [
-    { label: t('analyzer.remainingLabel'), remaining: data?.analysis, limit: DAILY_ANALYSIS_LIMIT },
+    {
+      label: t('analyzer.remainingLabel'),
+      remaining: data?.analysis,
+      limit: data?.limits?.analysis ?? DAILY_ANALYSIS_LIMIT,
+    },
     {
       label: t('generator.remainingLabel'),
       remaining: data?.random_sentence,
-      limit: DAILY_SENTENCE_LIMIT,
+      limit: data?.limits?.random_sentence ?? DAILY_SENTENCE_LIMIT,
     },
   ];
 

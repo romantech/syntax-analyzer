@@ -1,31 +1,35 @@
 import { type UseQueryOptions, useQuery } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
+import { useSyncExternalStore } from 'react';
 
 import { axios } from '@/lib/axios';
+import { hasStatisticsConsent, subscribeToSharing } from '@/lib/product-analytics';
 
 export type RemainingCountResponse = {
+  limits?: { analysis: number; random_sentence: number; explanation: number };
   analysis: number;
   explanation?: number;
   random_sentence: number;
 };
-export const getRemainingCounts = async <T = RemainingCountResponse>() => {
-  const { data } = await axios.get<T>('analyzer/remaining-counts');
+
+export const getRemainingCounts = async (signal?: AbortSignal) => {
+  const read = () => axios.get<RemainingCountResponse>('analyzer/remaining-counts', { signal });
+  const { data } = await read();
+  // The first lookup issues a signed grant. Retry once to verify the browser kept it.
+  if (!data.limits && hasStatisticsConsent()) return (await read()).data;
   return data;
 };
 
 export const REMAINING_COUNT_BASE_KEY = ['remaining-counts'];
 
-/**
- * TQueryFnData: query 함수 리턴 타입
- * TError: query 함수 에러 타입
- * TData : select 함수로 쿼리 리턴값을 가공할 때 사용하는 리턴 타입
- * */
-export const useRemainingCountQuery = <TQueryFnData = RemainingCountResponse, TData = TQueryFnData>(
-  options?: Partial<UseQueryOptions<TQueryFnData, AxiosError, TData>>,
+export const useRemainingCountQuery = <TData = RemainingCountResponse>(
+  options?: Partial<UseQueryOptions<RemainingCountResponse, AxiosError, TData>>,
 ) => {
+  const sharing = useSyncExternalStore(subscribeToSharing, hasStatisticsConsent);
   return useQuery({
-    queryKey: REMAINING_COUNT_BASE_KEY,
-    queryFn: getRemainingCounts,
+    queryKey: [...REMAINING_COUNT_BASE_KEY, sharing],
+    gcTime: 0,
+    queryFn: ({ signal }) => getRemainingCounts(signal),
     ...options,
   });
 };

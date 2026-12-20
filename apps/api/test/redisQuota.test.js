@@ -178,7 +178,7 @@ test('analyzer quotas on Redis', { skip: !redisPort }, async (context) => {
 
       const request = (
         path,
-        { cookie, ip = firstIP, legacy = false, body } = {},
+        { cookie, ip = firstIP, legacy = false, sharing = false, body } = {},
       ) =>
         fetch(`${baseURL}/analyzer${path}`, {
           method: body ? 'POST' : 'GET',
@@ -186,6 +186,7 @@ test('analyzer quotas on Redis', { skip: !redisPort }, async (context) => {
             Origin: origin,
             'X-Forwarded-For': ip,
             ...(legacy ? {} : { 'X-Analyzer-Browser': '1' }),
+            ...(sharing ? { 'X-Analyzer-Statistics': '1' } : {}),
             ...(cookie ? { Cookie: cookie } : {}),
             ...(body ? { 'Content-Type': 'application/json' } : {}),
           },
@@ -198,13 +199,18 @@ test('analyzer quotas on Redis', { skip: !redisPort }, async (context) => {
         headers: {
           Origin: origin,
           'Access-Control-Request-Method': 'POST',
-          'Access-Control-Request-Headers': 'content-type,x-analyzer-browser',
+          'Access-Control-Request-Headers':
+            'content-type,x-analyzer-browser,x-analyzer-statistics',
         },
       });
       assert.equal(preflight.status, 200);
       assert.match(
         preflight.headers.get('access-control-allow-headers'),
         /x-analyzer-browser/i,
+      );
+      assert.match(
+        preflight.headers.get('access-control-allow-headers'),
+        /x-analyzer-statistics/i,
       );
 
       const first = await request(remaining);
@@ -296,6 +302,115 @@ test('analyzer quotas on Redis', { skip: !redisPort }, async (context) => {
         explanation: 10,
         random_sentence: 19,
       });
+
+      const grantResponse = await request(remaining, { cookie, sharing: true });
+      const grant = grantResponse.headers.get('set-cookie').split(';')[0];
+      assert.match(grant, /^__Host-analyzer_browser_stats=/);
+      assert.equal((await grantResponse.json()).analysis, 9);
+      const granted = { cookie: `${cookie}; ${grant}`, sharing: true };
+      const expanded = await request(remaining, granted);
+      assert.deepEqual(await expanded.json(), {
+        analysis: 19,
+        random_sentence: 29,
+        explanation: 20,
+        limits: { analysis: 20, random_sentence: 30, explanation: 20 },
+      });
+      await redis.hset(REMAINING.IP(firstIP), FIELDS.RANDOM_SENTENCE, 0);
+      failModel = false;
+      for (const cookies of [cookie, `${secondCookie}; ${grant}`]) {
+        assert.equal(
+          (await request(randomSentences, { cookie: cookies, sharing: true }))
+            .status,
+          400,
+        );
+      }
+      assert.equal((await request(randomSentences, granted)).status, 200);
+      const afterGeneration = await request(remaining, granted);
+      assert.equal((await afterGeneration.json()).random_sentence, 9);
+      const revoked = await request(remaining, { cookie: granted.cookie });
+      assert.match(revoked.headers.get('set-cookie'), /_stats=;/);
+      assert.equal((await revoked.json()).random_sentence, 0);
+      assert.equal(
+        (await request(randomSentences, { cookie: granted.cookie })).status,
+        400,
+      );
+      await clearKeys();
+    },
+  );
+
+  await context.test(
+    'statistics consent changes limits without refilling or extending quotas',
+    async () => {
+      await clearKeys();
+      const client = { ip: firstIP, browserId: randomUUID() };
+      const sharing = { ...client, sharing: true };
+      const browser = REMAINING.BROWSER(client.browserId);
+      const limits = { analysis: 20, random_sentence: 30, explanation: 20 };
+      const spend = (who, field, cost) =>
+        withAnalyzerQuota(who, field, cost, async () => {});
+      assert.deepEqual(await getAnalyzerRemainingCounts(sharing), {
+        ...limits,
+        limits,
+      });
+      await spend(client, FIELDS.ANALYSIS, 7);
+      const expiry = await redis.pexpiretime(browser);
+      assert.equal((await getAnalyzerRemainingCounts(sharing)).analysis, 13);
+      assert.equal((await getAnalyzerRemainingCounts(client)).analysis, 3);
+      for (const [field, cost] of Object.entries({
+        analysis: 12,
+        random_sentence: 29,
+        explanation: 19,
+      })) {
+        await spend(sharing, field, cost);
+        await assert.rejects(spend(client, field, 1), exhausted);
+        await assert.rejects(
+          withAnalyzerQuota(sharing, field, 1, async () => {
+            throw new Error('model failed');
+          }),
+          /model failed/,
+        );
+        assert.equal((await getAnalyzerRemainingCounts(sharing))[field], 1);
+        const results = await Promise.allSettled([
+          spend(sharing, field, 1),
+          spend(sharing, field, 1),
+        ]);
+        assert.equal(
+          results.filter((result) => result.status === 'fulfilled').length,
+          1,
+        );
+        const moved = { ...sharing, ip: secondIP };
+        const neighbor = { ...sharing, browserId: randomUUID() };
+        assert.equal((await getAnalyzerRemainingCounts(moved))[field], 0);
+        assert.equal((await getAnalyzerRemainingCounts(neighbor))[field], 0);
+      }
+      assert.equal(await redis.pexpiretime(browser), expiry);
+      await redis.pexpire(browser, 0);
+      await redis.pexpire(REMAINING.IP(firstIP), 0);
+      assert.deepEqual(await getAnalyzerRemainingCounts(sharing), {
+        ...limits,
+        limits,
+      });
+      await clearKeys();
+    },
+  );
+
+  await context.test(
+    'a late refund crosses the base limit without creating credits',
+    async () => {
+      await clearKeys();
+      const client = { ip: firstIP, browserId: randomUUID() };
+      const sharing = { ...client, sharing: true };
+      const field = FIELDS.ANALYSIS;
+      await withAnalyzerQuota(client, field, 9, async () => {});
+      await assert.rejects(
+        withAnalyzerQuota(client, field, 1, async () => {
+          await withAnalyzerQuota(sharing, field, 1, async () => {});
+          throw new Error('model failed');
+        }),
+        /model failed/,
+      );
+      assert.equal((await getAnalyzerRemainingCounts(client)).analysis, 0);
+      assert.equal((await getAnalyzerRemainingCounts(sharing)).analysis, 10);
       await clearKeys();
     },
   );

@@ -271,6 +271,9 @@ export function Header() {
               <Box fontSize="sm" color="fg.muted" mb={2}>
                 {t('analytics.purpose')}
               </Box>
+              <Box fontSize="sm" mb={2}>
+                {t('analytics.statisticsQuota')}
+              </Box>
               <Checkbox.Root
                 colorPalette="teal"
                 minH={11}

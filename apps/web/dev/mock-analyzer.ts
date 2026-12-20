@@ -80,7 +80,7 @@ const sampleSentences = [
 export const mockAnalyzer = (scenario = 'success'): Plugin => ({
   name: 'mock-analyzer',
   configureServer(server) {
-    const counts = {
+    const balances = {
       explanation: scenario === 'exhausted' ? 0 : 10,
       analysis: scenario === 'exhausted' ? 0 : DAILY_ANALYSIS_LIMIT,
       random_sentence: scenario === 'exhausted' ? 0 : DAILY_SENTENCE_LIMIT,
@@ -132,6 +132,14 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
       const fail = (status: number, message: string) => send(status, { status: 'error', message });
 
       if (scenario === 'slow') await setTimeout(1500);
+      const sharing = request.headers['x-analyzer-statistics'] === '1';
+      const bonus = sharing && scenario !== 'exhausted' ? 10 : 0;
+      const counts = {
+        analysis: Math.max(0, balances.analysis + bonus),
+        random_sentence: Math.max(0, balances.random_sentence + bonus),
+        explanation: Math.max(0, balances.explanation + bonus),
+        ...(sharing && { limits: { analysis: 20, random_sentence: 30, explanation: 20 } }),
+      };
       if (route === 'GET /api/analyzer/remaining-counts') return send(200, counts);
       if (route === 'GET /api/editor/samples') return send(200, editorSamples);
       if (scenario === 'error') return fail(500, 'Mock API error.');
@@ -146,7 +154,7 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
           return fail(400, 'Invalid sentence count.');
         }
         if (counts.random_sentence === 0) return fail(400, 'No remaining request count available.');
-        counts.random_sentence -= 1;
+        balances.random_sentence -= 1;
         return send(200, sampleSentences.slice(0, count));
       }
 
@@ -186,7 +194,7 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
         if (typeof language !== 'string' || !isLanguage(language))
           return fail(400, 'Invalid language.');
         if (!counts.explanation) return fail(400, 'No remaining request count available.');
-        counts.explanation--;
+        balances.explanation--;
         if (matchesSample && language === 'ko') return send(200, sampleExplanation);
         return send(200, {
           translation: `[Mock · ${language}] ${tokenJoiner(sentence)}`,
@@ -198,7 +206,7 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
       if (typeof model !== 'string' || !['fast-ft', 'primary', 'primary-ft'].includes(model))
         return fail(400, 'Invalid analysis request.');
       if (counts.analysis === 0) return fail(400, 'No remaining request count available.');
-      counts.analysis -= 1;
+      balances.analysis -= 1;
       const analysis: TAnalysis = {
         id: nanoid(),
         source: 'user',

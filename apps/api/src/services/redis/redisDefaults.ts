@@ -1,6 +1,8 @@
 /** 24시간 */
 export const ANALYZER_KEY_EXP = 24 * 60 * 60;
 
+export const STATISTICS_BONUS = 10;
+
 export const ANALYZER_INIT_COUNTS = {
   ANALYSIS: { TOTAL: 100, PER_USER: 10, PER_IP: 20 },
   EXPLANATION: { TOTAL: 100, PER_USER: 10, PER_IP: 20 },

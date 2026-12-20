@@ -55,6 +55,10 @@ function readGrant() {
   return grant === undefined && requiresConsent === false ? 'replay:default' : grant;
 }
 
+export function hasStatisticsConsent() {
+  return Boolean(storedGrant());
+}
+
 export function needsSharingChoice() {
   return requiresConsent === true && storedGrant() === undefined;
 }

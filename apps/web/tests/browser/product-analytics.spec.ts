@@ -119,6 +119,35 @@ test('a required choice starts replay only after accepting and updates other tab
   await other.close();
 });
 
+test('only saved statistics consent raises limits and withdrawal updates other tabs', async ({
+  page,
+  context,
+}) => {
+  await page.unroute('**/api/analyzer/remaining-counts');
+  await page.route('**/api/mock-analytics', (route) => route.abort());
+  await page.goto('/analyzer');
+  const counts = page.getByRole('definition');
+  await expect(counts).toHaveText([/of 10$/, /of 20$/]);
+  // The API returns standard counts until it receives the new grant cookie.
+  await page.route(
+    '**/api/analyzer/remaining-counts',
+    (route) => route.fulfill({ json: { analysis: 10, random_sentence: 20, explanation: 10 } }),
+    { times: 1 },
+  );
+  await choose(page, 'Save');
+  await expect(counts).toHaveText([/of 20$/, /of 30$/]);
+  await choose(page, 'Stop replay');
+  await page.reload();
+  await expect(counts).toHaveText([/of 20$/, /of 30$/]);
+
+  const other = await context.newPage();
+  await other.goto('/analyzer');
+  await choose(other, 'Stop sharing');
+  await expect(counts).toHaveText([/of 10$/, /of 20$/]);
+  await choose(other, 'Allow sharing');
+  await expect(counts).toHaveText([/of 20$/, /of 30$/]);
+});
+
 test('statistics follow consent, route history, pagehide and restoration without exposing URLs', async ({
   page,
 }) => {
