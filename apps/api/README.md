@@ -251,6 +251,7 @@ GET /analyzer/remaining-counts
 - `analysis` : Remaining count for syntax analysis
 - `explanation` counts remaining sentence explanations.
 - `random_sentence` : Remaining count for random sentence generation
+- For browsers without a verified grant, the optional `sharingAvailable` array lists only exhausted features that would have credits after opting in, e.g. `["analysis", "random_sentence"]`. The API accounts for the IP and shared caps and previously used extra credits. Omit the offer if the field is absent.
 - With a verified statistics grant, the response also includes `"limits": {"analysis": 20, "random_sentence": 30, "explanation": 20}`. These are browser limits. Remaining counts can be lower because of the IP or shared cap.
 </details>
 

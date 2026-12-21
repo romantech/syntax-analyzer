@@ -140,7 +140,17 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
         explanation: Math.max(0, balances.explanation + bonus),
         ...(sharing && { limits: { analysis: 20, random_sentence: 30, explanation: 20 } }),
       };
-      if (route === 'GET /api/analyzer/remaining-counts') return send(200, counts);
+      if (route === 'GET /api/analyzer/remaining-counts') {
+        const sharingAvailable = Object.entries(balances)
+          .filter(([, count]) => count <= 0 && count + 10 > 0)
+          .map(([feature]) => feature);
+        return send(200, {
+          ...counts,
+          ...(!sharing &&
+            scenario !== 'exhausted' &&
+            sharingAvailable.length && { sharingAvailable }),
+        });
+      }
       if (route === 'GET /api/editor/samples') return send(200, editorSamples);
       if (scenario === 'error') return fail(500, 'Mock API error.');
 

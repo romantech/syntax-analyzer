@@ -5,7 +5,10 @@ import { useSyncExternalStore } from 'react';
 import { axios } from '@/lib/axios';
 import { hasStatisticsConsent, subscribeToSharing } from '@/lib/product-analytics';
 
+export type QuotaFeature = 'analysis' | 'random_sentence' | 'explanation';
+
 export type RemainingCountResponse = {
+  sharingAvailable?: QuotaFeature[];
   limits?: { analysis: number; random_sentence: number; explanation: number };
   analysis: number;
   explanation?: number;

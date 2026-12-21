@@ -395,6 +395,40 @@ test('analyzer quotas on Redis', { skip: !redisPort }, async (context) => {
   );
 
   await context.test(
+    'offers sharing only for exhausted features with usable extra credits',
+    async () => {
+      await clearKeys();
+      const client = { ip: firstIP, browserId: randomUUID() };
+      const remaining = () => getAnalyzerRemainingCounts(client);
+      const spend = (field, cost, who = client) =>
+        withAnalyzerQuota(who, field, cost, async () => {});
+      await spend(FIELDS.ANALYSIS, 10);
+      assert.deepEqual((await remaining()).sharingAvailable, ['analysis']);
+      await spend(FIELDS.RANDOM_SENTENCE, 20);
+      await spend(FIELDS.EXPLANATION, 10);
+      assert.deepEqual((await remaining()).sharingAvailable, [
+        'analysis',
+        'random_sentence',
+        'explanation',
+      ]);
+
+      await spend(FIELDS.ANALYSIS, 10, { ...client, browserId: randomUUID() });
+      await redis.hset(REMAINING.TOTAL, FIELDS.EXPLANATION, 0);
+      assert.deepEqual((await remaining()).sharingAvailable, [
+        'random_sentence',
+      ]);
+      await spend(FIELDS.RANDOM_SENTENCE, 10, { ...client, sharing: true });
+      assert.equal((await remaining()).sharingAvailable, undefined);
+      const moved = await getAnalyzerRemainingCounts({
+        ...client,
+        ip: secondIP,
+      });
+      assert.deepEqual(moved.sharingAvailable, ['analysis']);
+      await clearKeys();
+    },
+  );
+
+  await context.test(
     'a late refund crosses the base limit without creating credits',
     async () => {
       await clearKeys();

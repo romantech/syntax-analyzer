@@ -188,6 +188,16 @@
     "moreLinks": "更多选项",
     "toggleTheme": "切换配色模式"
   },
+  "quotaPrompt": {
+    "analysis": "分析次数已用完",
+    "explanation": "讲解次数已用完",
+    "generation": "句子生成次数已用完",
+    "later": "下次再说",
+    "limits": "分享使用统计数据后，每 24 小时最多可分析 20 次、生成句子 30 次、查看讲解 20 次。",
+    "more": "如何增加使用次数",
+    "optional": "你可以自行选择是否记录页面操作，并随时更改设置。",
+    "share": "分享使用统计数据"
+  },
   "tags": {
     "tag1": {
       "description": "表示句子所陈述的人或事物的单词或短语",

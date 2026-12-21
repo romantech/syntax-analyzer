@@ -22,6 +22,7 @@ import i18n from '@/i18n';
 import { trackAnalysis } from '@/lib/product-analytics';
 import { showToast } from '@/lib/toast';
 import { getSyntaxEditorPath, router } from '@/routes';
+import { useQuotaPrompt } from '../components/quota-sharing';
 import { tokenizeAnalysisSentence } from '../helpers/tokenize-analysis-sentence';
 import { addSentenceFormSchema } from '../schemes/analysis-form-schema';
 
@@ -36,6 +37,7 @@ function saveUserAnalysis(analysis: TAnalysis) {
 }
 
 export const useAnalysisForm = (onSentenceAdded: () => void) => {
+  const prompt = useQuotaPrompt();
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const { data: remainingCount } = useRemainingCountQuery({
     select: ({ analysis }) => analysis,
@@ -62,7 +64,8 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
       // Going back to the analyzer creates a new location even at the same URL.
       const { location, navigation } = router.state;
       if (location === request?.location && navigation.state === 'idle') {
-        void router.navigate(getSyntaxEditorPath('user', analysis.id));
+        const path = getSyntaxEditorPath('user', analysis.id);
+        void router.navigate(path).then(() => prompt('analysis', { path }));
       }
     },
     meta: { invalidateQueries: REMAINING_COUNT_BASE_KEY },

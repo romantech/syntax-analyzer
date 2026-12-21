@@ -115,7 +115,7 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
             </List.Root>
           </Field.HelperText>
         </Field.Root>
-        {remainingCount === 0 && <UsageLimitMessage />}
+        {remainingCount === 0 && <UsageLimitMessage feature="analysis" />}
         <Flex mt={2} gap={3} flexWrap="wrap" align="center" justify="space-between">
           <Collapsible.Trigger asChild>
             <Button type="button" minH={11} variant="outline">

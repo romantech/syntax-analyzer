@@ -189,6 +189,16 @@
     "moreLinks": "More options",
     "toggleTheme": "Toggle color mode"
   },
+  "quotaPrompt": {
+    "analysis": "You’ve used all your analyses",
+    "explanation": "You’ve used all your explanations",
+    "generation": "You’ve reached the sentence generation limit",
+    "later": "Maybe later",
+    "limits": "Share usage statistics to run up to 20 analyses, generate sentences up to 30 times and get up to 20 explanations every 24 hours.",
+    "more": "How to get more uses",
+    "optional": "On-screen activity recording is optional. You can change your settings anytime.",
+    "share": "Share usage statistics"
+  },
   "tags": {
     "tag1": {
       "description": "The word or phrase that tells who or what the sentence is about",

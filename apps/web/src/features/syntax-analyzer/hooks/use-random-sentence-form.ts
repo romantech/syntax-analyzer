@@ -8,6 +8,7 @@ import {
 } from '@/features/syntax-analyzer/constants';
 import { getRandomSentences } from '../api/get-random-sentences';
 import { REMAINING_COUNT_BASE_KEY } from '../api/get-remaining-counts';
+import { useQuotaPrompt } from '../components/quota-sharing';
 import { randomSentenceFormSchema } from '../schemes/random-sentence-form-schema';
 
 /**
@@ -22,6 +23,7 @@ const normalizeSentenceCount = (count: number) =>
     : DEFAULT_PICKER_COUNT;
 
 export const useRandomSentenceForm = () => {
+  const prompt = useQuotaPrompt();
   const methods = useForm({ defaultValues });
   const sentenceCount = normalizeSentenceCount(
     useWatch({ control: methods.control, name: 'sent_count' }),
@@ -30,6 +32,7 @@ export const useRandomSentenceForm = () => {
   const { data, isPending, mutate, variables } = useMutation({
     mutationFn: getRandomSentences,
     retry: false,
+    onSuccess: () => prompt('random_sentence'),
     meta: { invalidateQueries: REMAINING_COUNT_BASE_KEY },
   });
 

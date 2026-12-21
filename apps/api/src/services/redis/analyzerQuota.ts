@@ -222,10 +222,28 @@ if operation == 'legacy' and total[1] and total[2] then
   ensure_quota(user_key, user_analysis_limit, user_sentence_limit, user_explanation_limit)
 end
 
-local user = read_quota(user_key, user_analysis_limit, user_sentence_limit, user_explanation_limit)
-local ip = read_quota(ip_key, ip_analysis_limit, ip_sentence_limit, ip_explanation_limit)
-if not user or not ip then return ${INVALID_QUOTA} end
-return {total[1], total[2], total[3], user[1], user[2], user[3], ip[1], ip[2], ip[3]}
+local function remaining()
+  local user = read_quota(user_key, user_analysis_limit, user_sentence_limit, user_explanation_limit)
+  local ip = read_quota(ip_key, ip_analysis_limit, ip_sentence_limit, ip_explanation_limit)
+  if not user or not ip then return nil end
+  local counts = {}
+  for i = 1, 3 do
+    local shared = parse_count(total[i])
+    if not shared then return nil end
+    counts[i] = math.min(shared, user[i], ip[i])
+  end
+  return counts
+end
+
+local current = remaining()
+if not current then return ${INVALID_QUOTA} end
+local expanded = current
+if operation == 'browser' and bonus == 0 and math.min(unpack(current)) == 0 then
+  -- Compare both tiers in the same snapshot, including previously spent extras.
+  bonus = tonumber(amount)
+  expanded = remaining() or current
+end
+return {current[1], current[2], current[3], expanded[1], expanded[2], expanded[3]}
 `;
 
 export const createAnalyzerQuota = (redis: Pick<Redis, 'eval'>) => {
@@ -293,22 +311,22 @@ export const createAnalyzerQuota = (redis: Pick<Redis, 'eval'>) => {
       bonus,
       randomUUID(),
       client.browserId ? 'browser' : 'legacy',
+      STATISTICS_BONUS,
     );
-    if (!Array.isArray(counts) || counts.length !== 9)
+    if (!Array.isArray(counts) || counts.length !== 6)
       return invalidQuotaData();
 
-    const [
-      totalAnalysis,
-      totalSentences,
-      totalExplanations,
-      userAnalysis,
-      userSentences,
-      userExplanations,
-      ipAnalysis,
-      ipSentences,
-      ipExplanations,
-    ] = counts.map(parseQuotaCount);
+    const [analysis, random_sentence, explanation, ...expanded] =
+      counts.map(parseQuotaCount);
+    const current = { analysis, random_sentence, explanation };
+    const sharingAvailable = [
+      FIELDS.ANALYSIS,
+      FIELDS.RANDOM_SENTENCE,
+      FIELDS.EXPLANATION,
+    ].filter((field, index) => current[field] === 0 && expanded[index] > 0);
     return {
+      ...current,
+      ...(sharingAvailable.length && { sharingAvailable }),
       ...(bonus > 0 && {
         limits: {
           analysis: ANALYSIS.PER_USER + bonus,
@@ -316,13 +334,6 @@ export const createAnalyzerQuota = (redis: Pick<Redis, 'eval'>) => {
           explanation: EXPLANATION.PER_USER + bonus,
         },
       }),
-      analysis: Math.min(totalAnalysis, userAnalysis, ipAnalysis),
-      explanation: Math.min(
-        totalExplanations,
-        userExplanations,
-        ipExplanations,
-      ),
-      random_sentence: Math.min(totalSentences, userSentences, ipSentences),
     };
   };
 
