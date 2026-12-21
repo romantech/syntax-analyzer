@@ -8,6 +8,7 @@ interface ConfirmModalProps {
   headerContent: ReactNode;
   bodyContent: ReactNode;
   confirmLabel: string;
+  cancelLabel?: string;
   destructive?: boolean;
   isOpen: boolean;
   onClose: () => void;
@@ -21,6 +22,7 @@ export default function ConfirmModal({
   headerContent,
   bodyContent,
   confirmLabel,
+  cancelLabel,
   destructive = false,
   finalFocusEl,
 }: ConfirmModalProps) {
@@ -50,8 +52,14 @@ export default function ConfirmModal({
             borderRadius="md"
             bg="bg.overlayPanel"
           >
-            <Dialog.Header pt={4}>
-              <Dialog.Title fontSize="lg" lineHeight="base" fontWeight="bold">
+            <Dialog.Header pt={4} pe={14}>
+              <Dialog.Title
+                fontSize="lg"
+                lineHeight="base"
+                fontWeight="bold"
+                textWrap="balance"
+                css={{ '&:lang(ko)': { wordBreak: 'keep-all' } }}
+              >
                 {headerContent}
               </Dialog.Title>
             </Dialog.Header>
@@ -68,14 +76,18 @@ export default function ConfirmModal({
             <Dialog.Body id={descriptionId} pb={2} wordBreak="keep-all">
               {bodyContent}
             </Dialog.Body>
-            <Dialog.Footer pt={4}>
+            <Dialog.Footer
+              pt={4}
+              flexWrap="wrap"
+              css={{ '& > button': { flex: { base: '1 0 auto', sm: '0 0 auto' } } }}
+            >
               <Button
                 ref={cancelRef}
                 variant="subtle"
                 css={{ '--subtle-button-bg': 'colors.bg.overlayButton' }}
                 onClick={onClose}
               >
-                {t('common.cancel')}
+                {cancelLabel ?? t('common.cancel')}
               </Button>
               <Button
                 variant="outline"

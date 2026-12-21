@@ -221,6 +221,13 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 - 새 환경 변수나 Redis 마이그레이션은 필요 없다. 기존 `ANALYZER_COOKIE_SECRET`과 새 헤더의 CORS 허용을 확인하고 API를 먼저 배포한다. 중단할 때는 웹을 먼저 되돌린다.
 - 웹에서 이용 통계만 켠 뒤 남은 횟수와 상한이 바뀌는지 확인한다. 다른 탭에서 통계를 끄고 다시 켜도 사용분이 유지되어야 한다. API는 전용 테스트 Redis 포트를 `REDIS_TEST_PORT`로 지정해 `pnpm test`로 IP 공유, 동시 요청, 실패 복구, 만료를 확인한다.
 
+#### 소진 후 추가 이용 안내
+
+- `GET /analyzer/remaining-counts`의 선택 필드 `sharingAvailable`에는 현재 0회이고 통계를 켜면 추가로 사용할 수 있는 기능만 담는다. 브라우저·IP의 기존 추가 사용분과 전체 잔여량을 함께 확인한다. 필드가 없는 이전 API나 조회 실패 시에는 안내하지 않는다.
+- 통계를 끈 상태에서 마지막 요청에 성공하면 결과를 먼저 보여 준다. 자동 안내는 세 기능과 같은 출처의 모든 탭을 통틀어 첫 표시부터 24시간에 한 번이다. Web Locks로 `localStorage`의 표시 시각을 갱신할 수 없으면 수동 안내만 제공한다.
+- 처음부터 0회이거나 안내를 닫은 경우 소진 문구 옆 **추가 이용 안내**로 다시 연다. **이용 통계 공유하기**는 통계만 켜고 서버에서 잔여량을 다시 조회한다. 닫거나 동의해도 AI 요청은 실행하지 않는다.
+- `pnpm --filter syntax-analyzer-web test:browser quota-sharing.spec.ts editor-ai-analysis.spec.ts`로 분석 결과 이동, 해설 펼침, 탭 간 표시 간격과 동의 후 잔여량을 확인한다.
+
 ### API 요청 로그
 
 서버 로그만으로는 브라우저 저장 여부를 확인할 수 없다. 요청 실패와 저장 실패를 구분하려면 PostHog [설정과 검증](#설정과-검증)을 참고한다.

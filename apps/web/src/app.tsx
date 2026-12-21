@@ -8,6 +8,7 @@ import { useMatch, useOutlet } from 'react-router';
 import { AppLayout } from '@/base/components/layout/layout';
 import { PageLoading } from '@/base/components/layout/page-loading';
 import ErrorComponent from '@/features/misc/pages/error-component';
+import { QuotaSharingProvider } from '@/features/syntax-analyzer/components/quota-sharing';
 import { SITE_URLS } from '@/routes/paths';
 
 export const App = () => {
@@ -21,7 +22,9 @@ export const App = () => {
     <LazyMotion features={domAnimation}>
       <AppLayout fitViewport={!!home || (isTapMode && !!edit)}>
         <ErrorBoundary FallbackComponent={ErrorComponent} onReset={reset}>
-          <Suspense fallback={<PageLoading />}>{outlet ?? <PageLoading />}</Suspense>
+          <QuotaSharingProvider>
+            <Suspense fallback={<PageLoading />}>{outlet ?? <PageLoading />}</Suspense>
+          </QuotaSharingProvider>
         </ErrorBoundary>
       </AppLayout>
     </LazyMotion>

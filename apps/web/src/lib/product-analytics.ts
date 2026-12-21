@@ -59,6 +59,11 @@ export function hasStatisticsConsent() {
   return Boolean(storedGrant());
 }
 
+export function canOfferStatistics() {
+  // An undecided visitor is either waiting for policy, seeing the banner or already sharing.
+  return analyticsEnabled && !storageFailed && storedGrant() === null;
+}
+
 export function needsSharingChoice() {
   return requiresConsent === true && storedGrant() === undefined;
 }

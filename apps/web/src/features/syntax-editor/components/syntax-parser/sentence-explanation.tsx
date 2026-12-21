@@ -2,13 +2,14 @@ import { Accordion, Box, Button, Flex, Icon, Tabs, Text } from '@chakra-ui/react
 import { ChevronDown, Languages } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRemainingCountQuery } from '@/features/syntax-analyzer';
+import { UsageLimitMessage, useRemainingCountQuery } from '@/features/syntax-analyzer';
 import { hasExplanationDetails } from '@/features/syntax-analyzer/api/explanation-storage';
 import {
   type Explanation,
   type ExplanationItem,
   useExplanation,
 } from '@/features/syntax-analyzer/api/get-explanation';
+import { useQuotaPrompt } from '@/features/syntax-analyzer/components/quota-sharing';
 import type { TAnalysis } from '@/features/syntax-editor/types/analysis';
 import { getActiveLanguage } from '@/i18n';
 
@@ -24,12 +25,15 @@ export default function SentenceExplanation({
   onHighlight: Highlight;
 }) {
   const { t, i18n } = useTranslation();
+  const prompt = useQuotaPrompt();
   const contentId = useId();
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState(true);
   const { data, saved, request } = useExplanation(analysis, getActiveLanguage(i18n));
   const hasDetails = data && hasExplanationDetails(data);
-  const counts = useRemainingCountQuery({ enabled: canRequest && saved.isSuccess && !data });
+  const counts = useRemainingCountQuery({
+    enabled: canRequest && saved.isSuccess && (!data || request.isSuccess),
+  });
   const remaining = counts.data?.explanation;
   const isFetching = saved.isFetching || request.isFetching;
   const exhausted = !data && !saved.isError && remaining === 0;
@@ -52,8 +56,10 @@ export default function SentenceExplanation({
     }
     if (!remaining) return;
     const result = await request.refetch();
-    if (result.isSuccess) setOpen(true);
-    else if (result.isError) void counts.refetch();
+    if (result.isSuccess) {
+      setOpen(true);
+      prompt('explanation');
+    } else if (result.isError) void counts.refetch();
   };
 
   return (
@@ -104,16 +110,14 @@ export default function SentenceExplanation({
             />
           </Button>
         )}
-        {!data && !saved.isError && remaining !== undefined && (
+        {(!data || request.isSuccess) && !saved.isError && remaining !== undefined && (
           <Text role="status" fontSize="sm" color="fg.muted">
             {t('explanation.remaining', { remaining })}
           </Text>
         )}
       </Flex>
       {exhausted ? (
-        <Text role="status" fontSize="sm" color="fg.muted">
-          {t('analyzer.exhausted')}
-        </Text>
+        <UsageLimitMessage feature="explanation" />
       ) : (
         failed &&
         !isFetching && (
@@ -139,6 +143,9 @@ export default function SentenceExplanation({
             </Button>
           </Flex>
         )
+      )}
+      {data && request.isSuccess && remaining === 0 && (
+        <UsageLimitMessage feature="explanation" result />
       )}
       <Box id={contentId} hidden={!open}>
         {open && data && (

@@ -31,7 +31,7 @@ export default function GenerateButton({
       </Button>
       {count === 0 && (
         <Box flexBasis="100%">
-          <UsageLimitMessage />
+          <UsageLimitMessage feature="random_sentence" />
         </Box>
       )}
     </>

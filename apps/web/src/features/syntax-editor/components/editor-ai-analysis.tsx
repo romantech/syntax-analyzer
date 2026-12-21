@@ -11,9 +11,11 @@ import {
   CREATE_ANALYSIS_BASE_KEY,
   getAnalysisTokenError,
   REMAINING_COUNT_BASE_KEY,
+  UsageLimitMessage,
   useCreateAnalysisMutation,
   useRemainingCountQuery,
 } from '@/features/syntax-analyzer';
+import { useQuotaPrompt } from '@/features/syntax-analyzer/components/quota-sharing';
 import { translateValidationMessage } from '@/features/syntax-analyzer/schemes/validation-messages';
 import { trackAnalysis } from '@/lib/product-analytics';
 import { showToast } from '@/lib/toast';
@@ -40,6 +42,7 @@ export default function EditorAiAnalysis({
   sentenceRegionRef: RefObject<HTMLDivElement | null>;
 }) {
   const { t } = useTranslation();
+  const prompt = useQuotaPrompt();
   const location = useLocation();
   const queryClient = useQueryClient();
   const selected = useAtomValue(selectedAnalysisAtom);
@@ -113,6 +116,7 @@ export default function EditorAiAnalysis({
       analysisStore.set(updateSegmentHistoryAndIndexAtom, result.rootSegment, true);
       const saved = analysisStore.set(saveHistorySegmentAtom);
       request.finish?.(saved, receivedAt);
+      prompt('analysis');
       sentenceRegionRef.current?.focus({ preventScroll: true });
       if (saved === 'saved') {
         showToast({ title: t('editor.aiAnalysisApplied'), status: 'success' });
@@ -126,17 +130,16 @@ export default function EditorAiAnalysis({
     },
   });
 
-  if (!shouldShow) return null;
+  if (!shouldShow) {
+    return selected?.isAnalyzedByGPT && remaining === 0 ? (
+      <UsageLimitMessage feature="analysis" result />
+    ) : null;
+  }
 
   const remainingText =
     remaining === undefined
       ? t('analyzer.remainingLabel')
       : t('editor.aiAnalysisRemaining', { remaining });
-  const message = inputError
-    ? translateValidationMessage(t, inputError)
-    : remaining === 0 && !isQuotaError
-      ? t('analyzer.exhausted')
-      : undefined;
   const closeConfirmation = () => setConfirmation(null);
 
   return (
@@ -166,10 +169,12 @@ export default function EditorAiAnalysis({
         </Text>
       </Flex>
       <Stack id={descriptionId} align="start" gap={1}>
-        {message && (
+        {inputError ? (
           <Text fontSize="sm" color="fg.muted">
-            {message}
+            {translateValidationMessage(t, inputError)}
           </Text>
+        ) : (
+          remaining === 0 && !isQuotaError && <UsageLimitMessage feature="analysis" />
         )}
         {isQuotaError && (
           <Flex align="center" flexWrap="wrap" gap={2}>

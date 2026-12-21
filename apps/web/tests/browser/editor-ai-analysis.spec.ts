@@ -285,3 +285,42 @@ test('zero remaining analyses and long saved sentences explain why analysis is u
     sentenceRegion(page).getByText('Use at most 48 words and punctuation marks combined'),
   ).toBeInViewport();
 });
+
+test('using the last analysis in the editor offers statistics after saving and reports the new balance', async ({
+  page,
+}) => {
+  let calls = 0;
+  await page.addInitScript(() => localStorage.setItem('mock-analytics-consent', 'off'));
+  await page.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({
+      json: route.request().headers()['x-analyzer-statistics']
+        ? {
+            analysis: 4,
+            random_sentence: 30,
+            explanation: 20,
+            limits: { analysis: 20, random_sentence: 30, explanation: 20 },
+          }
+        : {
+            analysis: 1 - calls,
+            random_sentence: 20,
+            explanation: 10,
+            sharingAvailable: calls ? ['analysis'] : [],
+          },
+    }),
+  );
+  await page.route('**/api/analyzer', (route) => {
+    calls++;
+    return route.fulfill({ json: result });
+  });
+  await page.goto(editorUrl);
+  await startAnalysis(page);
+  await expect(analyze(page)).toBeHidden();
+  await expect(tag(page, 'verb').first()).toBeVisible();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('You’ve used all your analyses');
+  const beforeSharing = await storedSentences(page);
+  await dialog.getByRole('button', { name: 'Share usage statistics' }).click();
+  await expect(page.getByText('Analyses remaining: 4')).toBeVisible();
+  expect(await storedSentences(page)).toEqual(beforeSharing);
+  expect(calls).toBe(1);
+});

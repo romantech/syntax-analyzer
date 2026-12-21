@@ -125,9 +125,6 @@ test('analyzer endpoints use the same quota IP policy', async (context) => {
                   counts.analysis,
                   counts.random_sentence,
                   counts.explanation,
-                  counts.analysis,
-                  counts.random_sentence,
-                  counts.explanation,
                 ]
               : 1;
           },
