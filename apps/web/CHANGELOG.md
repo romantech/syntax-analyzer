@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.21.0](https://github.com/romantech/syntax-analyzer/compare/v1.20.0...v1.21.0) (2026-12-22)
+
+
+### Features
+
+* offer usage statistics sharing when AI credits run out ([#492](https://github.com/romantech/syntax-analyzer/issues/492)) ([faaec5e](https://github.com/romantech/syntax-analyzer/commit/faaec5e43a968cb1b2991f072fb6eed0f318bb99)), closes [#488](https://github.com/romantech/syntax-analyzer/issues/488)
+
+
+### Bug Fixes
+
+* **web:** balance stacked syntax tag spacing ([#494](https://github.com/romantech/syntax-analyzer/issues/494)) ([943629b](https://github.com/romantech/syntax-analyzer/commit/943629baf796e0df77f1118859e0ab8b1e8544b1)), closes [#479](https://github.com/romantech/syntax-analyzer/issues/479)
+* **web:** keep stacked syntax labels aligned with the chevron ([#493](https://github.com/romantech/syntax-analyzer/issues/493)) ([6007375](https://github.com/romantech/syntax-analyzer/commit/6007375872d6012d8db31c1408ab02d515953e2b))
+* **web:** prevent toasts from tinting the iOS Safari toolbar ([#490](https://github.com/romantech/syntax-analyzer/issues/490)) ([13a467d](https://github.com/romantech/syntax-analyzer/commit/13a467dfdb6369b4fc53582266ef8c31c12525ad))
+
 ## [1.20.0](https://github.com/romantech/syntax-analyzer/compare/v1.19.0...v1.20.0) (2026-12-20)
 
 
