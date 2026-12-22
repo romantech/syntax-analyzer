@@ -79,9 +79,13 @@ $token-initial-pos-factor: 1; // 첫번째 토큰과 글자 사이 간격 (낮�
   font-weight: 600;
   line-height: 1.25;
 
-  &[data-abbreviated] {
+  &[data-abbreviated],
+  &:lang(zh-Hans) {
     // Center the visible glyphs while keeping the label and hit area the same size.
     --constituent-label-content-offset: 0.5px;
+  }
+
+  &[data-abbreviated] {
     font-weight: 500;
 
     &:not(:only-child, [data-measure-baseline]) {
@@ -274,6 +278,11 @@ button.constituent-label,
         calc(var(--constituent-label-surface-inset) + 0.25rem),
         calc((var(--constituent-label-size) - 1lh) / 2)
       );
+
+      &:where(:lang(zh-Hans):not([data-abbreviated])) {
+        // Add space below the last label without pulling it toward the row above.
+        padding-block-start: var(--constituent-label-padding-block);
+      }
     }
   }
 
@@ -283,7 +292,7 @@ button.constituent-label,
     text-wrap: balance;
 
     + .constituent-label[data-static-label] {
-      margin-block-start: -0.4375rem;
+      margin-block-start: calc(-0.4375rem + var(--detail-label-offset, 0px));
     }
   }
 }
@@ -295,13 +304,40 @@ button.constituent-label,
 }
 
 @media (max-width: 61.99em), (pointer: coarse) {
+  $label-top: -12px;
+
   .constituent {
     --constituent-label-size: 44px;
     --constituent-grouped-label-min-width: 44px;
     --constituent-label-surface-inset: 8px;
-    --constituent-label-top-offset: -12px;
+    --constituent-label-top-offset: #{$label-top};
     --constituent-height: 2.75rem;
     --token-spacing: 2.75rem;
+  }
+
+  .constituent[data-stacked-labels]:has(> .constituent-labels[data-disclosure]) {
+    // Keep the 44px hit area clear of the detail text as the gap shrinks.
+    $lift: 6px;
+
+    // Leave room for child labels and keep the connector centered on the first row.
+    &.token-group:not([data-token-group-lv="1"]) {
+      --constituent-label-top-offset: #{$label-top + $lift};
+    }
+
+    > .constituent-labels {
+      --detail-label-offset: #{$lift - 3px};
+      margin-block-start: -$lift;
+
+      &::before {
+        top: calc(var(--constituent-label-surface-inset) + #{$lift});
+      }
+
+      .constituent-label[aria-expanded],
+      .constituent-label[data-split-disclosure] > button {
+        padding-block: calc(var(--label-padding-start) + #{$lift})
+          calc(var(--label-padding-end) - #{$lift});
+      }
+    }
   }
 
   .constituent-label-content
