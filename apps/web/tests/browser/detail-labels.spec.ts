@@ -828,6 +828,93 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
+test('stacked prepositional object fits the phrase without clipping', async ({
+  page,
+  isMobile,
+}) => {
+  const sentence = 'Why do people overlook the small print on a lease ?'.split(' ');
+  const lease = segment(
+    8,
+    10,
+    ['prepositional object', 'noun phrase'],
+    [segment(8, 9, ['determiner'])],
+  );
+  const segments = [
+    segment(2, 3, ['subject']),
+    segment(3, 4, ['verb']),
+    segment(4, 7, ['object', 'noun phrase']),
+    segment(7, 10, ['prepositional phrase'], [lease]),
+  ];
+  const region = await openAnalysis(page, {
+    id: 'lease',
+    source: 'user',
+    createdAt: '2026-12-19T00:00:00.000Z',
+    sentence,
+    isAnalyzedByGPT: true,
+    rootSegment: segment(0, sentence.length, [], segments),
+  });
+  const baseline = await wordLayout(region);
+  const group = region.locator('[data-segment-begin="8"][data-segment-end="10"]');
+  const card = group.locator(':scope > .constituent-labels');
+  const disclosure = card.getByRole('button', { name: /전치사 목적어 상세 태그/ });
+  const role = card.getByText('전치사 목적어', { exact: true });
+
+  async function expectStackedCard() {
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
+    await expect(card.getByText('명사구', { exact: true })).toBeVisible();
+    await expectCardLayout(region);
+    expect(await wordLayout(region)).toEqual(baseline);
+    const { lines, caret, lower, frame, bounds } = await card.evaluate((element) => {
+      const [first, last] = element.querySelectorAll('.constituent-label');
+      const text = first.querySelector('button') ?? first;
+      const icon = first.querySelector('svg');
+      if (!text.firstChild || !icon || !element.parentElement)
+        throw new Error('Missing disclosure');
+      const range = document.createRange();
+      range.selectNodeContents(text.firstChild);
+      const lines = [...range.getClientRects()];
+      range.selectNodeContents(last);
+      return {
+        lines,
+        caret: icon.getBoundingClientRect(),
+        lower: range.getBoundingClientRect(),
+        frame: element.getBoundingClientRect(),
+        bounds: element.parentElement.getBoundingClientRect(),
+      };
+    });
+    expect(lines).toHaveLength(isMobile ? 2 : 1);
+    expect(lower.top).toBeGreaterThan(caret.bottom);
+    expect(lower.left - frame.left).toBeCloseTo(frame.right - lower.right, 1);
+    if (!isMobile) {
+      expect(caret.left).toBeGreaterThanOrEqual(lines[0].right);
+      expect(caret.top).toBeLessThan(lines[0].bottom);
+      expect(frame.left).toBeGreaterThan(bounds.left);
+      expect(frame.right).toBeLessThan(bounds.right);
+    }
+  }
+
+  await region.getByRole('button', { name: '전체 태그 펼치기' }).press('Enter');
+  await expectStackedCard();
+  await region.getByRole('button', { name: '전체 태그 접기' }).press('Enter');
+  expect(await wordLayout(region)).toEqual(baseline);
+  await region.getByRole('button', { name: /전치사구 상세 태그/ }).press('Enter');
+  if (isMobile) {
+    await expectDisclosureSize(disclosure, isMobile);
+    await role.tap();
+    await expect(page.getByRole('tooltip')).toBeVisible();
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
+    await disclosure.tap();
+  } else {
+    await disclosure.press('Enter');
+  }
+  await expectStackedCard();
+
+  await page.getByRole('switch', { name: '약칭' }).press('Space');
+  await expect(card.locator('.constituent-label')).toHaveText(['prp.o.', 'n.phr']);
+  await expectCardLayout(region);
+  expect(await wordLayout(region)).toEqual(baseline);
+});
+
 test('a wrapped detail fits the widest line without extra side padding', async ({ page }) => {
   const region = await openAnalysis(page, dawnAnalysis(['At', '5']));
   await region.getByRole('button', { name: '부사어 상세 태그 (1~2 단어)' }).click();
