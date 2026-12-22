@@ -895,6 +895,14 @@ test('stacked prepositional object fits the phrase without clipping', async ({
 
   await region.getByRole('button', { name: '전체 태그 펼치기' }).press('Enter');
   await expectStackedCard();
+  if (isMobile) {
+    const phrase = card.getByRole('button', { name: '명사구', exact: true });
+    // The top of the second line used to trigger the disclosure row above it.
+    await phrase.tap({ position: { x: 16, y: 6 } });
+    await expect(page.getByRole('tooltip')).toContainText('명사와 그와 관련된 수식어');
+    await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
+    await phrase.tap();
+  }
   await region.getByRole('button', { name: '전체 태그 접기' }).press('Enter');
   expect(await wordLayout(region)).toEqual(baseline);
   await region.getByRole('button', { name: /전치사구 상세 태그/ }).press('Enter');
