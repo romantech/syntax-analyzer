@@ -247,6 +247,13 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 - Vercel **Production**에만 `VITE_POSTHOG_PROJECT_TOKEN`과 `VITE_POSTHOG_HOST=https://eu.i.posthog.com`을 설정하고 다시 배포한다. 두 값은 브라우저에 공개되므로 `phc_`로 시작하는 공개 프로젝트 토큰만 사용한다. Preview에도 설정하면 실제 데이터가 전송될 수 있다.
 - 수집을 중단하려면 토큰을 제거하고 다시 배포한다. 기존 탭과 캐시된 앱은 새 빌드로 갱신될 때까지 전송할 수 있다.
 
+#### 오류 추적용 소스맵
+
+- Vercel **Production**에 `POSTHOG_PROJECT_ID`(EU 프로젝트의 숫자 ID)와 `POSTHOG_API_KEY`(해당 프로젝트의 Error tracking 쓰기 권한을 가진 개인 API 키)를 설정한다. 키는 Sensitive로 저장하고 `VITE_` 접두사를 붙이지 않는다.
+- 두 값이 있으면 운영 빌드에서 [PostHog 플러그인](https://posthog.com/docs/error-tracking/upload-source-maps/vite)이 원본 소스를 포함한 소스맵을 EU 프로젝트로 전송한다. 오류 자동 수집은 별도 설정이다.
+- 업로드 실패 시 경고를 남기고 배포를 계속한다. 소스맵은 성공 여부와 관계없이 삭제한다. 배포 후 빌드 로그와 PostHog의 Error tracking → Symbol sets에서 업로드를 확인한다.
+- 로컬에서 전송 없이 확인하려면 루트에서 `VERCEL_ENV=production HOG_DRY_RUN=1 POSTHOG_API_KEY=phx_placeholder POSTHOG_PROJECT_ID=123 pnpm --filter syntax-analyzer-web build`를 실행한다. 로그에 업로드 예정 건수가 표시되고 `find apps/web/dist -name '*.map'` 결과가 비어 있어야 한다.
+
 #### 지역별 동의 배너
 
 - 브라우저에 저장된 선택을 우선한다. 설정을 읽을 수 없거나 값이 잘못되면 수집하지 않는다.

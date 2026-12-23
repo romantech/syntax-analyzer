@@ -60,6 +60,7 @@
     "@babel/core": "^7.29.17",
     "@biomejs/biome": "catalog:",
     "@playwright/test": "1.65.1",
+    "@posthog/rollup-plugin": "^2.0.1",
     "@rolldown/plugin-babel": "^0.3.2",
     "@tanstack/react-query-devtools": "^5.108.7",
     "@types/node": "catalog:",

@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import posthog from '@posthog/rollup-plugin';
 import babel from '@rolldown/plugin-babel';
 import react from '@vitejs/plugin-react';
 import { visualizer } from 'rollup-plugin-visualizer';
@@ -14,6 +15,17 @@ export default defineConfig(({ command, isPreview, mode }) => ({
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   plugins: [
     react(),
+    command === 'build' &&
+      mode === 'production' &&
+      process.env.VERCEL_ENV === 'production' &&
+      Boolean(process.env.POSTHOG_API_KEY) &&
+      Boolean(process.env.POSTHOG_PROJECT_ID) &&
+      (posthog({
+        personalApiKey: process.env.POSTHOG_API_KEY,
+        projectId: process.env.POSTHOG_PROJECT_ID,
+        host: 'https://eu.posthog.com',
+        sourcemaps: { releaseMode: 'symbol-set', deleteAfterUpload: true, failOnError: false },
+      }) as unknown as PluginOption),
     command === 'serve' && babel({ presets: ['jotai-babel/preset'] }),
     command === 'serve' && mode === 'mock' && mockAnalyzer(process.env.MOCK_API_SCENARIO),
     mode === 'analyze' ? (visualizer() as unknown as PluginOption) : undefined,
@@ -32,6 +44,7 @@ export default defineConfig(({ command, isPreview, mode }) => ({
           ? {
               // 온라인에서 새로고침하면 최신 앱을 받고, 오프라인에서는 저장된 앱을 연다.
               directoryIndex: null,
+              sourcemap: false,
               navigateFallback: null,
               // Skip the recorder download when replay is disabled.
               globIgnores: ['**/session-replay-*.js'],
