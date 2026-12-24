@@ -8,6 +8,31 @@ function waitForEvent(page: Page, event: string) {
   );
 }
 
+async function raiseErrors(page: Page) {
+  await page.evaluate(() => {
+    window.dispatchEvent(new ErrorEvent('error', { error: new Error('CanaryError') }));
+    window.dispatchEvent(
+      new PromiseRejectionEvent('unhandledrejection', {
+        promise: Promise.resolve(),
+        reason: 'CanaryRejection',
+      }),
+    );
+  });
+}
+
+async function collectExceptions(page: Page, sharing: string) {
+  await page.addInitScript((mode) => {
+    localStorage.setItem('mock-analytics-consent', `${mode}:${crypto.randomUUID()}`);
+  }, sharing);
+  const exceptions: Request[] = [];
+  await page.route('**/api/mock-analytics', (route) => {
+    const request = route.request();
+    if (request.postDataJSON().batch[0].event === '$exception') exceptions.push(request);
+    return route.abort();
+  });
+  return exceptions;
+}
+
 async function choose(
   page: Page,
   action: 'Save' | 'Cancel' | 'Allow sharing' | 'Stop sharing' | 'Stop replay',
@@ -72,10 +97,13 @@ test('no collection during policy lookup or before an explicit choice, including
   const banner = page.getByRole('region', { name: 'Help us improve' });
   const input = page.getByRole('textbox', { name: 'English sentence' });
   await input.fill('We stayed.');
+  await raiseErrors(page);
   await analyze(page);
   await expect(input).toBeEnabled();
   await expect(banner).toBeHidden();
   pending.resolve();
+  await expect(banner).toBeVisible();
+  await raiseErrors(page);
   await banner.getByRole('button', { name: 'Customize' }).click();
   const dialog = page.getByRole('alertdialog');
   await expect(dialog.getByRole('checkbox').first()).not.toBeChecked();
@@ -83,12 +111,127 @@ test('no collection during policy lookup or before an explicit choice, including
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await banner.getByRole('button', { name: 'Decline' }).click();
   await expect(banner).toBeHidden();
+  await raiseErrors(page);
   await page.reload();
   await input.fill('We stayed.');
   await analyze(page);
   await expect(input).toBeEnabled();
   await expect(banner).toBeHidden();
   expect(sent).toEqual([]);
+});
+
+for (const sharing of ['stats', 'replay']) {
+  test(`reports exceptions once with ${sharing} and only sends mapped app frames`, async ({
+    page,
+    context,
+  }) => {
+    const exceptions = await collectExceptions(page, sharing);
+    const replay: string[] = [];
+    page.on('request', (request) => {
+      if (/session-replay|mock-posthog/.test(request.url())) replay.push(request.url());
+    });
+    const view = waitForEvent(page, '$pageview');
+    await page.goto('/analyzer?CanaryQuery#CanaryHash');
+    const { session_id, distinct_id } = (await view).postDataJSON().batch[0];
+    const input = page.getByRole('textbox', { name: 'English sentence' });
+    await expect(input).toBeVisible();
+    if (sharing === 'replay')
+      await expect.poll(() => replay.some((url) => url.includes('mock-posthog'))).toBe(true);
+
+    await page.evaluate(() => {
+      const file = `${location.origin}/assets/app-12345678.js`;
+      Object.assign(window, {
+        _posthogChunkIds: {
+          [`Error\n    at ${file}:1:2`]: '01234567-89ab-4cde-8123-456789abcdef',
+          [`@${location.origin}/assets/CanaryId-12345678.js:1:2`]: 'CanaryChunk',
+        },
+      });
+      const error = new TypeError('CanarySentence', {
+        cause: new AggregateError([new Error('CanaryResult')], 'CanaryCause'),
+      });
+      Object.assign(error, {
+        request: { body: 'CanaryRequest' },
+        response: { data: 'CanaryResponse' },
+      });
+      error.stack = [
+        'TypeError: CanaryMessage',
+        `    at CanaryFunction (${file}?CanaryQuery#CanaryHash:12:34)`,
+        `CanaryCaller@${file}:5:6`,
+        `@${location.origin}/editor/user/CanaryId:1:2`,
+        `@${location.origin}/assets/CanaryId-12345678.js:1:2`,
+        '    at https://example.org/assets/CanaryRemote-12345678.js:1:2',
+      ].join('\n');
+      setTimeout(() => {
+        throw error;
+      });
+      Promise.reject(Object.assign(new Error('CanaryRejection'), { name: 'CanaryName' }));
+    });
+    await expect.poll(() => exceptions.length).toBe(2);
+    await input.fill('We stayed.');
+    const other = await context.newPage();
+    await other.goto('/analyzer');
+    await choose(other, 'Stop sharing');
+    await raiseErrors(page);
+    await other.close();
+    await expect(input).toHaveValue('We stayed.');
+    if (sharing === 'stats') expect(replay).toEqual([]);
+    expect(exceptions).toHaveLength(2);
+    for (const request of exceptions) {
+      expect(request.postData()).not.toContain('Canary');
+      expect(request.headers().referer).toBeUndefined();
+      expect(request.postDataJSON().batch[0]).toMatchObject({ session_id, distinct_id });
+    }
+    const errors = exceptions.map(
+      (request) => request.postDataJSON().batch[0].properties.$exception_list,
+    );
+    const frame = {
+      platform: 'web:javascript',
+      function: '?',
+      filename: new URL('/assets/app-12345678.js', page.url()).href,
+      chunk_id: '01234567-89ab-4cde-8123-456789abcdef',
+      in_app: true,
+    };
+    expect(
+      errors
+        .flat()
+        .map((e) => e.type)
+        .sort(),
+    ).toEqual(['Error', 'TypeError']);
+    for (const [error] of errors) expect(error.mechanism.handled).toBe(false);
+    expect(errors.flat().find((e) => e.type === 'TypeError').stacktrace).toEqual({
+      type: 'raw',
+      frames: [
+        { ...frame, lineno: 5, colno: 6 },
+        { ...frame, lineno: 12, colno: 34 },
+      ],
+    });
+  });
+}
+
+test('React reports a caught render failure once even when the same error reaches window', async ({
+  page,
+}) => {
+  const exceptions = await collectExceptions(page, 'stats');
+  await page.route('**/features/syntax-analyzer/pages/syntax-analyzer.tsx*', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `
+        const error = new RangeError('CanaryRender');
+        export default function Broken() { throw error; }
+        window.reportAgain = () => window.dispatchEvent(new ErrorEvent('error', { error }));
+      `,
+    }),
+  );
+  await page.goto('/analyzer');
+  await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+  await expect.poll(() => exceptions.length).toBe(1);
+  await page.evaluate(() => Reflect.get(window, 'reportAgain')());
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  expect(exceptions).toHaveLength(1);
+  expect(exceptions[0].postData()).not.toContain('Canary');
+  expect(exceptions[0].postDataJSON().batch[0].properties.$exception_list).toMatchObject([
+    { type: 'RangeError', mechanism: { handled: true } },
+  ]);
 });
 
 test('a required choice starts replay only after accepting and updates other tabs', async ({
