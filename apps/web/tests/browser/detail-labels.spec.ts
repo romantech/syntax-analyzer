@@ -731,14 +731,21 @@ test('detail disclosure blends word colors when opening and closing', async ({ p
       if (!word) throw new Error('Missing word');
       const before = getComputedStyle(word).color;
       button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
-      await new Promise(requestAnimationFrame);
-
-      const transition = word
-        .getAnimations()
-        .find(
-          (animation) =>
-            animation instanceof CSSTransition && animation.transitionProperty === 'color',
-        );
+      // Check after React's click update, before a slow frame can miss the short transition.
+      await Promise.resolve();
+      const colorTransition = () =>
+        word
+          .getAnimations()
+          .find(
+            (animation) =>
+              animation instanceof CSSTransition && animation.transitionProperty === 'color',
+          );
+      const deadline = performance.now() + 5000;
+      let transition = colorTransition();
+      while (!transition && performance.now() < deadline) {
+        await new Promise(requestAnimationFrame);
+        transition = colorTransition();
+      }
       if (!transition) throw new Error('Missing word color transition');
       transition.pause();
       transition.currentTime = Number(transition.effect?.getTiming().duration) / 2;
