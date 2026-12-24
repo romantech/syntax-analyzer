@@ -250,7 +250,7 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 #### 오류 추적용 소스맵
 
 - Vercel **Production**에 `POSTHOG_PROJECT_ID`(EU 프로젝트의 숫자 ID)와 `POSTHOG_API_KEY`(해당 프로젝트의 Error tracking 쓰기 권한을 가진 개인 API 키)를 설정한다. 키는 Sensitive로 저장하고 `VITE_` 접두사를 붙이지 않는다.
-- 두 값이 있으면 운영 빌드에서 [PostHog 플러그인](https://posthog.com/docs/error-tracking/upload-source-maps/vite)이 원본 소스를 포함한 소스맵을 EU 프로젝트로 전송한다. 오류 자동 수집은 별도 설정이다.
+- 두 값이 있으면 운영 빌드에서 [PostHog 플러그인](https://posthog.com/docs/error-tracking/upload-source-maps/vite)이 원본 소스를 포함한 소스맵을 EU 프로젝트로 전송한다. 업로드 설정은 이용 통계 공유 여부에 영향을 주지 않는다.
 - 업로드 실패 시 경고를 남기고 배포를 계속한다. 소스맵은 성공 여부와 관계없이 삭제한다. 배포 후 빌드 로그와 PostHog의 Error tracking → Symbol sets에서 업로드를 확인한다.
 - 로컬에서 전송 없이 확인하려면 루트에서 `VERCEL_ENV=production HOG_DRY_RUN=1 POSTHOG_API_KEY=phx_placeholder POSTHOG_PROJECT_ID=123 pnpm --filter syntax-analyzer-web build`를 실행한다. 로그에 업로드 예정 건수가 표시되고 `find apps/web/dist -name '*.map'` 결과가 비어 있어야 한다.
 
@@ -265,6 +265,8 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 
 - **이용 통계**는 `/`, `/analyzer`, `/editor`의 조회·이탈과 체류 시간, 유입 도메인, 기기 유형, GeoIP 추정 위치, 웹 성능(`$web_vitals`)을 포함한다. 탭마다 임시 ID를 사용하며 새로고침하면 ID가 바뀐다.
 - 통계에는 입력 문장, 분석 결과, 번역·해설, 오류 원문, 문장 ID, 쿼리와 해시를 보내지 않는다. **화면 활동 기록**은 화면 구조, 클릭 위치와 스크롤을 기록하며 텍스트와 입력값은 가린다. 콘솔 로그와 네트워크 본문·헤더는 기록하지 않는다.
+- **이용 통계**가 켜져 있으면 처리되지 않은 브라우저 예외와 Promise 거부, React 오류 경계가 처리한 렌더링 오류를 [`$exception`](https://posthog.com/docs/error-tracking/capture)으로 보낸다. 같은 오류 객체는 한 번만 보낸다. 녹화 SDK의 오류 자동 수집은 끈다.
+- 오류에는 표준 오류 유형과 처리 여부를 기록한다. 소스맵 플러그인이 등록한 같은 출처의 앱 파일만 파일명·청크 ID·줄·열을 덧붙인다. 메시지, 중첩 오류, 함수명, 요청·응답 본문은 제외한다. 알 수 없는 유형은 `Error`로 기록한다.
 
 분석기와 편집기의 AI 분석 요청(`analysis_requested`)에는 화면과 언어를 기록한다. 요청당 결과는 최대 한 건이며 공유 중단이나 탭 종료로 누락될 수 있다.
 
@@ -275,12 +277,22 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 | `analysis_save_failed`    | 응답을 받았지만 브라우저에 저장하지 못했을 때      |
 | `analysis_skipped`        | 편집 중 변경 등으로 편집기가 결과 적용을 건너뛸 때 |
 
+#### 오류 추적 로컬 검증
+
+`pnpm --filter syntax-analyzer-web test:browser product-analytics.spec.ts`로 Chrome과 모바일 WebKit에서 확인한다.
+
+- 지역 판별 중, 선택 전, 거부 후, 다른 탭에서 공유 중단 후에 오류 요청이 없어야 한다.
+- 통계만 켜면 녹화 모듈을 내려받지 않고, 녹화 여부와 관계없이 예외당 요청이 한 건이어야 한다.
+- 목 요청 본문 전체에 민감한 예시 문자열이 없어야 한다. 전송을 차단해도 추가 오류 요청 없이 분석기 입력과 오류 화면이 동작해야 한다.
+
 #### 배포 후 확인
 
 1. 새 브라우저 프로필에서 `GET /api/analytics-policy`가 SPA의 HTML 대신 지역에 맞는 JSON을 반환하는지 확인한다. 사전 동의 지역에서는 선택 전 PostHog 요청이 없어야 한다.
 2. 상단 방패 버튼이나 모바일 더보기 메뉴의 **서비스 개선 설정**에서 **이용 통계**만 켠다. 합성 문장을 분석하고 편집기로 이동한다. 네트워크 탭에서 EU 주소로 전송된 `$pageview`, `analysis_requested`, `analysis_saved`, `$pageleave`, 편집기 `$pageview`의 응답과 세션 ID를 확인한다.
 3. PostHog Activity에서 이벤트 UUID를 대조하고 Web Analytics에서 경로별 조회와 체류 시간을 확인한다. **화면 활동 기록**을 켜고 Replay에서 문장·해설·입력값이 가려지는지 확인한다.
-4. **화면 활동 기록**만 끄면 녹화가 중단되고 **이용 통계**를 끄면 두 기능이 모두 중단되는지 확인한다. Vercel Web Analytics와 Speed Insights는 이 설정과 별개다.
+4. **화면 활동 기록**만 끄고 앱 번들에서 테스트 오류를 한 번 발생시킨다. 개발자 도구에서 현재 배포의 `/assets/vercel-analytics-*.js`와 `redactPageUrl`의 내보내기 이름을 확인한다. 예를 들어 이름이 `t`라면 콘솔에서 `const { t: redact } = await import('실제 번들 경로')` 실행 후 `setTimeout(() => redact({ url: 'invalid' }))`를 실행한다. 콘솔에서 직접 던진 오류에는 앱 파일 위치가 없다.
+5. 네트워크 탭에서 `$exception` 한 건의 청크 ID와 위치를 확인한다. PostHog Error tracking에서 같은 이벤트의 스택이 `apps/web/src/lib/vercel-analytics.ts`의 `new URL` 호출 줄로 복원되는지 확인한다.
+6. **이용 통계**를 끄면 오류를 포함한 통계와 녹화가 모두 중단되는지 확인한다. Vercel Web Analytics와 Speed Insights는 이 설정과 별개다.
 
 ## 배포 전후 확인
 

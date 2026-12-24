@@ -10,7 +10,7 @@ import { RouterProvider } from 'react-router';
 
 import '@/i18n';
 
-import { analyticsEnabled, syncPage } from '@/lib/product-analytics';
+import { analyticsEnabled, syncPage, trackException } from '@/lib/product-analytics';
 import { ConfiguredQueryProvider } from '@/lib/react-query';
 import { AppToaster } from '@/lib/toast';
 import { redactPageUrl } from '@/lib/vercel-analytics';
@@ -29,7 +29,9 @@ if (analyticsEnabled) {
   });
 }
 
-createRoot(rootElement).render(
+createRoot(rootElement, {
+  onCaughtError: analyticsEnabled ? (error) => trackException(error, true) : undefined,
+}).render(
   <StrictMode>
     <Analytics beforeSend={redactPageUrl} />
     <SpeedInsights beforeSend={redactPageUrl} />

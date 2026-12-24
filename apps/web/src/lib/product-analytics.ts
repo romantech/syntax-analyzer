@@ -2,6 +2,7 @@ import type { AxiosError } from 'axios';
 import type { Metric } from 'web-vitals';
 import i18n, { getActiveLanguage } from '@/i18n';
 import { redactPageUrl } from './vercel-analytics';
+import { exceptionProperties } from './web-exception';
 
 const mock = import.meta.env.DEV && import.meta.env.MODE === 'mock';
 const token = mock ? 'phc_mock' : import.meta.env.VITE_POSTHOG_PROJECT_TOKEN;
@@ -176,7 +177,27 @@ async function loadPolicy() {
   syncSharing();
 }
 
+const reported = new WeakSet<object>();
+
+export function trackException(error: unknown, handled: boolean) {
+  try {
+    const active = currentSession();
+    if (!active) return;
+    if (typeof error === 'object' && error !== null) {
+      if (reported.has(error)) return;
+      reported.add(error);
+    }
+    const properties = exceptionProperties(error, handled);
+    if (active !== currentSession()) return;
+    send(active.id, recorder?.sessionId() ?? active.sessionId, '$exception', properties);
+  } catch {
+    // A throwing error getter or a blocked request must not trigger another exception.
+  }
+}
+
 if (analyticsEnabled) {
+  window.addEventListener('error', (event) => trackException(event.error, false));
+  window.addEventListener('unhandledrejection', (event) => trackException(event.reason, false));
   window.addEventListener('storage', (event) => {
     if (event.key === sharingKey) updateSharing(event.oldValue, event.newValue);
     if (event.key === null) syncSharing();
