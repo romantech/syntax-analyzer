@@ -1,5 +1,5 @@
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { type InferType, ValidationError } from 'yup';
 
@@ -27,6 +27,12 @@ import {
 import { showToast } from '@/lib/toast';
 import { getSyntaxEditorPath, router } from '@/routes';
 import { useQuotaPrompt } from '../components/quota-sharing';
+import {
+  clearAnalyzerDraft,
+  readAnalyzerDraft,
+  subscribeAnalyzerDraftClear,
+  writeAnalyzerDraft,
+} from '../helpers/analyzer-session';
 import { tokenizeAnalysisSentence } from '../helpers/tokenize-analysis-sentence';
 import { addSentenceFormSchema } from '../schemes/analysis-form-schema';
 
@@ -50,11 +56,35 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
 
   const form = useForm({
     resolver: yupResolver(createAnalysisFormSchema),
-    defaultValues: createAnalysisFormSchema.cast({}),
+    defaultValues: { ...createAnalysisFormSchema.cast({}), sentence: readAnalyzerDraft() },
   });
 
+  const { clearErrors, getValues, handleSubmit, resetField, setError, setFocus, setValue, watch } =
+    form;
+
+  useEffect(() => {
+    const { unsubscribe } = watch(({ sentence }) => {
+      writeAnalyzerDraft(sentence ?? '');
+    });
+    return unsubscribe;
+  }, [watch]);
+
+  useEffect(
+    () =>
+      subscribeAnalyzerDraftClear((expectedDraft) => {
+        if (expectedDraft === undefined || getValues('sentence') === expectedDraft) {
+          resetField('sentence', { defaultValue: '' });
+        }
+      }),
+    [getValues, resetField],
+  );
+
   const { mutate, isPending } = useCreateAnalysisMutation({
-    onMutate: () => ({ location: router.state.location, finish: trackAnalysis('analyzer') }),
+    onMutate: () => ({
+      draft: getValues('sentence'),
+      location: router.state.location,
+      finish: trackAnalysis('analyzer'),
+    }),
     onError: (error, _variables, request) => request?.finish?.(error),
     onSuccess: (data, _variables, request) => {
       const receivedAt = performance.now();
@@ -63,6 +93,7 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
       request?.finish?.(saved ? 'saved' : 'storage-error', receivedAt);
       if (!saved) return;
 
+      clearAnalyzerDraft(request?.draft);
       showToast({ title: i18n.t('analyzer.success'), status: 'success', duration: 4000 });
 
       // Going back to the analyzer creates a new location even at the same URL.
@@ -81,8 +112,6 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
     },
     meta: { invalidateQueries: REMAINING_COUNT_BASE_KEY },
   });
-
-  const { clearErrors, getValues, handleSubmit, resetField, setError, setFocus, setValue } = form;
 
   const onSubmit = handleSubmit(({ sentence }) => {
     if (canAnalyze) setConfirmation({ action: 'analyze', sentence });
@@ -125,7 +154,7 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
         break;
       case 'add':
         if (!saveUserAnalysis(generateAnalysis(sentence, 'user'))) break;
-        resetField('sentence');
+        clearAnalyzerDraft();
         onSentenceAdded();
         showToast({ title: i18n.t('analyzer.added'), status: 'success' });
         break;
