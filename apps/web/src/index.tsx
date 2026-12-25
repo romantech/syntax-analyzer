@@ -10,7 +10,12 @@ import { RouterProvider } from 'react-router';
 
 import '@/i18n';
 
-import { analyticsEnabled, syncPage, trackException } from '@/lib/product-analytics';
+import {
+  analyticsEnabled,
+  syncPage,
+  syncSharingBannerRoute,
+  trackException,
+} from '@/lib/product-analytics';
 import { ConfiguredQueryProvider } from '@/lib/react-query';
 import { AppToaster } from '@/lib/toast';
 import { redactPageUrl } from '@/lib/vercel-analytics';
@@ -24,7 +29,8 @@ if (!rootElement) {
 }
 
 if (analyticsEnabled) {
-  router.subscribe(({ navigation }) => {
+  router.subscribe(({ location, navigation }) => {
+    syncSharingBannerRoute(location.pathname, navigation.state === 'idle');
     if (navigation.state === 'idle') syncPage();
   });
 }

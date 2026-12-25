@@ -80,9 +80,10 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test('no collection during policy lookup or before an explicit choice, including on failure', async ({
+test('no collection during policy lookup or before choice, and banner waits 5s after first saved result', async ({
   page,
 }) => {
+  await page.clock.install();
   const pending = Promise.withResolvers<void>();
   const sent: string[] = [];
   page.on('request', (request) => {
@@ -98,11 +99,60 @@ test('no collection during policy lookup or before an explicit choice, including
   const input = page.getByRole('textbox', { name: 'English sentence' });
   await input.fill('We stayed.');
   await raiseErrors(page);
+  await page.getByRole('main').getByRole('button', { name: 'Analyze', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel', exact: true }).click();
   await analyze(page);
   await expect(input).toBeEnabled();
   await expect(banner).toBeHidden();
   pending.resolve();
+  await page.clock.fastForward(6000);
+  await expect(banner).toBeHidden();
+  await raiseErrors(page);
+
+  // Storage failure must not trigger the banner.
+  await page.unroute('**/api/analyzer');
+  await page.route('**/api/analyzer', (route) =>
+    route.fulfill({ json: { ...editorSamples[0], source: 'user' } }),
+  );
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Object.assign(window, { __restoreSetItem: () => (Storage.prototype.setItem = write) });
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'userAnalysisList') throw new Error('storage error');
+      write.call(this, key, value);
+    };
+  });
+  await analyze(page);
+  await expect(page).toHaveURL(/\/analyzer/);
+  await page.clock.fastForward(6000);
+  await expect(banner).toBeHidden();
+  await page.evaluate(() => Reflect.get(window, '__restoreSetItem')());
+
+  // Viewing a sample sentence must not trigger the banner.
+  await page.goto('/editor/sample/1');
+  await expect(page.getByRole('region', { name: 'Sentence' })).toBeVisible();
+  await page.clock.fastForward(6000);
+  await expect(banner).toBeHidden();
+
+  // First saved analysis from analyzer shows the banner 5s after the result is displayed.
+  await page.goto('/analyzer');
+  await input.fill('We stayed.');
+  const analysisPending = Promise.withResolvers<void>();
+  await page.unroute('**/api/analyzer');
+  await page.route('**/api/analyzer', async (route) => {
+    await analysisPending.promise;
+    await route.fulfill({ json: { ...editorSamples[0], source: 'user' } });
+  });
+  await analyze(page);
+  await expect(banner).toBeHidden();
+  analysisPending.resolve();
+  await expect(page).toHaveURL(/\/editor\/user\//);
+  await expect(page.getByRole('region', { name: 'Sentence structure' })).toContainText('Global');
+  await page.clock.fastForward(4000);
+  await expect(banner).toBeHidden();
+  await page.clock.fastForward(1500);
   await expect(banner).toBeVisible();
+
   await raiseErrors(page);
   await banner.getByRole('button', { name: 'Customize' }).click();
   const dialog = page.getByRole('alertdialog');
@@ -113,11 +163,81 @@ test('no collection during policy lookup or before an explicit choice, including
   await expect(banner).toBeHidden();
   await raiseErrors(page);
   await page.reload();
-  await input.fill('We stayed.');
-  await analyze(page);
-  await expect(input).toBeEnabled();
+  await page.clock.fastForward(6000);
   await expect(banner).toBeHidden();
   expect(sent).toEqual([]);
+});
+
+test('editor analysis shows the banner once after 5s and leaving within 5s cancels it', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.route('**/api/analytics-policy', (route) =>
+    route.fulfill({ json: { requiresConsent: true } }),
+  );
+  const sample = editorSamples[0];
+  const record = {
+    ...sample,
+    id: 'saved-sentence',
+    source: 'user',
+    isAnalyzedByGPT: false,
+    rootSegment: { ...sample.rootSegment, constituents: [], children: [] },
+  };
+  await page.addInitScript((data) => {
+    if (!localStorage.getItem('userAnalysisList'))
+      localStorage.setItem('userAnalysisList', JSON.stringify([data]));
+  }, record);
+  const banner = page.getByRole('region', { name: 'Help us improve' });
+
+  // Leaving the result screen within 5s cancels the scheduled banner.
+  await page.route('**/api/analyzer', (route) =>
+    route.fulfill({ json: { ...sample, source: 'user' } }),
+  );
+  await page.goto('/analyzer');
+  await page.getByRole('textbox', { name: 'English sentence' }).fill('We stayed.');
+  await analyze(page);
+  await expect(page).toHaveURL(/\/editor\/user\//);
+  await expect(page.getByRole('region', { name: 'Sentence structure' })).toContainText('Global');
+  const resultUrl = page.url();
+  await page.clock.fastForward(2000);
+  await expect(banner).toBeHidden();
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Sentences', exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/analyzer/);
+  await page.clock.fastForward(5000);
+  await expect(banner).toBeHidden();
+
+  // Reopening an existing analyzed sentence does not show the banner.
+  await page.goto(resultUrl);
+  await expect(page.getByRole('region', { name: 'Sentence structure' })).toContainText('Global');
+  await page.clock.fastForward(5500);
+  await expect(banner).toBeHidden();
+
+  // Opening an existing unanalyzed sentence does not show the banner until AI analysis succeeds.
+  await page.goto('/editor/user/saved-sentence');
+  await expect(page.getByRole('region', { name: 'Sentence structure' })).toContainText('Global');
+  await page.clock.fastForward(5500);
+  await expect(banner).toBeHidden();
+
+  const editorPending = Promise.withResolvers<void>();
+  await page.unroute('**/api/analyzer');
+  await page.route('**/api/analyzer', async (route) => {
+    await editorPending.promise;
+    await route.fulfill({ json: sample });
+  });
+  await page.getByRole('button', { name: 'Analyze with AI', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Analyze', exact: true }).click();
+  await page.clock.fastForward(5500);
+  await expect(banner).toBeHidden();
+  editorPending.resolve();
+  await expect(page.getByRole('button', { name: 'Analyze with AI', exact: true })).toBeHidden();
+  await page.clock.fastForward(4000);
+  await expect(banner).toBeHidden();
+  await page.clock.fastForward(1500);
+  await expect(banner).toBeVisible();
+  await expect(banner).toHaveCount(1);
 });
 
 for (const sharing of ['stats', 'replay']) {
@@ -234,14 +354,22 @@ test('React reports a caught render failure once even when the same error reache
   ]);
 });
 
-test('a required choice starts replay only after accepting and updates other tabs', async ({
+test('a required choice starts replay only after accepting and cancels scheduled banners in other tabs', async ({
   page,
   context,
 }) => {
+  await page.clock.install();
   await context.route('**/api/analytics-policy', (route) =>
     route.fulfill({ json: { requiresConsent: true } }),
   );
+  await context.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({ json: { analysis: 10, random_sentence: 10 } }),
+  );
+  await context.route('**/api/analyzer', (route) =>
+    route.fulfill({ json: { ...editorSamples[0], source: 'user' } }),
+  );
   const other = await context.newPage();
+  await other.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
   const requests: string[] = [];
   context.on('request', (request) => {
     if (request.url().includes('/api/mock-posthog/')) requests.push(request.url());
@@ -249,14 +377,31 @@ test('a required choice starts replay only after accepting and updates other tab
   await page.goto('/analyzer');
   await other.goto('/analyzer');
   const banner = page.getByRole('region', { name: 'Help us improve' });
-  await expect(banner).toBeVisible();
   const otherBanner = other.getByRole('region', { name: 'Help us improve' });
-  await expect(otherBanner).toBeVisible();
+  await expect(banner).toBeHidden();
+  await expect(otherBanner).toBeHidden();
+
+  await page.getByRole('textbox', { name: 'English sentence' }).fill('We stayed.');
+  await analyze(page);
+  await expect(page).toHaveURL(/\/editor\/user\//);
+  await expect(page.getByRole('region', { name: 'Sentence structure' })).toContainText('Global');
+  await page.clock.fastForward(5500);
+  await expect(banner).toBeVisible();
+
+  // Start the 5s timer in the second tab, then accept in the first tab before it fires.
+  await other.getByRole('textbox', { name: 'English sentence' }).fill('We stayed.');
+  await analyze(other);
+  await expect(other).toHaveURL(/\/editor\/user\//);
+  await expect(other.getByRole('region', { name: 'Sentence structure' })).toContainText('Global');
+  await other.clock.fastForward(2000);
+  await expect(otherBanner).toBeHidden();
   expect(requests).toEqual([]);
+
   const config = page.waitForRequest('**/api/mock-posthog/array/phc_mock/config');
   await banner.getByRole('button', { name: 'Accept' }).click();
   await config;
   await expect(banner).toBeHidden();
+  await other.clock.fastForward(5500);
   await expect(otherBanner).toBeHidden();
   await choose(other, 'Stop replay');
   await other.close();
@@ -309,7 +454,7 @@ test('statistics follow consent, route history, pagehide and restoration without
   await page.goto('/analyzer?private=secret#hidden', {
     referer: 'https://news.example/private?secret',
   });
-  await expect(page.getByRole('region', { name: 'Help us improve' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Help us improve' })).toBeHidden();
   expect(events()).toEqual([]);
   await choose(page, 'Allow sharing');
   await expect.poll(() => paths('$pageview')).toEqual(['/analyzer']);
@@ -369,7 +514,7 @@ test('statistics report redacted Web Vitals without replay and stop on withdrawa
       metrics.push(request);
   });
   await page.goto('/analyzer?private=secret#hidden');
-  await expect(page.getByRole('region', { name: 'Help us improve' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Help us improve' })).toBeHidden();
   const view = waitForEvent(page, '$pageview');
   await choose(page, 'Allow sharing');
   const first = (await view).postDataJSON().batch[0];
@@ -411,15 +556,25 @@ test('statistics report redacted Web Vitals without replay and stop on withdrawa
 });
 
 test('customizing allows statistics without replay and keeps that choice', async ({ page }) => {
+  await page.clock.install();
   await page.route('**/api/analytics-policy', (route) =>
     route.fulfill({ json: { requiresConsent: true } }),
+  );
+  await page.route('**/api/analyzer', (route) =>
+    route.fulfill({ json: { ...editorSamples[0], source: 'user' } }),
   );
   const requests: string[] = [];
   page.on('request', (request) => {
     if (request.url().includes('/api/mock-posthog/')) requests.push(request.url());
   });
   await page.goto('/analyzer');
+  await page.getByRole('textbox', { name: 'English sentence' }).fill('We stayed.');
+  await analyze(page);
+  await expect(page).toHaveURL(/\/editor\/user\//);
+  await expect(page.getByRole('region', { name: 'Sentence structure' })).toContainText('Global');
   const banner = page.getByRole('region', { name: 'Help us improve' });
+  await page.clock.fastForward(5500);
+  await expect(banner).toBeVisible();
   await banner.getByRole('button', { name: 'Customize' }).click();
   const dialog = page.getByRole('alertdialog');
   await dialog.getByText('Usage statistics', { exact: true }).click();
@@ -427,7 +582,7 @@ test('customizing allows statistics without replay and keeps that choice', async
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(banner).toBeHidden();
   const firstView = waitForEvent(page, '$pageview');
-  await page.reload();
+  await page.goto('/analyzer');
   const view = (await firstView).postDataJSON().batch[0];
   await page.getByRole('textbox', { name: 'English sentence' }).fill('We stayed.');
   const event = waitForEvent(page, 'analysis_requested');

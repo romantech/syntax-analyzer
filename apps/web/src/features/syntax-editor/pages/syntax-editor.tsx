@@ -1,19 +1,21 @@
 import { Box, Flex, Grid, ScrollArea, Stack } from '@chakra-ui/react';
 import { useAtomValue } from 'jotai';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { matchPath, Navigate, useBlocker, useOutletContext } from 'react-router';
+import { matchPath, Navigate, useBlocker, useLocation, useOutletContext } from 'react-router';
 
 import { ConfirmModal, Notice, TextPlaceholder, useBeforeUnload } from '@/base';
 import {
   ControlPanel,
   isSegmentTouchedAtom,
   SyntaxParser,
+  selectedAnalysisAtom,
   TagDisplayControls,
   TagListAccordion,
   TapSelectionControls,
   useAnalysisDataLoader,
 } from '@/features/syntax-editor';
+import { scheduleSharingBanner } from '@/lib/product-analytics';
 import { getSyntaxEditorPath, SITE_URLS } from '@/routes/paths';
 import EditorAiAnalysis from '../components/editor-ai-analysis';
 import SampleStatus from '../components/sample-status';
@@ -24,7 +26,9 @@ const SENTENCE_ROW = 'minmax(4rem, 1fr)';
 
 export default function SyntaxEditor() {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   const isTouched = useAtomValue(isSegmentTouchedAtom);
+  const selectedAnalysis = useAtomValue(selectedAnalysisAtom);
   const isTapMode = useOutletContext<boolean>();
   const sentenceRegionRef = useRef<HTMLDivElement>(null);
 
@@ -62,6 +66,11 @@ export default function SyntaxEditor() {
     (userAnalysisMissing && (
       <TextPlaceholder role="status" px={2} py={3} text={t('editor.userSentenceNotFound')} />
     ));
+
+  useEffect(() => {
+    if (sentenceStatus || selectedAnalysis?.source !== 'user') return;
+    scheduleSharingBanner(selectedAnalysis.id, pathname);
+  }, [pathname, selectedAnalysis, sentenceStatus]);
 
   const sentenceRegionProps = {
     ref: sentenceRegionRef,

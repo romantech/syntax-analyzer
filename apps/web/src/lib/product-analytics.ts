@@ -31,6 +31,17 @@ let recorder: typeof import('./session-replay') | undefined;
 let requiresConsent: boolean | undefined;
 const listeners = new Set<() => void>();
 
+const SHARING_BANNER_DELAY_MS = 5000;
+
+type SharingBannerState =
+  | { status: 'idle' }
+  | { status: 'pending'; analysisId: string; path: string }
+  | { status: 'scheduled'; path: string; timer: number }
+  | { status: 'awaiting-policy'; path: string }
+  | { status: 'visible' };
+
+let sharingBanner: SharingBannerState = { status: 'idle' };
+
 function storedGrant() {
   if (!analyticsEnabled || storageFailed) return null;
   try {
@@ -67,6 +78,88 @@ export function canOfferStatistics() {
 
 export function needsSharingChoice() {
   return requiresConsent === true && storedGrant() === undefined;
+}
+
+function canDelaySharingBanner() {
+  return (
+    analyticsEnabled && !storageFailed && storedGrant() === undefined && requiresConsent !== false
+  );
+}
+
+function resetSharingBanner() {
+  if (sharingBanner.status === 'scheduled') {
+    window.clearTimeout(sharingBanner.timer);
+  }
+  sharingBanner = { status: 'idle' };
+}
+
+function cancelPendingOrScheduledBanner() {
+  if (sharingBanner.status === 'visible' || sharingBanner.status === 'idle') return;
+  resetSharingBanner();
+}
+
+function syncSharingBanner() {
+  if (!canDelaySharingBanner()) {
+    resetSharingBanner();
+    return;
+  }
+  if (sharingBanner.status === 'awaiting-policy' && requiresConsent === true) {
+    sharingBanner = { status: 'visible' };
+  }
+}
+
+export function shouldShowSharingBanner() {
+  return sharingBanner.status === 'visible' && needsSharingChoice();
+}
+
+export function prepareSharingBanner(analysisId: string, path: string) {
+  if (!canDelaySharingBanner() || sharingBanner.status === 'visible') return;
+  resetSharingBanner();
+  sharingBanner = { status: 'pending', analysisId, path };
+}
+
+export function cancelPendingSharingBanner(analysisId: string) {
+  if (sharingBanner.status === 'pending' && sharingBanner.analysisId === analysisId) {
+    sharingBanner = { status: 'idle' };
+  }
+}
+
+export function scheduleSharingBanner(analysisId: string, path: string) {
+  if (
+    sharingBanner.status !== 'pending' ||
+    sharingBanner.analysisId !== analysisId ||
+    sharingBanner.path !== path
+  ) {
+    return;
+  }
+  if (!canDelaySharingBanner()) {
+    sharingBanner = { status: 'idle' };
+    return;
+  }
+  const timer = window.setTimeout(() => {
+    if (sharingBanner.status !== 'scheduled' || sharingBanner.timer !== timer) return;
+    if (!canDelaySharingBanner()) {
+      sharingBanner = { status: 'idle' };
+      return;
+    }
+    if (requiresConsent === true) {
+      sharingBanner = { status: 'visible' };
+      for (const listener of listeners) listener();
+      return;
+    }
+    sharingBanner = { status: 'awaiting-policy', path };
+  }, SHARING_BANNER_DELAY_MS);
+  sharingBanner = { status: 'scheduled', path, timer };
+}
+
+export function syncSharingBannerRoute(pathname: string, navigationIdle: boolean) {
+  if (sharingBanner.status === 'scheduled' || sharingBanner.status === 'awaiting-policy') {
+    if (pathname !== sharingBanner.path) cancelPendingOrScheduledBanner();
+    return;
+  }
+  if (sharingBanner.status === 'pending' && navigationIdle && pathname !== sharingBanner.path) {
+    sharingBanner = { status: 'idle' };
+  }
 }
 
 export function subscribeToSharing(listener: () => void) {
@@ -150,6 +243,7 @@ function syncReplay() {
 function syncSharing() {
   syncPage();
   syncReplay();
+  syncSharingBanner();
   for (const listener of listeners) listener();
 }
 
@@ -204,6 +298,7 @@ if (analyticsEnabled) {
   });
   window.addEventListener('pageshow', syncSharing);
   window.addEventListener('pagehide', () => {
+    cancelPendingOrScheduledBanner();
     const active = currentSession();
     if (active) leavePage(active);
   });

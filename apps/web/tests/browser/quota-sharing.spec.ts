@@ -166,7 +166,7 @@ test('a failed refresh removes a stale offer without hiding the generated senten
   await expect(dialog(page)).toBeHidden();
 });
 
-test('the choice banner and existing sharing suppress offers even after the last use', async ({
+test('undecided consent and existing sharing suppress offers even after the last use', async ({
   page,
 }) => {
   await page.clock.install();
@@ -185,15 +185,23 @@ test('the choice banner and existing sharing suppress offers even after the last
     return route.fulfill({ json: ['The sun rose.'] });
   });
   await page.goto('/analyzer?generate=1');
-  const accept = page.getByRole('button', { name: '동의하기', exact: true });
-  await expect(accept).toBeVisible();
+  await expect(page.getByRole('region', { name: '서비스 개선 참여' })).toBeHidden();
   await page.getByRole('button', { name: '문장 3개 생성' }).click();
   await expect(page.getByText('오늘 소진')).toBeVisible();
   await page.clock.fastForward(3000);
   await expect(dialog(page)).toBeHidden();
   await expect(more(page)).toHaveCount(0);
-  await accept.click();
-  await expect(accept).toBeHidden();
+
+  const menuButton = page.getByRole('button', { name: '더 보기' });
+  if (await menuButton.isVisible()) {
+    await menuButton.click();
+    await page.getByRole('menuitem', { name: '서비스 개선 설정' }).click();
+  } else {
+    await page.getByRole('button', { name: '서비스 개선 설정' }).click();
+  }
+  await dialog(page).getByText('이용 통계', { exact: true }).click();
+  await dialog(page).getByRole('button', { name: '저장', exact: true }).click();
+  await expect(dialog(page)).toBeHidden();
   await expect(page.getByText('오늘 소진')).toBeVisible();
   await expect(more(page)).toHaveCount(0);
 });

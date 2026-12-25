@@ -17,7 +17,7 @@ import {
 } from '@/features/syntax-analyzer';
 import { useQuotaPrompt } from '@/features/syntax-analyzer/components/quota-sharing';
 import { translateValidationMessage } from '@/features/syntax-analyzer/schemes/validation-messages';
-import { trackAnalysis } from '@/lib/product-analytics';
+import { prepareSharingBanner, trackAnalysis } from '@/lib/product-analytics';
 import { showToast } from '@/lib/toast';
 import { router } from '@/routes';
 import {
@@ -119,6 +119,7 @@ export default function EditorAiAnalysis({
       prompt('analysis');
       sentenceRegionRef.current?.focus({ preventScroll: true });
       if (saved === 'saved') {
+        prepareSharingBanner(request.selected.id, router.state.location.pathname);
         showToast({ title: t('editor.aiAnalysisApplied'), status: 'success' });
       } else {
         showToast({ title: t('editor.sentenceChangesSaveError'), status: 'error' });
