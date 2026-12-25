@@ -2,7 +2,7 @@ import { Box, Button, Flex, Icon, Portal, Text } from '@chakra-ui/react';
 import { ShieldCheck } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { needsSharingChoice, type Sharing, subscribeToSharing } from '@/lib/product-analytics';
+import { type Sharing, shouldShowSharingBanner, subscribeToSharing } from '@/lib/product-analytics';
 
 interface SharingBannerProps {
   onSettings: () => void;
@@ -11,7 +11,7 @@ interface SharingBannerProps {
 
 export function SharingBanner({ onSettings, onSave }: SharingBannerProps) {
   const { t } = useTranslation();
-  const visible = useSyncExternalStore(subscribeToSharing, needsSharingChoice);
+  const visible = useSyncExternalStore(subscribeToSharing, shouldShowSharingBanner);
   if (!visible) return null;
 
   return (
@@ -25,7 +25,7 @@ export function SharingBanner({ onSettings, onSave }: SharingBannerProps) {
           base: import.meta.env.DEV ? '4rem' : 'calc(0.75rem + env(safe-area-inset-bottom, 0px))',
           md: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))',
         }}
-        zIndex="docked"
+        zIndex="banner"
         mx="auto"
         maxW="lg"
         maxH="80dvh"

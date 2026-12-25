@@ -19,7 +19,11 @@ import {
 } from '@/features/syntax-editor/store/analysis-store';
 import type { TAnalysis } from '@/features/syntax-editor/types/analysis';
 import i18n from '@/i18n';
-import { trackAnalysis } from '@/lib/product-analytics';
+import {
+  cancelPendingSharingBanner,
+  prepareSharingBanner,
+  trackAnalysis,
+} from '@/lib/product-analytics';
 import { showToast } from '@/lib/toast';
 import { getSyntaxEditorPath, router } from '@/routes';
 import { useQuotaPrompt } from '../components/quota-sharing';
@@ -65,7 +69,14 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
       const { location, navigation } = router.state;
       if (location === request?.location && navigation.state === 'idle') {
         const path = getSyntaxEditorPath('user', analysis.id);
-        void router.navigate(path).then(() => prompt('analysis', { path }));
+        prepareSharingBanner(analysis.id, path);
+        void router.navigate(path).then(
+          () => {
+            if (router.state.location.pathname !== path) cancelPendingSharingBanner(analysis.id);
+            prompt('analysis', { path });
+          },
+          () => cancelPendingSharingBanner(analysis.id),
+        );
       }
     },
     meta: { invalidateQueries: REMAINING_COUNT_BASE_KEY },
