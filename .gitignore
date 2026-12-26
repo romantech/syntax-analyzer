@@ -12,6 +12,7 @@ node_modules/
 
 # Build output
 dist/
+dist-mock/
 dev-dist/
 dist-ssr/
 stats.*

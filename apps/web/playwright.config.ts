@@ -13,7 +13,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm dev:mock --host 127.0.0.1 --strictPort',
+    command: process.env.CI
+      ? 'pnpm exec vite build --mode mock && pnpm preview --mode mock --host 127.0.0.1 --port 5173 --strictPort'
+      : 'pnpm dev:mock --host 127.0.0.1 --strictPort',
     url: `${baseURL}/analyzer`,
     reuseExistingServer: !process.env.CI,
   },

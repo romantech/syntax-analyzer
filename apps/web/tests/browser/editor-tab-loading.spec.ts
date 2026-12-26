@@ -3,11 +3,13 @@ import samples from '../../../api/data/editor-samples.json' with { type: 'json' 
 
 async function holdEditorModule(page: Page) {
   const { promise, resolve } = Promise.withResolvers<void>();
-  const matchModule = (url: URL) => url.pathname === '/src/features/syntax-editor/pages/index.ts';
-  await page.route(matchModule, async (route) => {
-    await promise;
-    await route.continue();
-  });
+  await page.route(
+    '**/{src/features/syntax-editor/pages/index.ts*,assets/pages-*.js}',
+    async (route) => {
+      await promise;
+      await route.continue();
+    },
+  );
   return resolve;
 }
 

@@ -42,12 +42,15 @@ export const useAnalysisDataLoader = () => {
   const loaded = useRef<{ pathname: string; sample?: TAnalysis }>(null);
   const lastOpenedPath = source ? null : getLastOpenedEditorPath();
   const lastOpenedUserAnalysis = findLastOpenedUserAnalysis(lastOpenedPath);
-  const samples = useEditorSamples(source === 'sample' || (!source && !lastOpenedUserAnalysis));
-  const loadingSamples = samples.isFetching || samples.isPending;
+  const needsEntrySample = !source && !lastOpenedUserAnalysis;
+  const samples = useEditorSamples(source === 'sample' || needsEntrySample);
+  // A cached list can still contain a removed sample. Only redirect after this visit's fetch.
+  const loadingSamples =
+    samples.isFetching || samples.isPending || (needsEntrySample && !samples.isFetchedAfterMount);
   const entrySample =
-    !source && !loadingSamples
-      ? (samples.data?.find(({ id }) => getSyntaxEditorPath('sample', id) === lastOpenedPath) ??
-        samples.data?.[0])
+    needsEntrySample && !loadingSamples && samples.isSuccess
+      ? (samples.data.find(({ id }) => getSyntaxEditorPath('sample', id) === lastOpenedPath) ??
+        samples.data[0])
       : undefined;
   const editorEntry = lastOpenedUserAnalysis ?? entrySample;
   const userAnalyses = useAtomValue(userAnalysisListAtom);

@@ -349,7 +349,8 @@ test('React reports a caught render failure once even when the same error reache
   page,
 }) => {
   const exceptions = await collectExceptions(page, 'stats');
-  await page.route('**/features/syntax-analyzer/pages/syntax-analyzer.tsx*', (route) =>
+  // The home page has a standalone default export in both dev and the preview build.
+  await page.route('**/{src/features/misc/pages/home.tsx*,assets/home-*.js}', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
       body: `
@@ -359,7 +360,7 @@ test('React reports a caught render failure once even when the same error reache
       `,
     }),
   );
-  await page.goto('/analyzer');
+  await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
   await expect.poll(() => exceptions.length).toBe(1);
   await page.evaluate(() => Reflect.get(window, 'reportAgain')());
@@ -929,6 +930,7 @@ test('disabling replay alone keeps statistics enabled across reloads', async ({ 
     if (request.url().includes('/api/mock-posthog/')) requests.push(request.url());
   });
   await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await choose(page, 'Stop sharing');
   expect(views).toHaveLength(2);
   expect(views[0]).not.toBe(views[1]);

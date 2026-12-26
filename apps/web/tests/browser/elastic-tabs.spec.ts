@@ -1,6 +1,18 @@
 import { expect, type Locator, test } from '@playwright/test';
 
+async function waitForAnimations(locator: Locator) {
+  await expect
+    .poll(() =>
+      locator.evaluate((el) =>
+        el.getAnimations().some((animation) => animation.playState === 'running'),
+      ),
+    )
+    .toBe(false);
+}
+
 async function switchTab(tab: Locator) {
+  // Wait for overlays and focus traps to release the control before sampling in the page.
+  await tab.click({ trial: true });
   return tab.evaluate(async (control) => {
     const link = control instanceof HTMLAnchorElement;
     const target = link ? control.querySelector('[data-indicator-value]') : control;
@@ -9,18 +21,21 @@ async function switchTab(tab: Locator) {
     const selected = link
       ? `a[aria-current="page"] > ${selector}`
       : `${selector}[aria-selected=true]`;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const deadline = performance.now() + 5000;
 
     (control as HTMLElement).click();
-    // Sample the actual animation on the first frame with the new selection.
+    // Check immediately after the click update, before a slow frame can miss the animation.
+    await Promise.resolve();
     while (performance.now() < deadline) {
-      await new Promise(requestAnimationFrame);
       const active = document.querySelector(selected);
       const track = link ? active?.parentElement?.parentElement : active?.parentElement;
       const indicator = track?.querySelector(':scope > [aria-hidden=true]');
-      if (!active || !indicator) continue;
-
-      const animations = indicator.getAnimations();
+      const animations = indicator?.getAnimations() ?? [];
+      if (!active || !indicator || (!reducedMotion && !animations.length)) {
+        await new Promise(requestAnimationFrame);
+        continue;
+      }
       for (const animation of animations) animation.pause();
       const boundsAt = (time: number) => {
         for (const animation of animations) animation.currentTime = time;
@@ -35,7 +50,7 @@ async function switchTab(tab: Locator) {
       return { start, middle, end, target: { left, right }, animated: animations.length > 0 };
     }
 
-    throw new Error('The selected tab indicator did not appear');
+    throw new Error(`The selected tab indicator for ${value} did not settle or animate`);
   });
 }
 
@@ -60,19 +75,21 @@ test('navigation keeps focus and hover when the initial page finishes loading', 
   isMobile,
 }) => {
   const home = Promise.withResolvers<void>();
-  await page.route('**/src/features/misc/pages/home.tsx*', async (route) => {
+  await page.route('**/{src/features/misc/pages/home.tsx*,assets/home-*.js}', async (route) => {
     await home.promise;
     await route.continue();
   });
   await page.goto('/', { waitUntil: 'commit' });
   const sentences = page.getByRole('navigation').getByRole('link', { name: 'Sentences' });
   await sentences.focus();
+  await expect(page.getByRole('heading', { level: 1 })).toBeHidden();
   const initialColor = await sentences.evaluate((tab) => getComputedStyle(tab).color);
-  if (!isMobile) await sentences.hover();
-  const color = await sentences.evaluate(async (tab) => {
-    await Promise.all(tab.getAnimations().map((animation) => animation.finished));
-    return getComputedStyle(tab).color;
-  });
+  if (!isMobile) {
+    await sentences.hover();
+    await expect(sentences).not.toHaveCSS('color', initialColor);
+    await waitForAnimations(sentences);
+  }
+  const color = await sentences.evaluate((tab) => getComputedStyle(tab).color);
 
   home.resolve();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -108,9 +125,7 @@ test('navigation and sentence tabs stretch toward their destination', async ({
   if (isMobile) {
     await page.getByRole('button', { name: 'Sentence list', exact: true }).tap();
     await expect(drawer).toBeVisible();
-    await drawer.evaluate((el) =>
-      Promise.allSettled(el.getAnimations().map((animation) => animation.finished)),
-    );
+    await waitForAnimations(drawer);
   }
   const tabs = page.getByRole('tablist', { name: 'Sentence list' });
   const samples = tabs.getByRole('tab', { name: 'Sample sentences' });

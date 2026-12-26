@@ -4,7 +4,7 @@ import {
   MAX_ANALYSIS_TOKEN_LENGTH,
   MAX_ANALYSIS_TOKENS,
 } from 'syntax-analyzer-shared/analysis-limits.js';
-import type { Plugin } from 'vite';
+import type { Plugin, PreviewServer, ViteDevServer } from 'vite';
 import analyticsPolicy from '../../../api/analytics-policy.js';
 import editorSamples from '../../api/data/editor-samples.json' with { type: 'json' };
 
@@ -77,9 +77,8 @@ const sampleSentences = [
   'The coffee tasted better than I expected.',
 ];
 
-export const mockAnalyzer = (scenario = 'success'): Plugin => ({
-  name: 'mock-analyzer',
-  configureServer(server) {
+export const mockAnalyzer = (scenario = 'success'): Plugin => {
+  const configureServer = (server: ViteDevServer | PreviewServer) => {
     const balances = {
       explanation: scenario === 'exhausted' ? 0 : 10,
       analysis: scenario === 'exhausted' ? 0 : DAILY_ANALYSIS_LIMIT,
@@ -235,5 +234,7 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => ({
       };
       send(200, analysis);
     });
-  },
-});
+  };
+
+  return { name: 'mock-analyzer', configureServer, configurePreviewServer: configureServer };
+};
