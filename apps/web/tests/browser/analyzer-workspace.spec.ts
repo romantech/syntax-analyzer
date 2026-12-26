@@ -632,6 +632,7 @@ for (const { width, height, fontSize } of [
 ]) {
   test(`Korean quotas and analysis controls fit at ${width}px with ${fontSize} text`, async ({
     page,
+    browserName,
   }) => {
     await page.setViewportSize({ width, height });
     await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'ko'));
@@ -661,9 +662,12 @@ for (const { width, height, fontSize } of [
     const title = await visibleBounds(dialog.getByText('문장 분석 요청'));
     const close = await visibleBounds(dialog.getByRole('button', { name: '닫기' }));
     expect(title.x + title.width).toBeLessThanOrEqual(close.x);
-    await page.keyboard.press('Tab');
+    // WebKit skips ordinary buttons with Tab unless full keyboard access is enabled.
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+    await page.keyboard.press(tab);
     await expect(confirm).toBeFocused();
-    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press(`Shift+${tab}`);
+    await expect(cancel).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
   });

@@ -92,6 +92,7 @@ export function Header({
       aria-label={t('nav.main')}
       position={{ base: 'sticky', lg: pathname === SITE_URLS.ROOT ? 'fixed' : 'sticky' }}
       w="full"
+      flexShrink={0}
       top={0}
       p={{ base: 2, lg: 4 }}
       pt={{
@@ -148,9 +149,9 @@ export function Header({
                   alignItems="center"
                   justifyContent="center"
                   minW={{ base: '44px', lg: 'auto' }}
-                  minH={10}
+                  minH={{ base: '40px', lg: 10 }}
                   px={{ base: 'clamp(4px, calc(8vw - 22px), 12px)', sm: 4 }}
-                  py={{ lg: 2 }}
+                  py={{ base: '4px', lg: 2 }}
                   borderRadius="xl"
                 >
                   {label}
