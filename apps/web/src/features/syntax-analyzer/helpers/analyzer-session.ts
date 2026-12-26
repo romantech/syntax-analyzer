@@ -1,35 +1,40 @@
 import type { AnalysisSource } from '@/features/syntax-editor/types/analysis';
 
-const draftStorageKey = 'syntax-analyzer-draft';
-const listTabStorageKey = 'syntax-analyzer-list-tab';
-
 type DraftClearListener = (expectedDraft?: string) => void;
 
-let fallbackDraft = '';
-let fallbackListTab: AnalysisSource = 'user';
 const draftClearListeners = new Set<DraftClearListener>();
 
-function normalizeListTab(value: string | null | undefined): AnalysisSource {
-  return value === 'sample' ? 'sample' : 'user';
+function createSessionValue(key: string) {
+  let fallback = '';
+  let writeFailed = false;
+
+  function read() {
+    // Storage may still return an older value after a quota error.
+    if (writeFailed) return fallback;
+    try {
+      return window.sessionStorage.getItem(key) ?? '';
+    } catch {
+      return fallback;
+    }
+  }
+
+  function write(value: string) {
+    fallback = value;
+    try {
+      if (value) window.sessionStorage.setItem(key, value);
+      else window.sessionStorage.removeItem(key);
+      writeFailed = false;
+    } catch {
+      writeFailed = true;
+    }
+  }
+
+  return { read, write };
 }
 
-export function readAnalyzerDraft() {
-  try {
-    return window.sessionStorage.getItem(draftStorageKey) ?? '';
-  } catch {
-    return fallbackDraft;
-  }
-}
-
-export function writeAnalyzerDraft(draft: string) {
-  fallbackDraft = draft;
-  try {
-    if (draft) window.sessionStorage.setItem(draftStorageKey, draft);
-    else window.sessionStorage.removeItem(draftStorageKey);
-  } catch {
-    // Keep the in-memory fallback when session storage is unavailable.
-  }
-}
+export const { read: readAnalyzerDraft, write: writeAnalyzerDraft } =
+  createSessionValue('syntax-analyzer-draft');
+const listTab = createSessionValue('syntax-analyzer-list-tab');
 
 export function clearAnalyzerDraft(expectedDraft?: string) {
   if (expectedDraft === undefined || readAnalyzerDraft() === expectedDraft) {
@@ -45,21 +50,16 @@ export function subscribeAnalyzerDraftClear(listener: DraftClearListener) {
   };
 }
 
+function normalizeListTab(value: string): AnalysisSource {
+  return value === 'sample' ? 'sample' : 'user';
+}
+
 export function readAnalyzerListTab(): AnalysisSource {
-  try {
-    return normalizeListTab(window.sessionStorage.getItem(listTabStorageKey));
-  } catch {
-    return fallbackListTab;
-  }
+  return normalizeListTab(listTab.read());
 }
 
 export function writeAnalyzerListTab(tab: string): AnalysisSource {
   const next = normalizeListTab(tab);
-  fallbackListTab = next;
-  try {
-    window.sessionStorage.setItem(listTabStorageKey, next);
-  } catch {
-    // Keep the in-memory fallback when session storage is unavailable.
-  }
+  listTab.write(next);
   return next;
 }

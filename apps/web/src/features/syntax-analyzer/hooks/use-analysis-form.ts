@@ -54,9 +54,10 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
   });
   const canAnalyze = remainingCount !== undefined && remainingCount > 0;
 
+  const [initialDraft] = useState(readAnalyzerDraft);
   const form = useForm({
     resolver: yupResolver(createAnalysisFormSchema),
-    defaultValues: { ...createAnalysisFormSchema.cast({}), sentence: readAnalyzerDraft() },
+    defaultValues: { sentence: initialDraft },
   });
 
   const { clearErrors, getValues, handleSubmit, resetField, setError, setFocus, setValue, watch } =

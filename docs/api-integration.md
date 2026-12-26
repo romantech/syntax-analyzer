@@ -105,6 +105,8 @@ PR CI는 Chrome과 모바일 WebKit 테스트를 각각 4개로 나눠 lint, 번
 
 실패한 작업의 `playwright-<브라우저>-<번호>` 아티팩트는 7일간 보관한다. 압축을 풀고 `pnpm --filter syntax-analyzer-web exec playwright show-report <리포트 폴더의 절대 경로>`로 HTML 리포트를 열면 실패 내용과 재실행 트레이스를 확인할 수 있다.
 
+분석기는 같은 브라우저 탭의 `sessionStorage`에 입력 중인 원문과 선택한 문장 목록 탭을 보관한다. 목록 추가나 분석 결과 저장에 성공하면 해당 초안을 지운다. 저장소 쓰기가 실패하면 앱 안에서 이동할 때는 메모리에서 복원하지만, 새로고침하면 저장하지 못한 변경은 사라진다. `pnpm --filter syntax-analyzer-web test:browser analyzer-workspace.spec.ts`로 편집기에서 돌아올 때의 복원과 저장 실패 후 복구를 확인한다.
+
 저장 문장 주소는 `/editor/user/<id>` 형식이다. 같은 브라우저에서 목록에 문장을 추가하거나 삭제해도 해당 ID의 문장이 남아 있으면 같은 주소로 다시 열 수 있다. 기존 숫자 주소는 열 때의 목록 순번(0부터 시작)으로 해석한다.
 
 `pnpm --filter syntax-analyzer-web test:browser --grep 'saved sentence URLs'`로 두 탭에서 목록을 변경한 뒤 새로고침과 주소 직접 방문, 기존 순번 주소, 삭제된 문장 안내를 확인한다.

@@ -589,6 +589,43 @@ test('both quotas stay visible and generation updates its own remaining count', 
   await expect(generate).toBeDisabled();
 });
 
+test('going back keeps the latest draft and tab when session storage writes fail', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.goto('/analyzer');
+  const input = page.getByRole('textbox', { name: 'English sentence' });
+  const sampleTab = page.getByRole('tab', { name: 'Sample sentences' });
+  await input.fill('This draft is outdated.');
+  const restoreWrites = await page.evaluateHandle(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === sessionStorage) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      return setItem.call(this, key, value);
+    };
+    return () => {
+      Storage.prototype.setItem = setItem;
+    };
+  });
+
+  const draft = 'Keep my latest changes.';
+  await input.fill(draft);
+  await sampleTab.click();
+  await page
+    .getByRole('link', { name: /^Edit sentence:/ })
+    .first()
+    .click();
+  await expect(page.getByRole('region', { name: 'Sentence structure' })).toBeVisible();
+  await page.goBack();
+  await expect(input).toHaveValue(draft);
+  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
+
+  await restoreWrites.evaluate((restore) => restore());
+  await input.fill('Saving works again.');
+  await page.reload();
+  await expect(input).toHaveValue('Saving works again.');
+});
+
 test('going back from sample and saved editors restores the draft and selected list tab in the same tab', async ({
   context,
   page,
@@ -623,6 +660,9 @@ test('going back from sample and saved editors restores the draft and selected l
   await page.goBack();
   await expect(page).toHaveURL(/\/analyzer$/);
   expect(new URL(page.url())).toMatchObject({ pathname: '/analyzer', search: '', hash: '' });
+  await expect(input).toHaveValue(sampleFlowDraft);
+  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
+  await page.reload();
   await expect(input).toHaveValue(sampleFlowDraft);
   await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
 
