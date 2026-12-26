@@ -35,7 +35,8 @@ export default function TapSelectionControls({
 }) {
   const { t } = useTranslation();
   const [selectedTag, setSelectedTag] = useAtom(selectedTagActionAtom);
-  const sentence = useAtomValue(selectedAnalysisAtom)?.sentence;
+  const selectedAnalysis = useAtomValue(selectedAnalysisAtom);
+  const sentence = selectedAnalysis?.sentence;
   const segment = useAtomValue(currentSegmentFromHistoryAtom);
   const isDeleteMode = useAtomValue(deleteModeAtom);
   const [range, setRange] = useAtom(selectedTokenRangeAtom);
@@ -94,7 +95,10 @@ export default function TapSelectionControls({
                 {t('editor.selectedRange', {
                   range: begin + 1 === end ? String(end) : `${begin + 1}–${end}`,
                 })}{' '}
-                · <span lang="en">{sentence?.slice(begin, end).join(' ')}</span>
+                ·{' '}
+                <span lang="en" data-ph-mask={selectedAnalysis?.source === 'user' ? '' : undefined}>
+                  {sentence?.slice(begin, end).join(' ')}
+                </span>
               </>
             ) : (
               t('editor.pickRange')

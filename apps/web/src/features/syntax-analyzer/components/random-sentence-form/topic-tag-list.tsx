@@ -33,6 +33,7 @@ export default function TopicTagList(stackProps: StackProps) {
           colorPalette="teal"
         >
           <Tag.Label
+            data-ph-mask=""
             maxW="5.5rem"
             truncate
             title={topic}

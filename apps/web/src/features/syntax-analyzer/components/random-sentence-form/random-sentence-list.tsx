@@ -64,6 +64,7 @@ export default function RandomSentenceList({
       {data.map((result) => (
         <HStack as="li" key={result} align="center" gap={{ base: 1, md: 2 }} py={2}>
           <Text
+            data-ph-mask=""
             lang="en"
             flex={1}
             minW={0}

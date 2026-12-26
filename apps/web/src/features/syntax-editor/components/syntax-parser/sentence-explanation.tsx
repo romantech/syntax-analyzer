@@ -30,6 +30,7 @@ export default function SentenceExplanation({
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState(true);
   const { data, saved, request } = useExplanation(analysis, getActiveLanguage(i18n));
+  const maskContent = analysis.source === 'user';
   const hasDetails = data && hasExplanationDetails(data);
   const counts = useRemainingCountQuery({
     enabled: canRequest && saved.isSuccess && (!data || request.isSuccess),
@@ -150,12 +151,20 @@ export default function SentenceExplanation({
       <Box id={contentId} hidden={!open}>
         {open && data && (
           <>
-            <Text fontSize={{ base: 'lg', lg: 'xl' }} fontWeight="medium">
+            <Text
+              fontSize={{ base: 'lg', lg: 'xl' }}
+              fontWeight="medium"
+              data-ph-mask={maskContent ? '' : undefined}
+            >
               {data.translation}
             </Text>
             <Box id={`${contentId}-details`} hidden={!details}>
               {hasDetails && details && (
-                <ExplanationDetails data={data} onHighlight={onHighlight} />
+                <ExplanationDetails
+                  data={data}
+                  maskContent={maskContent}
+                  onHighlight={onHighlight}
+                />
               )}
             </Box>
           </>
@@ -165,7 +174,15 @@ export default function SentenceExplanation({
   );
 }
 
-function ExplanationDetails({ data, onHighlight }: { data: Explanation; onHighlight: Highlight }) {
+function ExplanationDetails({
+  data,
+  maskContent,
+  onHighlight,
+}: {
+  data: Explanation;
+  maskContent: boolean;
+  onHighlight: Highlight;
+}) {
   const { t } = useTranslation();
   const groups = [
     { key: 'words', label: t('explanation.words'), items: data.words },
@@ -208,6 +225,7 @@ function ExplanationDetails({ data, onHighlight }: { data: Explanation; onHighli
         <Tabs.Content key={key} value={key} pt={0}>
           <Accordion.Root
             collapsible
+            data-ph-mask={maskContent ? '' : undefined}
             value={active && items.includes(active) ? [String(items.indexOf(active))] : []}
             onValueChange={({ value }) =>
               setActive(value.length ? items[Number(value[0])] : undefined)

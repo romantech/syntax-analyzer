@@ -219,6 +219,7 @@ function AnalysisSentence({
                   sentence: analysis.sentence,
                   isTapMode,
                   highlighted: isEditing ? [] : highlighted,
+                  maskText: analysis.source === 'user',
                 })}
                 overview={overviewDetails && { details: overviewDetails, toggle }}
                 overviewBaseline={overviewBaseline}

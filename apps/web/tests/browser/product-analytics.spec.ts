@@ -738,9 +738,69 @@ test('sharing is optional, separates request and save failures and excludes sent
   expect(sdkRequests).toEqual([]);
 });
 
-test('replay starts by default, masks page text, attributes, inputs and URLs and stops on withdrawal', async ({
+test('replay starts by default, keeps UI visible while masking user content, attributes and URLs, and stops on withdrawal', async ({
   page,
 }) => {
+  const userAnalysis = {
+    id: 'CanaryId',
+    source: 'user',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    isAnalyzedByGPT: true,
+    sentence: ['CanaryWord', 'stayed', '.'],
+    rootSegment: {
+      id: 1,
+      begin: 0,
+      end: 3,
+      constituents: [],
+      children: [
+        {
+          id: 2,
+          begin: 0,
+          end: 1,
+          constituents: [
+            {
+              id: 3,
+              elementId: 1,
+              label: 'subject',
+              abbreviation: 's',
+              type: 'token-group',
+            },
+          ],
+          children: [],
+        },
+      ],
+    },
+  };
+  await page.addInitScript((record) => {
+    if (!localStorage.getItem('userAnalysisList'))
+      localStorage.setItem('userAnalysisList', JSON.stringify([record]));
+  }, userAnalysis);
+  await page.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({ json: { analysis: 10, random_sentence: 10, explanation: 10 } }),
+  );
+  await page.route('**/api/analyzer/random-sentences*', (route) =>
+    route.fulfill({ json: ['CanaryGenerated sentence.'] }),
+  );
+  await page.route('**/api/analyzer/explanation', (route) =>
+    route.fulfill({
+      json: {
+        translation: 'CanaryTranslation',
+        words: [
+          {
+            term: 'CanaryTerm',
+            ipa: '/k/',
+            partOfSpeech: 'noun',
+            meaning: 'CanaryMeaning',
+            detail: 'CanaryDetail',
+            example: 'CanaryExample',
+            indices: [0],
+          },
+        ],
+        expressions: [],
+        grammar: [],
+      },
+    }),
+  );
   const firstView = waitForEvent(page, '$pageview');
   const snapshots: string[] = [];
   await page.route('**/api/mock-posthog/s/*', (route) => {
@@ -751,10 +811,17 @@ test('replay starts by default, masks page text, attributes, inputs and URLs and
   await page.goto('/analyzer?utm_source=CanaryQuery#CanaryHash');
   const input = page.getByRole('textbox', { name: 'English sentence' });
   await input.fill('CanarySentence.');
+  await page.getByRole('button', { name: 'Random sentence generator' }).click();
+  await page.getByRole('textbox', { name: 'English keyword (optional)' }).fill('CanaryTopic');
+  await page.getByRole('button', { name: 'Add topic' }).click();
+  await page.getByRole('button', { name: /Generate \d+ sentences?/ }).click();
+  await expect(page.getByText('CanaryGenerated sentence.')).toBeVisible();
   await page.evaluate(() => {
     const result = document.createElement('div');
+    result.setAttribute('data-ph-mask', '');
     result.textContent = 'CanaryAnalysis';
     result.setAttribute('aria-label', 'CanaryLabel');
+    result.setAttribute('title', 'CanaryTitle');
     document.body.append(result);
   });
   // The recorder buffers the initial snapshot until the first interaction.
@@ -765,6 +832,15 @@ test('replay starts by default, masks page text, attributes, inputs and URLs and
         return snapshots.some((body) => body.includes('"type":2'));
       },
       { timeout: 15000 },
+    )
+    .toBe(true);
+  await expect
+    .poll(
+      () =>
+        snapshots.some(
+          (body) => body.includes('Random sentence generator') && body.includes('_cssText'),
+        ),
+      { timeout: 10000 },
     )
     .toBe(true);
   await choose(page, 'Save');
@@ -788,8 +864,43 @@ test('replay starts by default, masks page text, attributes, inputs and URLs and
     distinct_id,
     $session_id: session_id,
   });
+  // Open the saved user sentence in the editor and expand its AI explanation.
+  await page.getByRole('link', { name: /Edit sentence: CanaryWord stayed\./ }).click();
+  await expect(page).toHaveURL(/\/editor\/user\/CanaryId$/);
+  await page.getByRole('button', { name: 'Explain with AI' }).click();
+  await expect(page.getByText('CanaryTranslation')).toBeVisible();
+  await expect(page.getByText('CanaryDetail')).toBeVisible();
+  const chooseTag = page.getByRole('button', { name: 'Choose a tag' });
+  if (await chooseTag.isVisible()) {
+    await chooseTag.click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Subject', exact: true }).click();
+    await page.getByRole('button', { name: 'Word 1: CanaryWord' }).click();
+  }
+  await expect
+    .poll(
+      () =>
+        snapshots.some((body) => body.includes('Subject')) &&
+        snapshots.some((body) => body.includes('Words')),
+      { timeout: 10000 },
+    )
+    .toBe(true);
+  // Sample sentences stay visible in replay while user sentences remain masked.
+  await page.goto('/editor/sample/mLy10VtmbT_JLzCK-G5-I');
+  const sentenceRegion = page.getByRole('region', { name: 'Sentence structure' });
+  await expect(sentenceRegion).toContainText('Global');
+  await expect
+    .poll(
+      async () => {
+        await sentenceRegion.click();
+        return snapshots.some((body) => body.includes('Global'));
+      },
+      { timeout: 15000 },
+    )
+    .toBe(true);
   await choose(page, 'Stop sharing');
   const count = snapshots.length;
+  await page.goto('/analyzer');
+  await expect(input).toBeVisible();
   await input.fill('CanaryWithdrawn.');
   await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
   await page.reload();

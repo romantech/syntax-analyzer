@@ -314,7 +314,9 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                           onClick={current ? (event) => event.preventDefault() : undefined}
                           lang="en"
                         >
-                          {tokenJoiner(analysis.sentence)}
+                          <span data-ph-mask={source === 'user' ? '' : undefined}>
+                            {tokenJoiner(analysis.sentence)}
+                          </span>
                           {badges && ' '}
                           {badges}
                         </Link>
@@ -327,6 +329,7 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                       editorPath={path}
                       createdAt={source === 'user' ? analysis.createdAt : undefined}
                       sentence={analysis.sentence}
+                      maskSentence={source === 'user'}
                       hideDeleteButton={source === 'sample'}
                       onDelete={() => deleteSentences(analysis.id)}
                       badges={badges}
