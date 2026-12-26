@@ -623,6 +623,56 @@ test('generation highlights submitted topics after the current topics change', a
   await expect(highlights).toHaveText(['sunset']);
 });
 
+for (const { width, height, fontSize } of [
+  { width: 320, height: 667, fontSize: '200%' },
+  { width: 375, height: 667, fontSize: '200%' },
+  // A 200% page zoom halves the layout viewport.
+  { width: 160, height: 334, fontSize: '100%' },
+  { width: 187, height: 334, fontSize: '100%' },
+]) {
+  test(`Korean quotas and analysis controls fit at ${width}px with ${fontSize} text`, async ({
+    page,
+    browserName,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'ko'));
+    await page.route('**/api/analyzer/remaining-counts', (route) =>
+      route.fulfill({ json: { analysis: 10, random_sentence: 20 } }),
+    );
+    await page.goto('/analyzer');
+    await page.addStyleTag({ content: `html { font-size: ${fontSize} }` });
+    const quotas = page.locator('dd');
+    await expect(quotas).toHaveText(['10 / 10회', '20 / 20회']);
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    for (const quota of await quotas.all()) {
+      expect(await quota.evaluate((item) => item.scrollWidth <= item.clientWidth)).toBe(true);
+    }
+
+    await page.getByRole('textbox').fill('I like apples.');
+    await page.getByRole('button', { name: '분석', exact: true }).click();
+    const dialog = page.getByRole('alertdialog');
+    const cancel = dialog.getByRole('button', { name: '취소' });
+    const confirm = dialog.getByRole('button', { name: '분석' });
+    await expect(cancel).toBeFocused();
+    await expect(cancel).toBeInViewport({ ratio: 1 });
+    await expect(confirm).toBeInViewport({ ratio: 1 });
+    const title = await visibleBounds(dialog.getByText('문장 분석 요청'));
+    const close = await visibleBounds(dialog.getByRole('button', { name: '닫기' }));
+    expect(title.x + title.width).toBeLessThanOrEqual(close.x);
+    // WebKit skips ordinary buttons with Tab unless full keyboard access is enabled.
+    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+    await page.keyboard.press(tab);
+    await expect(confirm).toBeFocused();
+    await page.keyboard.press(`Shift+${tab}`);
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+  });
+}
+
 test('both quotas stay visible and generation updates its own remaining count', async ({
   page,
 }) => {

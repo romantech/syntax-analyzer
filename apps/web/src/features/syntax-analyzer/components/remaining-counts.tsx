@@ -27,6 +27,7 @@ export default function RemainingCounts() {
     <>
       <Grid
         as="dl"
+        containerType="inline-size"
         templateColumns="repeat(2, minmax(0, 1fr))"
         bg="bg.subtle"
         borderWidth={1}
@@ -46,6 +47,12 @@ export default function RemainingCounts() {
               px={{ base: 3, md: 4 }}
               py={3}
               _last={{ borderStartWidth: 1 }}
+              css={{
+                '@container (width < 16rem)': {
+                  gridColumn: '1 / -1',
+                  _last: { borderStartWidth: 0, borderTopWidth: 1 },
+                },
+              }}
             >
               <Text as="dt" fontSize="sm" color="fg.muted">
                 {label}

@@ -11,7 +11,13 @@ export default function SyntaxEditorRoot() {
   const fitViewport = isTapMode && !!editRoute;
 
   return (
-    <Layout display="flex" flexDirection="column" minH={fitViewport ? 0 : undefined}>
+    <Layout
+      display="flex"
+      flexDirection="column"
+      minH={fitViewport ? 0 : undefined}
+      overflowY={fitViewport ? 'auto' : undefined}
+      isolation={fitViewport ? 'isolate' : undefined}
+    >
       <Provider store={analysisStore}>
         <JotaiDevTools />
         <Outlet context={isTapMode} />
