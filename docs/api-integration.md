@@ -84,6 +84,8 @@ curl --fail --silent http://localhost:3001/editor/samples
 - 분석, 문장 생성, 해설은 각각 성공한 요청당 1회 차감한다. 횟수는 개발 서버 메모리에 저장하며 서버를 다시 시작하면 초기화된다.
 - 생성에는 주제와 무관한 고정 문장을 사용한다. 첫 번째 샘플과 입력 토큰이 일치하면 편집기 샘플의 세그먼트 트리를 반환한다. 다른 입력에는 입력 토큰 전체를 감싸는 루트 세그먼트만 반환한다.
 - 생성 버튼을 한 번 누르면 요청 한 건을 보내며, 실패하면 버튼을 다시 눌러 재시도할 수 있다. 결과에서는 요청 당시 제출한 주제를 강조한다.
+- 분석 횟수가 표시된 뒤 오프라인으로 전환해 분석을 확정하면 전송 대기 안내가 표시된다. 연결이 복구되면 한 번만 자동 전송하고 그때부터 분석 중 안내와 예상 시간을 표시한다.
+- 분석 요청이 실패하면 입력 문장을 유지하고 폼에 실패 이유와 재시도 방법을 표시한다. `pnpm --filter syntax-analyzer-web test:browser analyzer-workspace.spec.ts --grep 'offline analysis|failed analysis'`로 재연결과 HTTP 500 이후 재시도를 확인한다.
 - 분석 결과는 내 문장에 저장한다. 요청을 시작한 분석 화면에 계속 머물렀을 때 편집기를 자동으로 연다. 응답 전에 홈으로 이동하거나 홈에서 뒤로 돌아오면 현재 화면을 유지한다. `pnpm --filter syntax-analyzer-web test:browser --grep 'a delayed analysis'`로 각 경우에 저장한 결과를 다시 열 수 있는지 확인한다.
 - 잔여 횟수 조회의 지연과 실패 후 재시도는 `pnpm --filter syntax-analyzer-web test:browser --grep 'quota lookup'`으로 확인한다.
 - 편집기에서 분석을 확인하려면 `The idea that she proposed was innovative.`를 **목록에 추가**한 뒤 편집기에서 연다. 문장 아래 **AI로 분석하기** 옆에 잔여 횟수가 표시된다. 분석이 끝나면 같은 문장에 결과를 자동 저장하고 목록에 **AI** 배지를 표시한다. **실행 취소**로 분석 전 상태로 돌아갈 수 있다. 실행 취소나 직접 편집한 태그를 저장하려면 **태깅 저장**을 누른다.
