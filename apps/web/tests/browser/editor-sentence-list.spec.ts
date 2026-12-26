@@ -255,6 +255,8 @@ test('an open draft survives the removal of its sample from the list', async ({
   const structure = page.getByRole('region', { name: 'Sentence structure' });
   const save = page.getByRole('button', { name: 'Save tags', exact: true });
   const list = isMobile ? page.getByRole('dialog', { name: 'Sentence list' }) : page;
+  const userTab = list.getByRole('tab', { name: 'My sentences' });
+  const sampleTab = list.getByRole('tab', { name: 'Sample sentences' });
   const original = list.getByRole('link', { name: /^Global warming/ });
   const replacement = list.getByRole('link', { name: /^The idea that she proposed/ });
   await expect(structure.getByText('Global', { exact: true })).toBeVisible();
@@ -263,9 +265,11 @@ test('an open draft survives the removal of its sample from the list', async ({
 
   if (isMobile) await page.getByRole('button', { name: 'Sentence list', exact: true }).tap();
   await expect(original).toBeVisible();
-  await list.getByRole('tab', { name: 'My sentences' }).click();
+  await userTab.click();
+  await expect(userTab).toHaveAttribute('aria-selected', 'true');
   current = [second];
-  await list.getByRole('tab', { name: 'Sample sentences' }).click();
+  await sampleTab.click();
+  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
   await expect(replacement).toBeVisible();
   await expect(original).toHaveCount(0);
   await replacement.click();
@@ -290,7 +294,10 @@ test('saved sample tags only follow the original token sequence', async ({ page,
   const structure = page.getByRole('region', { name: 'Sentence structure' });
   const save = page.getByRole('button', { name: 'Save tags', exact: true });
   const openList = page.getByRole('button', { name: 'Sentence list', exact: true });
-  const list = isMobile ? page.getByRole('dialog', { name: 'Sentence list' }) : page;
+  const sheet = page.getByRole('dialog', { name: 'Sentence list' });
+  const list = isMobile ? sheet : page;
+  const userTab = list.getByRole('tab', { name: 'My sentences' });
+  const sampleTab = list.getByRole('tab', { name: 'Sample sentences' });
   const original = list.getByRole('link', { name: /^Global warming/ });
   const secondLink = list.getByRole('link', { name: /^The idea that she proposed/ });
   const subjects = structure.locator('[data-constituent-label="subject"]');
@@ -302,14 +309,24 @@ test('saved sample tags only follow the original token sequence', async ({ page,
 
   if (isMobile) await openList.tap();
   await secondLink.click();
+  await expect(page).toHaveURL(`/editor/sample/${second.id}`);
+  await expect(sheet).toBeHidden();
+  await expect(structure.getByText('innovative', { exact: true })).toBeVisible();
   if (isMobile) await openList.tap();
   await original.click();
+  await expect(page).toHaveURL(`/editor/sample/${first.id}`);
+  await expect(sheet).toBeHidden();
+  await expect(structure.getByText('Global', { exact: true })).toBeVisible();
   await expect(subjects).toHaveCount(2);
 
   if (isMobile) await openList.tap();
   await secondLink.click();
+  await expect(page).toHaveURL(`/editor/sample/${second.id}`);
+  await expect(sheet).toBeHidden();
+  await expect(structure.getByText('innovative', { exact: true })).toBeVisible();
   if (isMobile) await openList.tap();
-  await list.getByRole('tab', { name: 'My sentences' }).click();
+  await userTab.click();
+  await expect(userTab).toHaveAttribute('aria-selected', 'true');
   current = [
     {
       ...first,
@@ -318,7 +335,8 @@ test('saved sample tags only follow the original token sequence', async ({ page,
     },
     second,
   ];
-  await list.getByRole('tab', { name: 'Sample sentences' }).click();
+  await sampleTab.click();
+  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
   await list.getByRole('link', { name: /^Coastal warming/ }).click();
   await expect(structure.getByText('Coastal', { exact: true })).toBeVisible();
   await expect(subjects).toHaveCount(0);
