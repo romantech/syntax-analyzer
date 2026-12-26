@@ -14,6 +14,7 @@ const GeneratorShowcase = withShowcase(ShowcaseTemplate, (t) => ({
   },
   title: t('home.generatorTitle'),
   description: t('home.generatorDescription'),
+  linkLabel: t('home.generatorLink'),
   linkUrl: SITE_URLS.ANALYZER.GENERATOR,
 }));
 

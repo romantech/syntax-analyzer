@@ -14,6 +14,7 @@ const AnalyzerShowcase = withShowcase(ShowcaseTemplate, (t) => ({
   },
   title: t('home.analyzerTitle'),
   description: t('home.analyzerDescription'),
+  linkLabel: t('home.analyzerLink'),
   linkUrl: SITE_URLS.ANALYZER.ROOT,
 }));
 

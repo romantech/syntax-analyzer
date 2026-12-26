@@ -171,20 +171,22 @@ export default interface Resources {
       "useSentence": "가져오기"
     },
     "home": {
-      "analyzerDescription": "문장을 입력하고 모델을 고르면 주어, 동사, 목적어 등 문장 성분의 관계를 확인할 수 있어요.",
+      "analyzerDescription": "영어 문장을 입력하고 분석을 요청하면 주어, 동사, 목적어 등이 어떻게 연결되는지 확인할 수 있어요.",
       "analyzerImage": "구문 분석기 화면",
-      "analyzerTitle": "한 번의 클릭으로\n문장 구조 분석",
+      "analyzerLink": "문장 분석하기",
+      "analyzerTitle": "AI로 분석하는\n영어 문장 구조",
       "appTitle": "영어 구문 분석기",
       "editorDescription": "30개 이상의 문법 태그로 단어, 구, 절을 직접 표시하고 문장 구조를 살펴보세요.",
       "editorImage": "구문 편집기 화면",
+      "editorLink": "구문 편집기 열기",
       "editorTitle": "태그로 살펴보는\n영어 문장 구조",
       "generatorDescription": "최대 세 가지 토픽을 골라 영어 연습에 쓸 문장을 생성해 보세요.",
       "generatorImage": "랜덤 문장 생성 화면",
+      "generatorLink": "문장 생성하기",
       "generatorTitle": "원하는 주제로\n랜덤 문장 생성",
       "heroDescription": "AI가 분석한 영어 문장 구조를 한눈에 살펴보세요. 단어, 구, 절의 관계를 시각적으로 확인하고 직접 편집할 수 있어요.",
       "heroLead": "AI 영어 문장 구조 분석",
-      "scrollDown": "아래로 스크롤",
-      "tryNow": "지금 사용해 보기"
+      "scrollDown": "아래로 스크롤"
     },
     "nav": {
       "analyzer": "문장",
