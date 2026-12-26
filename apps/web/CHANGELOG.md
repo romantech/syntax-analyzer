@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.22.0](https://github.com/romantech/syntax-analyzer/compare/v1.21.0...v1.22.0) (2026-12-26)
+
+
+### Features
+
+* **web:** delay sharing consent banner until after first AI analysis ([#501](https://github.com/romantech/syntax-analyzer/issues/501)) ([1db31d6](https://github.com/romantech/syntax-analyzer/commit/1db31d690a8cf6e9bb1fa25e6bdab09092792d00))
+* **web:** track PostHog errors with statistics consent ([#498](https://github.com/romantech/syntax-analyzer/issues/498)) ([51d0e2f](https://github.com/romantech/syntax-analyzer/commit/51d0e2f9826b54cefdb0c84a9a3e1e743a8c310a))
+
+
+### Bug Fixes
+
+* **web:** clarify home page analysis instructions and link names ([#506](https://github.com/romantech/syntax-analyzer/issues/506)) ([caa1a4c](https://github.com/romantech/syntax-analyzer/commit/caa1a4c1652f51f47cbc48c5f732f1aeafbb2335)), closes [#470](https://github.com/romantech/syntax-analyzer/issues/470)
+* **web:** keep quotas and navigation readable on narrow screens ([#507](https://github.com/romantech/syntax-analyzer/issues/507)) ([bbdb1c0](https://github.com/romantech/syntax-analyzer/commit/bbdb1c022791c891f8b52a1bc6a1b91306f7258c))
+* **web:** keep the sharing banner clear of page controls ([#503](https://github.com/romantech/syntax-analyzer/issues/503)) ([e38e064](https://github.com/romantech/syntax-analyzer/commit/e38e064cbdd3088f51d394d2231f84a6d87f0dcb))
+* **web:** preserve analyzer draft and selected list tab across navigation ([#502](https://github.com/romantech/syntax-analyzer/issues/502)) ([f05481f](https://github.com/romantech/syntax-analyzer/commit/f05481fe0ee7b58b62b733f868cd99efe9098040))
+* **web:** preserve UI and styles while masking user content in session replay ([#509](https://github.com/romantech/syntax-analyzer/issues/509)) ([deb0498](https://github.com/romantech/syntax-analyzer/commit/deb0498ec49647f26aeb3a875fd026d37400f68a))
+* **web:** refresh editor samples and stabilize Playwright CI ([#511](https://github.com/romantech/syntax-analyzer/issues/511)) ([a3fbf9a](https://github.com/romantech/syntax-analyzer/commit/a3fbf9ab6285572736650e6cd7732b30d5b48218))
+* **web:** show offline status while analysis waits to send ([#505](https://github.com/romantech/syntax-analyzer/issues/505)) ([c4d06f4](https://github.com/romantech/syntax-analyzer/commit/c4d06f42840a19a06abd20cffe2cb6cd8748dc1b))
+
 ## [1.21.0](https://github.com/romantech/syntax-analyzer/compare/v1.20.0...v1.21.0) (2026-12-22)
 
 
