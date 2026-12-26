@@ -204,18 +204,24 @@ test('the Editor link reopens saved user tags and falls back after deletion', as
 test('sample URLs keep their original identity after the list changes', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
   const [first, second] = samples;
-  let current = [first, second];
-  await page.route('**/api/editor/samples', (route) => route.fulfill({ json: current }));
+  await page.route('**/api/editor/samples', (route) => route.fulfill({ json: [first, second] }));
 
   await page.goto('/editor');
   await expect(page).toHaveURL(new RegExp(`/editor/sample/${first.id}$`));
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   await nav.getByRole('link', { name: 'Sentences' }).click();
   await expect(nav.getByRole('link', { name: 'Editor' })).toHaveAttribute('href', '/editor');
-  current = [second];
+  const refresh = Promise.withResolvers<void>();
+  await page.route('**/api/editor/samples', async (route) => {
+    await refresh.promise;
+    await route.fulfill({ json: [second] });
+  });
   await nav.getByRole('link', { name: 'Editor' }).click();
-  await expect(page).toHaveURL(new RegExp(`/editor/sample/${second.id}$`));
   const structure = page.getByRole('region', { name: 'Sentence structure' });
+  await expect(structure.getByRole('status')).toHaveText('Loading sample sentences…');
+  await expect(page).toHaveURL('/editor');
+  refresh.resolve();
+  await expect(page).toHaveURL(new RegExp(`/editor/sample/${second.id}$`));
   await expect(structure.getByText('innovative', { exact: true })).toBeVisible();
 
   for (const removed of [first.id, '0']) {
@@ -224,6 +230,31 @@ test('sample URLs keep their original identity after the list changes', async ({
   }
 
   await page.goto('/editor/sample/1');
+  await expect(structure.getByText('innovative', { exact: true })).toBeVisible();
+});
+
+test('a failed refresh on editor re-entry offers a retry instead of opening a cached sample', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  const [first, second] = samples;
+  await page.goto(`/editor/sample/${first.id}`);
+  const structure = page.getByRole('region', { name: 'Sentence structure' });
+  await expect(structure.getByText('Global', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Sentences', exact: true }).click();
+  await expect(page.getByRole('link', { name: 'Editor', exact: true })).toHaveAttribute(
+    'href',
+    '/editor',
+  );
+
+  await page.route('**/api/editor/samples', (route) => route.fulfill({ status: 503, json: {} }));
+  await page.getByRole('link', { name: 'Editor', exact: true }).click();
+  await expect(structure.getByRole('alert')).toHaveText("Couldn't load sample sentences");
+  await expect(page).toHaveURL('/editor');
+
+  await page.route('**/api/editor/samples', (route) => route.fulfill({ json: [second] }));
+  await structure.getByRole('button', { name: 'Try again' }).click();
+  await expect(page).toHaveURL(`/editor/sample/${second.id}`);
   await expect(structure.getByText('innovative', { exact: true })).toBeVisible();
 });
 

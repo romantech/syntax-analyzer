@@ -52,7 +52,7 @@ export default function SyntaxEditor() {
         state={
           loadingSamples || editorEntry
             ? 'loading'
-            : !samples.data
+            : samples.isError
               ? 'error'
               : source
                 ? 'missing'
