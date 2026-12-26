@@ -2,20 +2,20 @@ import { Box, Button, Flex, Icon, Text } from '@chakra-ui/react';
 import { ShieldCheck } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type Sharing, shouldShowSharingBanner, subscribeToSharing } from '@/lib/product-analytics';
+import { shouldShowSharingBanner, subscribeToSharing } from '@/lib/product-analytics';
 
 interface SharingBannerProps {
   fitViewport?: boolean;
   settingsOpen: boolean;
   onSettings: (trigger: HTMLButtonElement) => void;
-  onSave: (value: Sharing) => void;
+  onDecline: () => void;
 }
 
 export function SharingBanner({
   fitViewport,
   settingsOpen,
   onSettings,
-  onSave,
+  onDecline,
 }: SharingBannerProps) {
   const { t } = useTranslation();
   const visible = useSyncExternalStore(subscribeToSharing, shouldShowSharingBanner);
@@ -49,20 +49,10 @@ export function SharingBanner({
         '&:lang(ko)': { wordBreak: 'keep-all' },
       }}
     >
-      <Box overflowY="auto" minH="7rem" px="16px" pt="8px">
-        <Flex align="center" justify="space-between" wrap="wrap" columnGap={2}>
-          <Flex align="center" gap={2}>
-            <Icon as={ShieldCheck} color="teal.fg" boxSize={5} aria-hidden />
-            <Text fontWeight="semibold">{t('analytics.bannerTitle')}</Text>
-          </Flex>
-          <Button
-            variant="ghost"
-            size="sm"
-            me={-2}
-            onClick={(event) => onSettings(event.currentTarget)}
-          >
-            {t('analytics.customize')}
-          </Button>
+      <Box overflowY="auto" minH="7rem" px="16px" pt="16px">
+        <Flex align="center" gap={2} mb={2}>
+          <Icon as={ShieldCheck} color="teal.fg" boxSize={5} aria-hidden />
+          <Text fontWeight="semibold">{t('analytics.bannerTitle')}</Text>
         </Flex>
         <Text fontSize="sm" color="fg.muted" mb={3}>
           {t('analytics.notice')}
@@ -84,11 +74,11 @@ export function SharingBanner({
           },
         }}
       >
-        <Button variant="outline" onClick={() => onSave('off')}>
+        <Button variant="outline" onClick={onDecline}>
           {t('analytics.rejectAll')}
         </Button>
-        <Button variant="outline" onClick={() => onSave('replay')}>
-          {t('analytics.acceptAll')}
+        <Button variant="outline" onClick={(event) => onSettings(event.currentTarget)}>
+          {t('analytics.customize')}
         </Button>
       </Flex>
     </Flex>

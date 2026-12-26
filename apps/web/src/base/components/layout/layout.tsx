@@ -16,8 +16,8 @@ export function AppLayout({ children, fitViewport }: PropsWithChildren<{ fitView
     triggerRef.current = trigger;
     setChoice(readSharing());
   };
-  const saveSharing = (value: Sharing) => {
-    if (setSharing(value)) {
+  const saveSharing = (value: Sharing, transferAgreed: boolean) => {
+    if (setSharing(value, transferAgreed)) {
       showToast({ title: t('analytics.saved'), status: 'success' });
     } else {
       showToast({ title: t('analytics.storageError'), status: 'error' });
@@ -45,7 +45,7 @@ export function AppLayout({ children, fitViewport }: PropsWithChildren<{ fitView
             fitViewport={fitViewport}
             settingsOpen={!!choice}
             onSettings={openSharing}
-            onSave={saveSharing}
+            onDecline={() => saveSharing('off', false)}
           />
           <SharingDialog
             choice={choice}

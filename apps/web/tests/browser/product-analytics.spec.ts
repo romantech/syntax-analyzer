@@ -20,10 +20,15 @@ async function raiseErrors(page: Page) {
   });
 }
 
-async function collectExceptions(page: Page, sharing: string) {
+async function savePreviousChoice(page: Page, sharing: string) {
   await page.addInitScript((mode) => {
-    localStorage.setItem('mock-analytics-consent', `${mode}:${crypto.randomUUID()}`);
+    if (!localStorage.getItem('mock-analytics-consent'))
+      localStorage.setItem('mock-analytics-consent', `${mode}:${crypto.randomUUID()}`);
   }, sharing);
+}
+
+async function collectExceptions(page: Page, sharing: string) {
+  await savePreviousChoice(page, sharing);
   const exceptions: Request[] = [];
   await page.route('**/api/mock-analytics', (route) => {
     const request = route.request();
@@ -35,7 +40,7 @@ async function collectExceptions(page: Page, sharing: string) {
 
 async function choose(
   page: Page,
-  action: 'Save' | 'Cancel' | 'Allow sharing' | 'Stop sharing' | 'Stop replay',
+  action: 'Save' | 'Cancel' | 'Allow sharing' | 'Allow replay' | 'Stop sharing' | 'Stop replay',
 ) {
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
   const more = page.getByRole('button', { name: 'More options' });
@@ -46,11 +51,15 @@ async function choose(
     await page.getByRole('button', { name: 'Service improvement settings' }).click();
   }
   const dialog = page.getByRole('dialog', { name: 'Service improvement settings' });
-  const stats = dialog.getByRole('checkbox').first();
-  const replay = dialog.getByRole('checkbox').last();
+  const stats = dialog.getByRole('checkbox', { name: 'Usage statistics' });
+  const replay = dialog.getByRole('checkbox', { name: 'On-screen activity recordings' });
   if (action === 'Cancel') {
     await expect(stats).not.toBeChecked();
     await expect(replay).toBeDisabled();
+  } else if (action === 'Allow replay') {
+    await expect(stats).toBeChecked();
+    await expect(replay).not.toBeChecked();
+    await dialog.getByText('On-screen activity recordings', { exact: true }).click();
   } else if (action === 'Stop replay' || action === 'Save') {
     await expect(stats).toBeChecked();
     await expect(replay).toBeChecked();
@@ -60,9 +69,13 @@ async function choose(
     await expect(stats).toBeChecked({ checked: action === 'Stop sharing' });
     await dialog.getByText('Usage statistics', { exact: true }).click();
   }
-  await dialog
-    .getByRole('button', { name: action === 'Cancel' ? 'Cancel' : 'Save', exact: true })
-    .click();
+  if (action === 'Allow sharing' || action === 'Allow replay') {
+    await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+    await dialog.getByRole('checkbox', { name: /transfer the selected data/ }).press('Space');
+  }
+  const confirmLabel =
+    action === 'Cancel' ? 'Cancel' : action === 'Stop sharing' ? 'Save without sharing' : 'Save';
+  await dialog.getByRole('button', { name: confirmLabel, exact: true }).click();
   await expect(dialog).toBeHidden();
 }
 
@@ -80,18 +93,14 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test('no collection during policy lookup or before choice, and banner waits 5s after first saved result', async ({
+test('no location lookup or collection before choice, and banner waits 5s after first saved result', async ({
   page,
 }) => {
   await page.clock.install();
-  const pending = Promise.withResolvers<void>();
   const sent: string[] = [];
   page.on('request', (request) => {
-    if (request.url().includes('/api/mock-')) sent.push(request.url());
-  });
-  await page.route('**/api/analytics-policy', async (route) => {
-    await pending.promise;
-    return route.abort();
+    if (/analytics-policy|session-replay|\/api\/mock-/.test(request.url()))
+      sent.push(request.url());
   });
   await page.route('**/api/analyzer', (route) => route.fulfill({ status: 503 }));
   await page.goto('/analyzer');
@@ -104,7 +113,6 @@ test('no collection during policy lookup or before choice, and banner waits 5s a
   await analyze(page);
   await expect(input).toBeEnabled();
   await expect(banner).toBeHidden();
-  pending.resolve();
   await page.clock.fastForward(6000);
   await expect(banner).toBeHidden();
   await raiseErrors(page);
@@ -161,14 +169,23 @@ test('no collection during policy lookup or before choice, and banner waits 5s a
   const replay = dialog.getByRole('checkbox', { name: 'On-screen activity recordings' });
   await expect(stats).toBeFocused();
   await expect(stats).not.toBeChecked();
-  await expect(stats).toHaveAccessibleDescription(
-    /PostHog stores statistics in Germany for a year/,
-  );
+  await expect(stats).toHaveAccessibleDescription(/IP address.*one year/);
   await expect(replay).toBeDisabled();
+  await expect(replay).not.toBeChecked();
   await expect(replay).toHaveAccessibleDescription(/turn on usage statistics.*30 days/);
   await expect(page.getByText('Customize', { exact: true })).toBeHidden();
+  await expect(
+    dialog.getByRole('button', { name: 'Save without sharing', exact: true }),
+  ).toBeEnabled();
   await stats.press('Space');
   await expect(replay).toBeEnabled();
+  const transfer = dialog.getByRole('checkbox', { name: /transfer the selected data/ });
+  await expect(transfer).not.toBeChecked();
+  await expect(transfer).toHaveAccessibleDescription(
+    /PostHog Inc. in Germany.*privacy@posthog.com/,
+  );
+  await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await transfer.press('Space');
   await page.keyboard.press('Escape');
   await expect(customize).toBeFocused();
   await page.keyboard.press('Enter');
@@ -189,9 +206,6 @@ test('editor analysis shows the banner once after 5s and leaving within 5s cance
   page,
 }) => {
   await page.clock.install();
-  await page.route('**/api/analytics-policy', (route) =>
-    route.fulfill({ json: { requiresConsent: true } }),
-  );
   const sample = editorSamples[0];
   const record = {
     ...sample,
@@ -372,14 +386,11 @@ test('React reports a caught render failure once even when the same error reache
   ]);
 });
 
-test('a required choice starts replay only after accepting and cancels scheduled banners in other tabs', async ({
+test('only saving explicit replay and transfer consent starts sharing and cancels other banners', async ({
   page,
   context,
 }) => {
   await page.clock.install();
-  await context.route('**/api/analytics-policy', (route) =>
-    route.fulfill({ json: { requiresConsent: true } }),
-  );
   await context.route('**/api/analyzer/remaining-counts', (route) =>
     route.fulfill({ json: { analysis: 10, random_sentence: 10 } }),
   );
@@ -390,7 +401,7 @@ test('a required choice starts replay only after accepting and cancels scheduled
   await other.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
   const requests: string[] = [];
   context.on('request', (request) => {
-    if (request.url().includes('/api/mock-posthog/')) requests.push(request.url());
+    if (/session-replay|\/api\/mock-/.test(request.url())) requests.push(request.url());
   });
   await page.goto('/analyzer');
   await other.goto('/analyzer');
@@ -415,9 +426,22 @@ test('a required choice starts replay only after accepting and cancels scheduled
   await expect(otherBanner).toBeHidden();
   expect(requests).toEqual([]);
 
+  await banner.getByRole('button', { name: 'Customize' }).press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Service improvement settings' });
+  await dialog.getByRole('checkbox', { name: 'Usage statistics' }).press('Space');
+  const transfer = dialog.getByRole('checkbox', { name: /transfer the selected data/ });
+  await transfer.press('Space');
+  await dialog.getByRole('checkbox', { name: 'On-screen activity recordings' }).press('Space');
+  await expect(transfer).not.toBeChecked();
+  const save = dialog.getByRole('button', { name: 'Save', exact: true });
+  await expect(save).toBeDisabled();
+  await transfer.press('Space');
+  await expect(save).toBeEnabled();
+  expect(requests).toEqual([]);
+  const view = waitForEvent(page, '$pageview');
   const config = page.waitForRequest('**/api/mock-posthog/array/phc_mock/config');
-  await banner.getByRole('button', { name: 'Accept' }).press('Enter');
-  await config;
+  await save.press('Enter');
+  await Promise.all([view, config]);
   await expect(banner).toBeHidden();
   await other.clock.fastForward(5500);
   await expect(otherBanner).toBeHidden();
@@ -440,7 +464,9 @@ test('only saved statistics consent raises limits and withdrawal updates other t
     (route) => route.fulfill({ json: { analysis: 10, random_sentence: 20, explanation: 10 } }),
     { times: 1 },
   );
-  await choose(page, 'Save');
+  await choose(page, 'Allow sharing');
+  await expect(counts).toHaveText([/of 20$/, /of 30$/]);
+  await choose(page, 'Allow replay');
   await expect(counts).toHaveText([/of 20$/, /of 30$/]);
   await choose(page, 'Stop replay');
   await page.reload();
@@ -457,9 +483,6 @@ test('only saved statistics consent raises limits and withdrawal updates other t
 test('statistics follow consent, route history, pagehide and restoration without exposing URLs', async ({
   page,
 }) => {
-  await page.route('**/api/analytics-policy', (route) =>
-    route.fulfill({ json: { requiresConsent: true } }),
-  );
   const requests: Request[] = [];
   page.on('request', (request) => {
     if (request.url().endsWith('/api/mock-analytics')) requests.push(request);
@@ -520,9 +543,6 @@ test('statistics report redacted Web Vitals without replay and stop on withdrawa
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'Requires Chrome paint and layout shift measurements');
-  await page.route('**/api/analytics-policy', (route) =>
-    route.fulfill({ json: { requiresConsent: true } }),
-  );
   const metrics: Request[] = [];
   page.on('request', (request) => {
     if (
@@ -575,9 +595,6 @@ test('statistics report redacted Web Vitals without replay and stop on withdrawa
 
 async function showSharingBanner(page: Page) {
   await page.clock.install();
-  await page.route('**/api/analytics-policy', (route) =>
-    route.fulfill({ json: { requiresConsent: true } }),
-  );
   await page.route('**/api/analyzer', (route) =>
     route.fulfill({ json: { ...editorSamples[0], source: 'user' } }),
   );
@@ -633,7 +650,7 @@ test('the banner and sharing settings remain usable with double-size text', asyn
   await expect(dialog.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(customize).toBeFocused();
-  for (const name of ['Decline', 'Accept']) {
+  for (const name of ['Decline', 'Customize']) {
     const action = banner.getByRole('button', { name });
     await action.focus();
     await expect(action).toBeInViewport({ ratio: 0.99 });
@@ -643,15 +660,20 @@ test('the banner and sharing settings remain usable with double-size text', asyn
 test('customizing allows statistics without replay and keeps that choice', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', (request) => {
-    if (request.url().includes('/api/mock-posthog/')) requests.push(request.url());
+    if (/session-replay|\/api\/mock-posthog/.test(request.url())) requests.push(request.url());
   });
   const banner = await showSharingBanner(page);
   await banner.getByRole('button', { name: 'Customize' }).click();
   const dialog = page.getByRole('dialog', { name: 'Service improvement settings' });
   await expect(dialog.getByRole('checkbox', { name: 'Usage statistics' })).toBeFocused();
   await page.keyboard.press('Space');
-  await expect(dialog.getByRole('checkbox').last()).not.toBeChecked();
+  await expect(
+    dialog.getByRole('checkbox', { name: 'On-screen activity recordings' }),
+  ).not.toBeChecked();
+  await dialog.getByRole('checkbox', { name: /transfer the selected data/ }).press('Space');
+  const start = waitForEvent(page, '$pageview');
   await dialog.getByRole('button', { name: 'Save', exact: true }).press('Enter');
+  expect((await start).postDataJSON().batch[0].properties.$pathname).toBe('/editor');
   await expect(banner).toBeHidden();
   const firstView = waitForEvent(page, '$pageview');
   await page.goto('/analyzer');
@@ -739,9 +761,10 @@ test('sharing is optional, separates request and save failures and excludes sent
   expect(sdkRequests).toEqual([]);
 });
 
-test('replay starts by default, keeps UI visible while masking user content, attributes and URLs, and stops on withdrawal', async ({
+test('previous replay consent keeps UI visible while masking user content, attributes and URLs, and stops on withdrawal', async ({
   page,
 }) => {
+  await savePreviousChoice(page, 'replay');
   const userAnalysis = {
     id: 'CanaryId',
     source: 'user',
@@ -912,6 +935,7 @@ test('replay starts by default, keeps UI visible while masking user content, att
 });
 
 test('disabling replay alone keeps statistics enabled across reloads', async ({ page }) => {
+  await savePreviousChoice(page, 'replay');
   const views: string[] = [];
   page.on('request', (request) => {
     if (request.url().endsWith('/api/mock-analytics')) {
@@ -937,14 +961,23 @@ test('disabling replay alone keeps statistics enabled across reloads', async ({ 
   expect(requests).toEqual([]);
 });
 
-test('a previous SDK opt-out without an app preference stays off', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('__ph_opt_in_out_phc_mock', '0'));
+test('a previous SDK opt-out and invalid grants stay off even with the old permissive policy', async ({
+  page,
+}) => {
+  await page.route('**/api/analytics-policy', (route) =>
+    route.fulfill({ json: { requiresConsent: false } }),
+  );
   const requests: string[] = [];
   page.on('request', (request) => {
-    if (request.url().includes('/api/mock-posthog/')) requests.push(request.url());
+    if (/session-replay|\/api\/mock-/.test(request.url())) requests.push(request.url());
   });
+  await page.addInitScript(() => localStorage.setItem('__ph_opt_in_out_phc_mock', '0'));
   await page.goto('/analyzer');
   await choose(page, 'Cancel');
+  await page.evaluate(() => localStorage.setItem('mock-analytics-consent', 'replay:default'));
+  await page.reload();
+  await choose(page, 'Cancel');
+  await raiseErrors(page);
   expect(requests).toEqual([]);
 });
 
@@ -952,6 +985,7 @@ test('revoking and granting again in a second tab excludes the pending result', 
   page,
   context,
 }) => {
+  await savePreviousChoice(page, 'stats');
   const events: string[] = [];
   await page.route('**/api/mock-analytics', (route) => {
     const { event } = route.request().postDataJSON().batch[0];
@@ -969,6 +1003,7 @@ test('revoking and granting again in a second tab excludes the pending result', 
   await expect.poll(() => events).toEqual(['analysis_requested']);
   const other = await context.newPage();
   await other.goto('/analyzer');
+  await expect(other.getByRole('textbox', { name: 'English sentence' })).toBeVisible();
   await choose(other, 'Stop sharing');
   await choose(other, 'Allow sharing');
   await other.close();
@@ -980,6 +1015,7 @@ test('revoking and granting again in a second tab excludes the pending result', 
 test('editor distinguishes changed sentences, invalid responses and successful saves', async ({
   page,
 }) => {
+  await savePreviousChoice(page, 'stats');
   const sample = editorSamples[0];
   const record = {
     ...sample,

@@ -49,6 +49,14 @@ test('the last generation shows results before the offer and sharing only refres
   await expect(input).toHaveValue(draft);
   expect(await page.evaluate(() => localStorage.getItem('mock-analytics-consent'))).toBe('off');
   await more(page).click();
+  await expect(dialog(page)).toContainText('통계는 1년간');
+  const transfer = dialog(page).getByRole('checkbox', { name: /국외 이전/ });
+  await expect(transfer).not.toBeChecked();
+  await expect(transfer).toHaveAccessibleDescription(/PostHog Inc\./);
+  await expect(transfer).toHaveAccessibleDescription(/독일/);
+  await expect(transfer).toHaveAccessibleDescription(/privacy@posthog\.com/);
+  await expect(dialog(page).getByRole('button', { name: '이용 통계 공유하기' })).toBeDisabled();
+  await transfer.press('Space');
   await dialog(page).getByRole('button', { name: '이용 통계 공유하기' }).click();
   await expect(page.getByRole('definition')).toHaveText(['13 / 20회', '6 / 30회']);
   await expect(more(page)).toHaveCount(0);
@@ -166,18 +174,19 @@ test('a failed refresh removes a stale offer without hiding the generated senten
   await expect(dialog(page)).toBeHidden();
 });
 
-test('undecided consent and existing sharing suppress offers even after the last use', async ({
+test('undecided consent receives quota offers without AI analysis until sharing is enabled', async ({
   page,
 }) => {
   await page.clock.install();
 
-  await page.route('**/api/analytics-policy', (route) =>
-    route.fulfill({ json: { requiresConsent: true } }),
-  );
   let remaining = 1;
   await page.route(counts, (route) =>
     route.fulfill({
-      json: { analysis: 4, random_sentence: remaining, sharingAvailable: ['random_sentence'] },
+      json: {
+        analysis: 4,
+        random_sentence: remaining,
+        sharingAvailable: remaining ? [] : ['random_sentence'],
+      },
     }),
   );
   await page.route('**/api/analyzer/random-sentences?*', (route) => {
@@ -187,10 +196,13 @@ test('undecided consent and existing sharing suppress offers even after the last
   await page.goto('/analyzer?generate=1');
   await expect(page.getByRole('region', { name: '서비스 개선 참여' })).toBeHidden();
   await page.getByRole('button', { name: '문장 3개 생성' }).click();
-  await expect(page.getByText('오늘 소진')).toBeVisible();
-  await page.clock.fastForward(3000);
+  await expect(page.getByText('The sun rose.', { exact: true })).toBeVisible();
+  await page.clock.fastForward(1500);
+  await expect(dialog(page)).toContainText('문장 생성 횟수를 모두 사용했어요');
+  await dialog(page).getByRole('button', { name: '다음에 할게요' }).click();
   await expect(dialog(page)).toBeHidden();
-  await expect(more(page)).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('mock-analytics-consent'))).toBeNull();
+  await expect(more(page)).toBeVisible();
 
   const menuButton = page.getByRole('button', { name: '더 보기' });
   if (await menuButton.isVisible()) {
@@ -200,9 +212,115 @@ test('undecided consent and existing sharing suppress offers even after the last
     await page.getByRole('button', { name: '서비스 개선 설정' }).click();
   }
   const settings = page.getByRole('dialog', { name: '서비스 개선 설정' });
+  await expect(
+    settings.getByRole('button', { name: '공유하지 않고 저장', exact: true }),
+  ).toBeEnabled();
   await settings.getByText('이용 통계', { exact: true }).click();
+  await settings.getByRole('checkbox', { name: /국외 이전/ }).press('Space');
   await settings.getByRole('button', { name: '저장', exact: true }).click();
   await expect(settings).toBeHidden();
   await expect(page.getByText('오늘 소진')).toBeVisible();
   await expect(more(page)).toHaveCount(0);
+});
+
+test('quota offer on the last AI analysis cancels the scheduled sharing banner', async ({
+  page,
+}) => {
+  await page.clock.install();
+
+  let analysis = 1;
+  await page.route(counts, (route) =>
+    route.fulfill({
+      json: {
+        analysis,
+        random_sentence: 8,
+        explanation: 5,
+        sharingAvailable: analysis ? [] : ['analysis'],
+      },
+    }),
+  );
+  await page.route('**/api/analyzer', (route) => {
+    analysis--;
+    return route.fulfill({ json: { ...samples[0], source: 'user', isAnalyzedByGPT: true } });
+  });
+  await page.goto('/analyzer');
+  await page
+    .getByRole('textbox', { name: '영어 문장', exact: true })
+    .fill(samples[0].sentence.join(' '));
+  await page.getByRole('button', { name: '분석', exact: true }).click();
+  await dialog(page).getByRole('button', { name: '분석', exact: true }).click();
+  await expect(page).toHaveURL(/\/editor\/user\//);
+  await expect(page.getByRole('region', { name: '구문 문장' })).toBeVisible();
+  await page.clock.fastForward(1500);
+  await expect(dialog(page)).toContainText('분석 횟수를 모두 사용했어요');
+  await dialog(page).getByRole('button', { name: '다음에 할게요' }).click();
+  await expect(dialog(page)).toBeHidden();
+  await page.clock.fastForward(6000);
+  await expect(page.getByRole('region', { name: '서비스 개선 참여' })).toBeHidden();
+  await expect(more(page)).toBeVisible();
+});
+
+test('a visible sharing banner suppresses automatic quota offers while keeping manual access', async ({
+  page,
+}) => {
+  await page.clock.install();
+
+  let generation = 1;
+  await page.route(counts, (route) =>
+    route.fulfill({
+      json: route.request().headers()['x-analyzer-statistics']
+        ? {
+            analysis: 19,
+            random_sentence: 10,
+            explanation: 20,
+            limits: { analysis: 20, random_sentence: 30, explanation: 20 },
+          }
+        : {
+            analysis: 9,
+            random_sentence: generation,
+            explanation: 10,
+            sharingAvailable: generation ? [] : ['random_sentence'],
+          },
+    }),
+  );
+  await page.route('**/api/analyzer', (route) =>
+    route.fulfill({ json: { ...samples[0], source: 'user', isAnalyzedByGPT: true } }),
+  );
+  await page.route('**/api/analyzer/random-sentences?*', (route) => {
+    generation--;
+    return route.fulfill({ json: ['The sun rose.'] });
+  });
+
+  await page.goto('/analyzer');
+  await page
+    .getByRole('textbox', { name: '영어 문장', exact: true })
+    .fill(samples[0].sentence.join(' '));
+  await page.getByRole('button', { name: '분석', exact: true }).click();
+  await dialog(page).getByRole('button', { name: '분석', exact: true }).click();
+  await expect(page).toHaveURL(/\/editor\/user\//);
+  const banner = page.getByRole('region', { name: '서비스 개선 참여' });
+  await page.clock.fastForward(5500);
+  await expect(banner).toBeVisible();
+
+  await page
+    .getByRole('navigation', { name: '주 메뉴' })
+    .getByRole('link', { name: '문장', exact: true })
+    .click();
+  await page.getByRole('button', { name: '랜덤 문장 생성' }).click();
+  await page.getByRole('button', { name: '문장 3개 생성' }).click();
+  await expect(page.getByText('The sun rose.', { exact: true })).toBeVisible();
+  await page.clock.fastForward(3000);
+  await expect(dialog(page)).toBeHidden();
+  await expect(banner).toBeVisible();
+  await expect(more(page)).toBeVisible();
+
+  await more(page).click();
+  await expect(dialog(page)).toContainText('문장 생성 횟수를 모두 사용했어요');
+  await dialog(page)
+    .getByRole('checkbox', { name: /국외 이전/ })
+    .press('Space');
+  await dialog(page).getByRole('button', { name: '이용 통계 공유하기' }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(banner).toBeHidden();
+  await expect(page.getByRole('definition')).toHaveText(['19 / 20회', '10 / 30회']);
 });
