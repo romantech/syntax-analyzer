@@ -13,13 +13,21 @@ import {
   LoadingTransition,
   RemainingCounts,
 } from '@/features/syntax-analyzer';
+import {
+  readAnalyzerListTab,
+  writeAnalyzerListTab,
+} from '@/features/syntax-analyzer/helpers/analyzer-session';
 import SentenceList from '@/features/syntax-editor/components/sentence-manager/sentence-list';
 import { analysisStore } from '@/features/syntax-editor/store/analysis-store';
+import type { AnalysisSource } from '@/features/syntax-editor/types/analysis';
 
 export default function SyntaxAnalyzer() {
   const { t } = useTranslation();
   const [search] = useSearchParams();
-  const [activeTab, setActiveTab] = useState('user');
+  const [activeTab, setActiveTab] = useState<AnalysisSource>(readAnalyzerListTab);
+  const handleTabChange = (tab: string) => {
+    setActiveTab(writeAnalyzerListTab(tab));
+  };
   const isLoading = useIsMutating({ mutationKey: CREATE_ANALYSIS_BASE_KEY }) > 0;
 
   return (
@@ -57,7 +65,7 @@ export default function SyntaxAnalyzer() {
             </Heading>
             <AnalysisForm
               defaultGeneratorOpen={search.has('generate')}
-              onSentenceAdded={() => setActiveTab('user')}
+              onSentenceAdded={() => handleTabChange('user')}
             />
           </Stack>
           <Stack gridArea="library" minW={0} mt={{ mdDown: 2 }} pe={{ lg: 9 }} gap={3}>
@@ -65,7 +73,7 @@ export default function SyntaxAnalyzer() {
               {t('editor.sentenceList')}
             </Heading>
             <Provider store={analysisStore}>
-              <SentenceList activeTab={activeTab} onTabChange={setActiveTab} />
+              <SentenceList activeTab={activeTab} onTabChange={handleTabChange} />
             </Provider>
           </Stack>
         </Grid>

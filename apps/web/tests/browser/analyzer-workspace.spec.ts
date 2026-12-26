@@ -402,8 +402,10 @@ for (const scenario of [
     }
 
     if (!scenario.returnBeforeResponse) await sentences.click();
+    await expect(page.getByRole('textbox', { name: 'English sentence' })).toHaveValue('');
     await expect(editSentence).toBeVisible();
     await page.reload();
+    await expect(page.getByRole('textbox', { name: 'English sentence' })).toHaveValue('');
     await editSentence.click();
     await expect(page).toHaveURL(editorURL);
     await expect(structure.getByText('warming', { exact: true })).toBeVisible();
@@ -585,4 +587,128 @@ test('both quotas stay visible and generation updates its own remaining count', 
   await expect(page.getByText('0 of 10', { exact: true })).toBeVisible();
   await expect(page.getByText('Used up today', { exact: true })).toHaveCount(2);
   await expect(generate).toBeDisabled();
+});
+
+test('going back keeps the latest draft and tab when session storage writes fail', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.goto('/analyzer');
+  const input = page.getByRole('textbox', { name: 'English sentence' });
+  const sampleTab = page.getByRole('tab', { name: 'Sample sentences' });
+  await input.fill('This draft is outdated.');
+  const restoreWrites = await page.evaluateHandle(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === sessionStorage) throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      return setItem.call(this, key, value);
+    };
+    return () => {
+      Storage.prototype.setItem = setItem;
+    };
+  });
+
+  const draft = 'Keep my latest changes.';
+  await input.fill(draft);
+  await sampleTab.click();
+  await page
+    .getByRole('link', { name: /^Edit sentence:/ })
+    .first()
+    .click();
+  await expect(page.getByRole('region', { name: 'Sentence structure' })).toBeVisible();
+  await page.goBack();
+  await expect(input).toHaveValue(draft);
+  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
+
+  await restoreWrites.evaluate((restore) => restore());
+  await input.fill('Saving works again.');
+  await page.reload();
+  await expect(input).toHaveValue('Saving works again.');
+});
+
+test('going back from sample and saved editors restores the draft and selected list tab in the same tab', async ({
+  context,
+  page,
+}) => {
+  const sampleFlowDraft = 'I want to keep this draft.';
+  const savedFlowDraft = 'Keep this draft while checking a saved sentence.';
+  await context.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await context.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({ json: { analysis: 7, random_sentence: 20 } }),
+  );
+  await page.goto('/analyzer');
+
+  const input = page.getByRole('textbox', { name: 'English sentence', exact: true });
+  const userTab = page.getByRole('tab', { name: 'My sentences' });
+  const sampleTab = page.getByRole('tab', { name: 'Sample sentences' });
+  const samplePanel = page.getByRole('tabpanel', { name: 'Sample sentences' });
+  const structure = page.getByRole('region', { name: 'Sentence structure' });
+  const dialog = page.getByRole('alertdialog');
+
+  await input.fill(sampleFlowDraft);
+  await sampleTab.click();
+  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
+  expect(new URL(page.url())).toMatchObject({ pathname: '/analyzer', search: '', hash: '' });
+
+  await samplePanel
+    .getByRole('link', { name: /^Edit sentence:/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/editor/sample/${editorSamples[0].id}$`));
+  await expect(structure.getByText('Global', { exact: true })).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/analyzer$/);
+  expect(new URL(page.url())).toMatchObject({ pathname: '/analyzer', search: '', hash: '' });
+  await expect(input).toHaveValue(sampleFlowDraft);
+  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
+  await page.reload();
+  await expect(input).toHaveValue(sampleFlowDraft);
+  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
+
+  const otherTab = await context.newPage();
+  await otherTab.goto('/analyzer');
+  await expect(
+    otherTab.getByRole('textbox', { name: 'English sentence', exact: true }),
+  ).toHaveValue('');
+  await expect(otherTab.getByRole('tab', { name: 'My sentences' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await otherTab.close();
+
+  await page.getByRole('button', { name: 'Add to list', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(input).toHaveValue('');
+  await expect(userTab).toHaveAttribute('aria-selected', 'true');
+  const savedSentenceLink = page.getByRole('link', {
+    name: `Edit sentence: ${sampleFlowDraft}`,
+  });
+  await expect(savedSentenceLink).toBeVisible();
+
+  await savedSentenceLink.click();
+  await expect(page).toHaveURL(/\/editor\/user\/[\w-]{21}$/);
+  await expect(structure.locator('p[lang="en"]')).toHaveText(sampleFlowDraft.replaceAll(' ', ''));
+  await page.goBack();
+  await expect(page).toHaveURL(/\/analyzer$/);
+  await expect(input).toHaveValue('');
+  await expect(userTab).toHaveAttribute('aria-selected', 'true');
+
+  await input.fill(savedFlowDraft);
+  await savedSentenceLink.click();
+  await expect(page).toHaveURL(/\/editor\/user\/[\w-]{21}$/);
+  await expect(structure.locator('p[lang="en"]')).toHaveText(sampleFlowDraft.replaceAll(' ', ''));
+  await page.goBack();
+  await expect(page).toHaveURL(/\/analyzer$/);
+  expect(new URL(page.url())).toMatchObject({ pathname: '/analyzer', search: '', hash: '' });
+  await expect(input).toHaveValue(savedFlowDraft);
+  await expect(userTab).toHaveAttribute('aria-selected', 'true');
+
+  await page.getByRole('button', { name: 'Analyze', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Analyze', exact: true }).click();
+  await expect(page).toHaveURL(/\/editor\/user\/[\w-]{21}$/);
+  await expect(structure.locator('p[lang="en"]')).toHaveText(savedFlowDraft.replaceAll(' ', ''));
+  await page.goBack();
+  await expect(page).toHaveURL(/\/analyzer$/);
+  await expect(input).toHaveValue('');
 });
