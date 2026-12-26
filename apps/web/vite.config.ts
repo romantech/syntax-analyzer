@@ -106,6 +106,7 @@ export default defineConfig(({ command, isPreview, mode }) => ({
     }),
   ],
   build: {
+    outDir: mode === 'mock' ? 'dist-mock' : 'dist',
     // Vite 7의 브라우저 지원 범위를 유지한다.
     target: ['chrome107', 'edge107', 'firefox104', 'safari16'],
     rolldownOptions: {

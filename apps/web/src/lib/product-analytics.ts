@@ -4,7 +4,7 @@ import i18n, { getActiveLanguage } from '@/i18n';
 import { redactPageUrl } from './vercel-analytics';
 import { exceptionProperties } from './web-exception';
 
-const mock = import.meta.env.DEV && import.meta.env.MODE === 'mock';
+const mock = import.meta.env.MODE === 'mock';
 const token = mock ? 'phc_mock' : import.meta.env.VITE_POSTHOG_PROJECT_TOKEN;
 const host = import.meta.env.VITE_POSTHOG_HOST;
 // The privacy notice covers only the EU ingestion host.

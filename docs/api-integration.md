@@ -99,11 +99,19 @@ pnpm --filter syntax-analyzer-web exec playwright install webkit
 pnpm --filter syntax-analyzer-web test:browser
 ```
 
-로컬에서는 목 개발 서버를 시작하거나 같은 주소에서 실행 중인 서버를 재사용한다. PR CI에서는 각 작업이 목 서버를 새로 시작한다. 실제 API 서버나 API 키는 필요 없다.
+로컬에서는 목 개발 서버를 시작하거나 같은 주소에서 실행 중인 서버를 재사용한다. PR CI에서는 각 샤드가 목 모드로 빌드한 `apps/web/dist-mock`을 Vite preview로 제공한다. 두 모드 모두 분석 API와 PostHog 요청을 로컬 목 서버에서 처리한다. 실제 API 서버나 API 키는 필요 없다.
+
+CI와 같은 방식으로 실행하려면 5173 포트를 비우고 아래 명령을 사용한다. 다른 샤드는 `--project`와 `--shard` 값을 바꿔 실행한다.
+
+```bash
+CI=true pnpm --filter syntax-analyzer-web test:browser --project=mobile-webkit --shard=2/4 --fully-parallel --workers=2 --timeout=60000 --retries=1 --fail-on-flaky-tests
+```
 
 iOS Safari의 하단 툴바 색상은 iPhone이나 iOS 시뮬레이터에서 확인한다. 라이트·다크 모드에서 랜덤 문장을 복사한 직후 화면을 살짝 스크롤한다. 토스트가 자동으로 사라지거나 닫기 버튼을 누른 뒤 툴바에 성공·오류 색상이 남지 않아야 한다.
 
-PR CI는 Chrome과 모바일 WebKit 테스트를 각각 4개로 나눠 lint, 번역 검사, 단위 테스트, 빌드와 병렬로 실행한다. 실패한 테스트만 한 번 더 실행해 트레이스를 기록한다. 재실행에서 통과해도 필수 검사 `Validate`는 실패한다.
+모든 PR에서 lint, 번역 검사, 단위 테스트, 빌드를 실행한다. 웹, 공통 패키지, GitHub Actions 또는 루트 설정이 바뀌면 Chrome과 모바일 WebKit 테스트를 각각 4개 샤드로 나눠 병렬로 실행한다. 목 서버가 직접 읽는 `api/analytics-policy.js`와 `apps/api/data/editor-samples.json`도 실행 대상이다.
+
+문서만 바뀌거나 API 서버 코드만 바뀌면 브라우저 테스트를 건너뛴다. Release Please가 변경 이력, 릴리스 매니페스트, 웹 패키지 버전만 갱신할 때도 건너뛴다. `Validate`는 변경 경로 확인과 기본 검사가 성공하고 브라우저 테스트가 경로 판정에 따라 통과하거나 생략된 경우에만 통과한다. 실패한 테스트는 한 번 더 실행해 트레이스를 기록하며, 재실행에서 통과해도 `Validate`는 실패한다.
 
 실패한 작업의 `playwright-<브라우저>-<번호>` 아티팩트는 7일간 보관한다. 압축을 풀고 `pnpm --filter syntax-analyzer-web exec playwright show-report <리포트 폴더의 절대 경로>`로 HTML 리포트를 열면 실패 내용과 재실행 트레이스를 확인할 수 있다.
 
@@ -115,7 +123,7 @@ PR CI는 Chrome과 모바일 WebKit 테스트를 각각 4개로 나눠 lint, 번
 
 `pnpm --filter syntax-analyzer-web test:browser user-sentence-storage.spec.ts`는 브라우저의 사용자 문장 저장을 거부하도록 설정해 추가, 분석 결과 저장, 개별·전체 삭제, 태그 저장 실패를 재현한다. 오류 안내와 화면 상태, 새로고침 후 저장된 목록을 확인한다.
 
-`pnpm --filter syntax-analyzer-web test:browser editor-sentence-list.spec.ts`로 상단 편집기 메뉴의 마지막 문장 복원과 삭제 후 첫 샘플 전환을 확인한다. 샘플 응답을 지연시켜 로딩 전후와 탭 전환 시 문장 목록 크기가 같은지 확인한다. 긴 문장의 줄바꿈과 짧은 모바일 화면에서 목록 내부 스크롤도 확인한다.
+`pnpm --filter syntax-analyzer-web test:browser editor-sentence-list.spec.ts`로 상단 편집기 메뉴의 마지막 문장 복원과 삭제 후 첫 샘플 전환을 확인한다. 편집기에 다시 들어올 때 저장한 내 문장은 바로 열고, 샘플은 최신 목록을 받은 뒤 연다. 목록 갱신에 실패하면 `/editor`에서 다시 시도할 수 있다. 샘플 응답을 지연시켜 로딩 전후와 탭 전환 시 문장 목록 크기가 같은지 확인한다. 긴 문장의 줄바꿈과 짧은 모바일 화면에서 목록 내부 스크롤도 확인한다.
 
 ### 번역과 해설 확인
 
