@@ -199,9 +199,10 @@ test('undecided consent and existing sharing suppress offers even after the last
   } else {
     await page.getByRole('button', { name: '서비스 개선 설정' }).click();
   }
-  await dialog(page).getByText('이용 통계', { exact: true }).click();
-  await dialog(page).getByRole('button', { name: '저장', exact: true }).click();
-  await expect(dialog(page)).toBeHidden();
+  const settings = page.getByRole('dialog', { name: '서비스 개선 설정' });
+  await settings.getByText('이용 통계', { exact: true }).click();
+  await settings.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(settings).toBeHidden();
   await expect(page.getByText('오늘 소진')).toBeVisible();
   await expect(more(page)).toHaveCount(0);
 });

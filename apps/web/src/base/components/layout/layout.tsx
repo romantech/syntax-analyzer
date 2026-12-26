@@ -1,9 +1,30 @@
 import { Container, type ContainerProps, VStack } from '@chakra-ui/react';
-import type { PropsWithChildren } from 'react';
+import { type PropsWithChildren, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { analyticsEnabled, readSharing, type Sharing, setSharing } from '@/lib/product-analytics';
+import { showToast } from '@/lib/toast';
 
 import { Header } from './header';
+import { SharingBanner } from './sharing-banner';
+import { SharingDialog } from './sharing-dialog';
 
 export function AppLayout({ children, fitViewport }: PropsWithChildren<{ fitViewport?: boolean }>) {
+  const { t } = useTranslation();
+  const [choice, setChoice] = useState<Sharing>();
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const openSharing = (trigger: HTMLButtonElement | null) => {
+    triggerRef.current = trigger;
+    setChoice(readSharing());
+  };
+  const saveSharing = (value: Sharing) => {
+    if (setSharing(value)) {
+      showToast({ title: t('analytics.saved'), status: 'success' });
+    } else {
+      showToast({ title: t('analytics.storageError'), status: 'error' });
+    }
+    setChoice(undefined);
+  };
+
   return (
     <VStack
       minH="100vh"
@@ -16,8 +37,25 @@ export function AppLayout({ children, fitViewport }: PropsWithChildren<{ fitView
       }}
       gap={0}
     >
-      <Header />
+      <Header onSettings={openSharing} />
       {children}
+      {analyticsEnabled && (
+        <>
+          <SharingBanner
+            fitViewport={fitViewport}
+            settingsOpen={!!choice}
+            onSettings={openSharing}
+            onSave={saveSharing}
+          />
+          <SharingDialog
+            choice={choice}
+            onChange={setChoice}
+            onClose={() => setChoice(undefined)}
+            onSave={saveSharing}
+            finalFocusEl={() => triggerRef.current}
+          />
+        </>
+      )}
     </VStack>
   );
 }
