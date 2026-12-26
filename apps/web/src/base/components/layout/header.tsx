@@ -1,7 +1,6 @@
 import {
   Box,
   Button,
-  Checkbox,
   Flex,
   HStack,
   Icon,
@@ -13,19 +12,16 @@ import {
 } from '@chakra-ui/react';
 import { Coffee, Ellipsis, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BsGithub } from 'react-icons/bs';
 import { matchPath, NavLink, useLocation, useMatch, useNavigation } from 'react-router';
 
-import { analyticsEnabled, readSharing, type Sharing, setSharing } from '@/lib/product-analytics';
-import { showToast } from '@/lib/toast';
+import { analyticsEnabled } from '@/lib/product-analytics';
 import { SITE_URLS } from '@/routes/paths';
 
-import ConfirmModal from '../modal/confirm-modal';
 import { ElasticIndicator } from '../ui/elastic-indicator';
 import { LanguageMenu } from './language-menu';
-import { SharingBanner } from './sharing-banner';
 
 function EditorTabSpinner() {
   const [visible, setVisible] = useState(false);
@@ -49,7 +45,11 @@ function EditorTabSpinner() {
   ) : null;
 }
 
-export function Header() {
+export function Header({
+  onSettings,
+}: {
+  onSettings: (trigger: HTMLButtonElement | null) => void;
+}) {
   const { t } = useTranslation();
   const editorRoute = useMatch(SITE_URLS.EDITOR.EDIT);
   const analyzerMatch = useMatch({ path: SITE_URLS.ANALYZER.ROOT, end: false });
@@ -83,16 +83,7 @@ export function Header() {
   ] as const;
   const { pathname } = useLocation();
   const { theme, setTheme } = useTheme();
-  const [choice, setChoice] = useState<Sharing>();
-  const openSharing = () => setChoice(readSharing());
-  const saveSharing = (value: Sharing) => {
-    if (setSharing(value)) {
-      showToast({ title: t('analytics.saved'), status: 'success' });
-    } else {
-      showToast({ title: t('analytics.storageError'), status: 'error' });
-    }
-    setChoice(undefined);
-  };
+  const moreRef = useRef<HTMLButtonElement>(null);
 
   const ToggleIcon = theme === 'light' ? Moon : Sun;
 
@@ -182,7 +173,7 @@ export function Header() {
                 aria-label={t('analytics.settings')}
                 title={t('analytics.settings')}
                 variant="ghost"
-                onClick={openSharing}
+                onClick={(event) => onSettings(event.currentTarget)}
               >
                 <ShieldCheck />
               </IconButton>
@@ -210,6 +201,7 @@ export function Header() {
             <Menu.Trigger asChild>
               <IconButton
                 display={{ base: 'inline-flex', sm: 'none' }}
+                ref={moreRef}
                 aria-label={t('nav.moreLinks')}
                 variant="ghost"
                 boxSize="44px"
@@ -229,7 +221,11 @@ export function Header() {
                   }}
                 >
                   {analyticsEnabled && (
-                    <Menu.Item value="analytics" minH="44px" onSelect={openSharing}>
+                    <Menu.Item
+                      value="analytics"
+                      minH="44px"
+                      onSelect={() => onSettings(moreRef.current)}
+                    >
                       <Icon as={ShieldCheck} boxSize={4} aria-hidden />
                       {t('analytics.settings')}
                     </Menu.Item>
@@ -248,57 +244,6 @@ export function Header() {
           </Menu.Root>
         </Flex>
       </HStack>
-      {analyticsEnabled && <SharingBanner onSettings={openSharing} onSave={saveSharing} />}
-      {analyticsEnabled && (
-        <ConfirmModal
-          isOpen={!!choice}
-          onClose={() => setChoice(undefined)}
-          headerContent={t('analytics.settings')}
-          bodyContent={
-            <>
-              <Checkbox.Root
-                colorPalette="teal"
-                minH={11}
-                checked={choice === 'stats' || choice === 'replay'}
-                onCheckedChange={({ checked }) => setChoice(checked ? 'stats' : 'off')}
-              >
-                <Checkbox.HiddenInput />
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Checkbox.Label fontWeight="semibold">{t('analytics.stats')}</Checkbox.Label>
-              </Checkbox.Root>
-              <Box fontSize="sm" color="fg.muted" mb={2}>
-                {t('analytics.purpose')}
-              </Box>
-              <Box fontSize="sm" mb={2}>
-                {t('analytics.statisticsQuota')}
-              </Box>
-              <Checkbox.Root
-                colorPalette="teal"
-                minH={11}
-                disabled={choice === 'off'}
-                checked={choice === 'replay'}
-                onCheckedChange={({ checked }) => setChoice(checked ? 'replay' : 'stats')}
-              >
-                <Checkbox.HiddenInput />
-                <Checkbox.Control>
-                  <Checkbox.Indicator />
-                </Checkbox.Control>
-                <Checkbox.Label fontWeight="semibold">{t('analytics.replay')}</Checkbox.Label>
-              </Checkbox.Root>
-              <Box fontSize="sm" color="fg.muted" mb={3}>
-                {t('analytics.masking')}
-              </Box>
-              <Box fontSize="sm">{t('analytics.privacy')}</Box>
-            </>
-          }
-          confirmLabel={t('common.save')}
-          onConfirm={() => {
-            if (choice) saveSharing(choice);
-          }}
-        />
-      )}
     </Box>
   );
 }

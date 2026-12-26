@@ -12,6 +12,8 @@ interface ConfirmModalProps {
   destructive?: boolean;
   isOpen: boolean;
   onClose: () => void;
+  role?: Dialog.RootProps['role'];
+  initialFocusEl?: Dialog.RootProps['initialFocusEl'];
   finalFocusEl?: Dialog.RootProps['finalFocusEl'];
 }
 
@@ -24,6 +26,8 @@ export default function ConfirmModal({
   confirmLabel,
   cancelLabel,
   destructive = false,
+  role = 'alertdialog',
+  initialFocusEl,
   finalFocusEl,
 }: ConfirmModalProps) {
   const { t } = useTranslation();
@@ -31,12 +35,12 @@ export default function ConfirmModal({
   const descriptionId = useId();
   return (
     <Dialog.Root
-      role="alertdialog"
+      role={role}
       open={isOpen}
       onOpenChange={({ open }) => {
         if (!open) onClose();
       }}
-      initialFocusEl={() => cancelRef.current}
+      initialFocusEl={initialFocusEl ?? (() => cancelRef.current)}
       finalFocusEl={finalFocusEl}
       restoreFocus
       placement="center"
@@ -45,15 +49,21 @@ export default function ConfirmModal({
     >
       <Portal>
         <Dialog.Backdrop bg="blackAlpha.600" />
-        <Dialog.Positioner px={4}>
+        <Dialog.Positioner px="16px">
           <Dialog.Content
-            aria-describedby={descriptionId}
+            aria-describedby={role === 'alertdialog' ? descriptionId : undefined}
+            maxH="calc(100% - 32px)"
+            overflowY="auto"
+            overflowWrap="anywhere"
+            css={{ '--dialog-padding': 'min(1.5rem, 6vw)' }}
             textStyle="md"
             borderRadius="md"
             bg="bg.overlayPanel"
           >
-            <Dialog.Header pt={4} pe={14}>
+            <Dialog.Header pt={4} ps="var(--dialog-padding)" pe={14}>
               <Dialog.Title
+                minW={0}
+                overflowWrap="anywhere"
                 fontSize="lg"
                 lineHeight="base"
                 fontWeight="bold"
@@ -73,13 +83,29 @@ export default function ConfirmModal({
                 <X />
               </CloseButton>
             </Dialog.CloseTrigger>
-            <Dialog.Body id={descriptionId} pb={2} wordBreak="keep-all">
+            <Dialog.Body
+              id={descriptionId}
+              px="var(--dialog-padding)"
+              minH={role === 'dialog' ? '4rem' : undefined}
+              pb={2}
+              wordBreak="keep-all"
+            >
               {bodyContent}
             </Dialog.Body>
             <Dialog.Footer
+              px="var(--dialog-padding)"
               pt={4}
               flexWrap="wrap"
-              css={{ '& > button': { flex: { base: '1 0 auto', sm: '0 0 auto' } } }}
+              css={{
+                '& > button': {
+                  flex: { base: '1 0 auto', sm: '0 0 auto' },
+                  maxW: 'full',
+                  whiteSpace: 'normal',
+                  h: 'auto',
+                  minH: 10,
+                  py: 2,
+                },
+              }}
             >
               <Button
                 ref={cancelRef}

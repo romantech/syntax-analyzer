@@ -33,6 +33,8 @@ stats.*
 *.sw?
 
 # Tooling
+.agents/
+.codex/
 .qodo/
 .vercel/
 test-results/

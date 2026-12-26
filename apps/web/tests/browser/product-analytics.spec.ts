@@ -45,7 +45,7 @@ async function choose(
   } else {
     await page.getByRole('button', { name: 'Service improvement settings' }).click();
   }
-  const dialog = page.getByRole('alertdialog');
+  const dialog = page.getByRole('dialog', { name: 'Service improvement settings' });
   const stats = dialog.getByRole('checkbox').first();
   const replay = dialog.getByRole('checkbox').last();
   if (action === 'Cancel') {
@@ -154,12 +154,29 @@ test('no collection during policy lookup or before choice, and banner waits 5s a
   await expect(banner).toBeVisible();
 
   await raiseErrors(page);
-  await banner.getByRole('button', { name: 'Customize' }).click();
-  const dialog = page.getByRole('alertdialog');
-  await expect(dialog.getByRole('checkbox').first()).not.toBeChecked();
-  await expect(dialog.getByRole('checkbox').last()).not.toBeChecked();
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
-  await banner.getByRole('button', { name: 'Decline' }).click();
+  const customize = banner.getByRole('button', { name: 'Customize' });
+  const dialog = page.getByRole('dialog', { name: 'Service improvement settings' });
+  await customize.press('Enter');
+  const stats = dialog.getByRole('checkbox', { name: 'Usage statistics' });
+  const replay = dialog.getByRole('checkbox', { name: 'On-screen activity recordings' });
+  await expect(stats).toBeFocused();
+  await expect(stats).not.toBeChecked();
+  await expect(stats).toHaveAccessibleDescription(
+    /PostHog stores statistics in Germany for a year/,
+  );
+  await expect(replay).toBeDisabled();
+  await expect(replay).toHaveAccessibleDescription(/turn on usage statistics.*30 days/);
+  await expect(page.getByText('Customize', { exact: true })).toBeHidden();
+  await stats.press('Space');
+  await expect(replay).toBeEnabled();
+  await page.keyboard.press('Escape');
+  await expect(customize).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(stats).toBeFocused();
+  await expect(stats).not.toBeChecked();
+  await dialog.getByRole('button', { name: 'Cancel' }).press('Enter');
+  await expect(customize).toBeFocused();
+  await banner.getByRole('button', { name: 'Decline' }).press('Enter');
   await expect(banner).toBeHidden();
   await raiseErrors(page);
   await page.reload();
@@ -398,7 +415,7 @@ test('a required choice starts replay only after accepting and cancels scheduled
   expect(requests).toEqual([]);
 
   const config = page.waitForRequest('**/api/mock-posthog/array/phc_mock/config');
-  await banner.getByRole('button', { name: 'Accept' }).click();
+  await banner.getByRole('button', { name: 'Accept' }).press('Enter');
   await config;
   await expect(banner).toBeHidden();
   await other.clock.fastForward(5500);
@@ -555,7 +572,7 @@ test('statistics report redacted Web Vitals without replay and stop on withdrawa
   });
 });
 
-test('customizing allows statistics without replay and keeps that choice', async ({ page }) => {
+async function showSharingBanner(page: Page) {
   await page.clock.install();
   await page.route('**/api/analytics-policy', (route) =>
     route.fulfill({ json: { requiresConsent: true } }),
@@ -563,10 +580,6 @@ test('customizing allows statistics without replay and keeps that choice', async
   await page.route('**/api/analyzer', (route) =>
     route.fulfill({ json: { ...editorSamples[0], source: 'user' } }),
   );
-  const requests: string[] = [];
-  page.on('request', (request) => {
-    if (request.url().includes('/api/mock-posthog/')) requests.push(request.url());
-  });
   await page.goto('/analyzer');
   await page.getByRole('textbox', { name: 'English sentence' }).fill('We stayed.');
   await analyze(page);
@@ -575,11 +588,69 @@ test('customizing allows statistics without replay and keeps that choice', async
   const banner = page.getByRole('region', { name: 'Help us improve' });
   await page.clock.fastForward(5500);
   await expect(banner).toBeVisible();
+  return banner;
+}
+
+test('an undecided visitor can use the home and analyzer controls on a narrow screen', async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const banner = await showSharingBanner(page);
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  await nav.getByRole('link', { name: 'Home' }).click();
+  const down = page.getByRole('button', { name: 'Scroll down' }).first();
+  await expect(down).toBeInViewport({ ratio: 1 });
+  await down.click({ trial: true });
+
+  await nav.getByRole('link', { name: 'Sentences' }).click();
+  await page.getByRole('textbox', { name: 'English sentence' }).fill('We stayed.');
+  // WebKit skips ordinary buttons with Tab unless full keyboard access is enabled.
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  await page.getByRole('button', { name: 'Add to list' }).press(tab);
+  const analyzeButton = page.getByRole('button', { name: 'Analyze', exact: true });
+  await expect(analyzeButton).toBeFocused();
+  await expect(analyzeButton).toBeInViewport({ ratio: 1 });
+  await analyzeButton.click({ trial: true });
+  await page.keyboard.press(tab);
+  await expect(page.getByRole('tab', { name: 'My sentences' })).toBeFocused();
+  await page.getByRole('tab', { name: 'Sample sentences' }).click();
+  await expect(banner).toBeVisible();
+});
+
+test('the banner and sharing settings remain usable with double-size text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 667 });
+  const banner = await showSharingBanner(page);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '32px';
+  });
+  const customize = banner.getByRole('button', { name: 'Customize' });
+  await customize.click();
+  const dialog = page.getByRole('dialog', { name: 'Service improvement settings' });
+  await expect(dialog.getByRole('checkbox', { name: 'Usage statistics' })).toBeFocused();
+  await expect(dialog.getByText('Usage statistics', { exact: true })).toBeInViewport();
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(customize).toBeFocused();
+  for (const name of ['Decline', 'Accept']) {
+    const action = banner.getByRole('button', { name });
+    await action.focus();
+    await expect(action).toBeInViewport({ ratio: 0.99 });
+  }
+});
+
+test('customizing allows statistics without replay and keeps that choice', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/mock-posthog/')) requests.push(request.url());
+  });
+  const banner = await showSharingBanner(page);
   await banner.getByRole('button', { name: 'Customize' }).click();
-  const dialog = page.getByRole('alertdialog');
-  await dialog.getByText('Usage statistics', { exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Service improvement settings' });
+  await expect(dialog.getByRole('checkbox', { name: 'Usage statistics' })).toBeFocused();
+  await page.keyboard.press('Space');
   await expect(dialog.getByRole('checkbox').last()).not.toBeChecked();
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save', exact: true }).press('Enter');
   await expect(banner).toBeHidden();
   const firstView = waitForEvent(page, '$pageview');
   await page.goto('/analyzer');
