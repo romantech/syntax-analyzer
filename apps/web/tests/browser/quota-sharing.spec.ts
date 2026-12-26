@@ -52,7 +52,9 @@ test('the last generation shows results before the offer and sharing only refres
   await expect(dialog(page)).toContainText('통계는 1년간');
   const transfer = dialog(page).getByRole('checkbox', { name: /국외 이전/ });
   await expect(transfer).not.toBeChecked();
-  await expect(transfer).toHaveAccessibleDescription(/독일.*PostHog Inc.*privacy@posthog.com/);
+  await expect(transfer).toHaveAccessibleDescription(/PostHog Inc\./);
+  await expect(transfer).toHaveAccessibleDescription(/독일/);
+  await expect(transfer).toHaveAccessibleDescription(/privacy@posthog\.com/);
   await expect(dialog(page).getByRole('button', { name: '이용 통계 공유하기' })).toBeDisabled();
   await transfer.press('Space');
   await dialog(page).getByRole('button', { name: '이용 통계 공유하기' }).click();
