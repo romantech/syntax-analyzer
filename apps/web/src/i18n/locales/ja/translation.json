@@ -169,20 +169,22 @@
     "useSentence": "入力欄に入れる"
   },
   "home": {
-    "analyzerDescription": "英文を入力してモデルを選ぶと、主語・動詞・目的語などの関係を確認できます。",
+    "analyzerDescription": "英文を入力して分析を依頼すると、主語・動詞・目的語などの関係を確認できます。",
     "analyzerImage": "構文分析画面",
-    "analyzerTitle": "ワンクリックで\n構文を分析",
+    "analyzerLink": "英文を分析する",
+    "analyzerTitle": "AIで英文の\n構造を分析",
     "appTitle": "英語構文アナライザー",
     "editorDescription": "30種類以上の文法タグで単語・句・節に印を付け、英文の構造を確認できます。",
     "editorImage": "構文編集画面",
+    "editorLink": "構文エディターを開く",
     "editorTitle": "タグで読み解く\n英文の構造",
     "generatorDescription": "最大3つのトピックを選び、英語の練習用に英文を生成できます。",
     "generatorImage": "ランダム英文の生成画面",
+    "generatorLink": "英文を生成する",
     "generatorTitle": "好きなテーマで\n英文をランダム生成",
     "heroDescription": "AIが分析した英文の構造をひと目で確認できます。単語・句・節の関係を見ながら、自分で分析結果を編集できます。",
     "heroLead": "AIで英語の構文を分析",
-    "scrollDown": "下へスクロール",
-    "tryNow": "今すぐ試す"
+    "scrollDown": "下へスクロール"
   },
   "nav": {
     "analyzer": "英文",

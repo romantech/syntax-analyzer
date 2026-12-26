@@ -14,6 +14,7 @@ const EditorShowcase = withShowcase(ShowcaseTemplate, (t) => ({
   },
   title: t('home.editorTitle'),
   description: t('home.editorDescription'),
+  linkLabel: t('home.editorLink'),
   linkUrl: SITE_URLS.EDITOR.ROOT,
   imageFirst: false,
 }));

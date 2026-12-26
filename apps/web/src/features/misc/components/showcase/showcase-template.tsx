@@ -1,5 +1,4 @@
 import { Flex, type FlexProps, Heading, Link, Stack, Text } from '@chakra-ui/react';
-import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router';
 
 import { LazyImage, type LazyImageProps } from '@/base';
@@ -9,6 +8,7 @@ export interface ShowcaseTemplateProps extends FlexProps {
   imageProps: LazyImageProps;
   title: string;
   description: string;
+  linkLabel: string;
   linkUrl: string;
   imageFirst?: boolean;
   onScrollDown?: () => void;
@@ -18,12 +18,12 @@ export const ShowcaseTemplate = ({
   imageProps,
   title,
   description,
+  linkLabel,
   linkUrl,
   onScrollDown,
   imageFirst = true,
   ...flexProps
 }: ShowcaseTemplateProps) => {
-  const { t } = useTranslation();
   return (
     <Flex direction="column" align="center" justify="center" scrollSnapAlign="start" {...flexProps}>
       <Stack
@@ -60,7 +60,7 @@ export const ShowcaseTemplate = ({
               alignItems="center"
               minH={{ base: '44px', lg: 'auto' }}
             >
-              <NavLink to={linkUrl}>{t('home.tryNow')}</NavLink>
+              <NavLink to={linkUrl}>{linkLabel}</NavLink>
             </Link>
           </Stack>
         </Stack>

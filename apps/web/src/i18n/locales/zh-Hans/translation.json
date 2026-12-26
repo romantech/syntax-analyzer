@@ -169,20 +169,22 @@
     "useSentence": "填入句子"
   },
   "home": {
-    "analyzerDescription": "输入句子并选择模型，即可查看主语、动词、宾语等成分之间的关系。",
+    "analyzerDescription": "输入英文句子并确认分析请求后，就能看到主语、动词、宾语等成分之间的关系。",
     "analyzerImage": "句法分析器预览",
-    "analyzerTitle": "一键分析\n句子结构",
+    "analyzerLink": "分析句子",
+    "analyzerTitle": "用 AI 分析\n英文句子结构",
     "appTitle": "英语句法分析器",
     "editorDescription": "使用 30 多种语法标签标注单词、短语和从句，探索句子结构。",
     "editorImage": "句法编辑器预览",
+    "editorLink": "打开句法编辑器",
     "editorTitle": "用标签探索\n句子结构",
     "generatorDescription": "最多选择三个主题，生成用于英语练习的句子。",
     "generatorImage": "随机句子生成器预览",
+    "generatorLink": "生成句子",
     "generatorTitle": "按自选主题\n随机生成句子",
     "heroDescription": "一目了然地查看 AI 分析的英语句子结构。了解单词、短语和从句之间的关系，也可以亲自编辑分析结果。",
     "heroLead": "用 AI 分析英语句子结构",
-    "scrollDown": "向下滚动",
-    "tryNow": "立即试用"
+    "scrollDown": "向下滚动"
   },
   "nav": {
     "analyzer": "句子",

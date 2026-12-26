@@ -170,20 +170,22 @@
     "useSentence": "Use sentence"
   },
   "home": {
-    "analyzerDescription": "Enter a sentence and choose a model to see how the subject, verb, object, and other parts relate.",
+    "analyzerDescription": "Enter an English sentence and confirm the analysis request to see how the subject, verb, object, and other parts fit together.",
     "analyzerImage": "Syntax analyzer preview",
-    "analyzerTitle": "Analyze a sentence\nin one click",
+    "analyzerLink": "Analyze a sentence",
+    "analyzerTitle": "Analyze sentence\nstructure with AI",
     "appTitle": "Syntax Analyzer",
     "editorDescription": "Use over 30 grammar tags to mark words, phrases, and clauses and explore sentence structure.",
     "editorImage": "Syntax editor preview",
+    "editorLink": "Open the syntax editor",
     "editorTitle": "Explore sentence structure\nwith tags",
     "generatorDescription": "Choose up to three topics to generate sentences for English practice.",
     "generatorImage": "Random sentence generator preview",
+    "generatorLink": "Generate sentences",
     "generatorTitle": "Generate sentences\non topics you choose",
     "heroDescription": "See how an English sentence fits together. Explore the structure of words, phrases, and clauses, then edit the analysis yourself.",
     "heroLead": "Explore English syntax with AI",
-    "scrollDown": "Scroll down",
-    "tryNow": "Try it now"
+    "scrollDown": "Scroll down"
   },
   "nav": {
     "analyzer": "Sentences",
