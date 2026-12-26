@@ -4,7 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 import { TransferConsent } from '@/base/components/layout/transfer-consent';
 import ConfirmModal from '@/base/components/modal/confirm-modal';
-import { canOfferStatistics, setSharing, subscribeToSharing } from '@/lib/product-analytics';
+import {
+  cancelPendingOrScheduledSharingBanner,
+  canOfferStatistics,
+  setSharing,
+  shouldShowSharingBanner,
+  subscribeToSharing,
+} from '@/lib/product-analytics';
 import { showToast } from '@/lib/toast';
 import { type QuotaFeature, useRemainingCountQuery } from '../api/get-remaining-counts';
 import type { Prompt } from './quota-sharing';
@@ -66,7 +72,10 @@ export default function QuotaSharingDialog({
     if (!loading && !available) return close();
     // The URL can change before React commits the editor.
     if (pathname !== path || loading || state === 'open') return;
-    if (manual) return setState('open');
+    if (manual) {
+      cancelPendingOrScheduledSharingBanner();
+      return setState('open');
+    }
 
     // Let navigation and result rendering finish before taking focus.
     const controller = new AbortController();
@@ -77,10 +86,12 @@ export default function QuotaSharingDialog({
           if (
             document.hidden ||
             !canOfferStatistics() ||
+            shouldShowSharingBanner() ||
             document.querySelector('[aria-modal="true"]') ||
             now - Number(localStorage.getItem(shownKey)) < day
           )
             return close();
+          cancelPendingOrScheduledSharingBanner();
           localStorage.setItem(shownKey, String(now));
           setState('open');
         });

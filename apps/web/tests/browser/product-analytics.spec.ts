@@ -73,9 +73,9 @@ async function choose(
     await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
     await dialog.getByRole('checkbox', { name: /transfer the selected data/ }).press('Space');
   }
-  await dialog
-    .getByRole('button', { name: action === 'Cancel' ? 'Cancel' : 'Save', exact: true })
-    .click();
+  const confirmLabel =
+    action === 'Cancel' ? 'Cancel' : action === 'Stop sharing' ? 'Save without sharing' : 'Save';
+  await dialog.getByRole('button', { name: confirmLabel, exact: true }).click();
   await expect(dialog).toBeHidden();
 }
 
@@ -174,6 +174,9 @@ test('no location lookup or collection before choice, and banner waits 5s after 
   await expect(replay).not.toBeChecked();
   await expect(replay).toHaveAccessibleDescription(/turn on usage statistics.*30 days/);
   await expect(page.getByText('Customize', { exact: true })).toBeHidden();
+  await expect(
+    dialog.getByRole('button', { name: 'Save without sharing', exact: true }),
+  ).toBeEnabled();
   await stats.press('Space');
   await expect(replay).toBeEnabled();
   const transfer = dialog.getByRole('checkbox', { name: /transfer the selected data/ });

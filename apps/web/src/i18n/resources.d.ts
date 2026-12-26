@@ -12,6 +12,7 @@ export default interface Resources {
       "replay": "화면 활동 기록",
       "replayRequiresStats": "화면 활동을 기록하려면 이용 통계를 켜야 해요.",
       "replayRetention": "기록은 30일간 보관해요.",
+      "saveWithoutSharing": "공유하지 않고 저장",
       "saved": "공유 설정을 저장했어요.",
       "settings": "서비스 개선 설정",
       "statisticsQuota": "이용 통계를 공유해 주시면 매일 분석 20회, 문장 생성 30회, 해설 20회까지 이용할 수 있어요. 화면 활동 기록은 별도로 선택할 수 있어요.",

@@ -112,7 +112,7 @@ export function SharingDialog({
           </Text>
         </Stack>
       }
-      confirmLabel={t('common.save')}
+      confirmLabel={choice === 'off' ? t('analytics.saveWithoutSharing') : t('common.save')}
       confirmDisabled={needsTransfer && !transferAgreed}
       onConfirm={() => {
         if (choice) onSave(choice, transferAgreed);

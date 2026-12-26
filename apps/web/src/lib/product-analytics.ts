@@ -65,8 +65,7 @@ export function hasStatisticsConsent() {
 }
 
 export function canOfferStatistics() {
-  // Undecided visitors get the regular banner instead of the quota prompt.
-  return analyticsEnabled && !storageFailed && storedGrant() === null;
+  return analyticsEnabled && !storageFailed && !hasStatisticsConsent();
 }
 
 function needsSharingChoice() {
@@ -80,7 +79,7 @@ function resetSharingBanner() {
   sharingBanner = { status: 'idle' };
 }
 
-function cancelPendingOrScheduledBanner() {
+export function cancelPendingOrScheduledSharingBanner() {
   if (sharingBanner.status === 'visible' || sharingBanner.status === 'idle') return;
   resetSharingBanner();
 }
@@ -127,7 +126,7 @@ export function scheduleSharingBanner(analysisId: string, path: string) {
 
 export function syncSharingBannerRoute(pathname: string, navigationIdle: boolean) {
   if (sharingBanner.status === 'scheduled') {
-    if (pathname !== sharingBanner.path) cancelPendingOrScheduledBanner();
+    if (pathname !== sharingBanner.path) cancelPendingOrScheduledSharingBanner();
     return;
   }
   if (sharingBanner.status === 'pending' && navigationIdle && pathname !== sharingBanner.path) {
@@ -258,7 +257,7 @@ if (analyticsEnabled) {
   });
   window.addEventListener('pageshow', syncSharing);
   window.addEventListener('pagehide', () => {
-    cancelPendingOrScheduledBanner();
+    cancelPendingOrScheduledSharingBanner();
     const active = currentSession();
     if (active) leavePage(active);
   });

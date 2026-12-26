@@ -11,6 +11,7 @@
     "replayRequiresStats": "要记录页面操作，请先开启使用统计。",
     "replayRetention": "记录会保留 30 天。",
     "saved": "分享设置已保存。",
+    "saveWithoutSharing": "不分享并保存",
     "settings": "服务改进设置",
     "statisticsQuota": "分享使用统计数据后，每 24 小时最多可分析 20 次、生成句子 30 次、查看讲解 20 次。你可以单独选择是否记录页面操作。",
     "stats": "使用统计",
