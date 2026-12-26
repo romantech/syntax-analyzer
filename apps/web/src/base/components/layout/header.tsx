@@ -7,7 +7,6 @@ import {
   IconButton,
   Menu,
   Portal,
-  Spacer,
   Spinner,
 } from '@chakra-ui/react';
 import { Coffee, Ellipsis, Moon, ShieldCheck, Sun } from 'lucide-react';
@@ -104,8 +103,10 @@ export function Header({
       bg={{ base: 'bg', lg: 'bg/80' }}
       boxShadow="sm"
     >
-      <HStack maxW="8xl" mx="auto" gap={{ base: 0, sm: 2 }}>
+      <HStack maxW="8xl" mx="auto" gap={{ base: 0, sm: 2 }} flexWrap="wrap">
         <HStack
+          flexWrap="wrap"
+          maxW="full"
           gap={{ base: 'clamp(0px, calc(8vw - 26px), 4px)', sm: 2 }}
           position="relative"
           isolation="isolate"
@@ -147,10 +148,9 @@ export function Header({
                   alignItems="center"
                   justifyContent="center"
                   minW={{ base: '44px', lg: 'auto' }}
-                  h={{ base: 10, lg: 'auto' }}
+                  minH={10}
                   px={{ base: 'clamp(4px, calc(8vw - 22px), 12px)', sm: 4 }}
                   py={{ lg: 2 }}
-                  minH={{ lg: 10 }}
                   borderRadius="xl"
                 >
                   {label}
@@ -160,8 +160,8 @@ export function Header({
             </Flex>
           ))}
         </HStack>
-        <Spacer />
         <Flex
+          ms="auto"
           align="center"
           gap={0}
           flexShrink={0}
