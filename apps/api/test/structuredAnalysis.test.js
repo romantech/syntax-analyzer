@@ -653,6 +653,182 @@ test('returns full prepositional objects and preserves the surrounding analysis'
   );
 });
 
+test('rechecks prepositional objects ending at an adjective before unmarked words without extending across adverbials', async (context) => {
+  const passiveClause = [
+    { begin: 0, end: 2, tags: ['subject', 'noun phrase'] },
+    { begin: 0, end: 1, tags: ['determiner'] },
+    { begin: 2, end: 4, tags: ['verb'] },
+    { begin: 2, end: 3, tags: ['passive auxiliary'] },
+    { begin: 3, end: 4, tags: ['verb', 'past participle'] },
+  ];
+  const fullExplanation = [
+    ...passiveClause,
+    { begin: 4, end: 9, tags: ['prepositional phrase'] },
+    { begin: 5, end: 9, tags: ['prepositional object', 'noun phrase'] },
+    { begin: 5, end: 6, tags: ['determiner'] },
+    { begin: 7, end: 8, tags: ['adjective'] },
+  ];
+  const shortObject = [
+    { begin: 5, end: 8, tags: ['prepositional object', 'noun phrase'] },
+    { begin: 5, end: 6, tags: ['determiner'] },
+    { begin: 7, end: 8, tags: ['adjective'] },
+  ];
+  const spokeToNurse = [
+    { begin: 0, end: 1, tags: ['subject'] },
+    { begin: 1, end: 2, tags: ['verb'] },
+    { begin: 2, end: 5, tags: ['prepositional phrase'] },
+    { begin: 2, end: 3, tags: ['preposition'] },
+    { begin: 3, end: 5, tags: ['prepositional object', 'noun phrase'] },
+    { begin: 3, end: 4, tags: ['determiner'] },
+  ];
+
+  await assertAnalysisSpans(context, [
+    {
+      sentence: "Her opinion was changed by the nurse's calm explanation .",
+      invalidSpans: [
+        ...passiveClause,
+        { begin: 4, end: 8, tags: ['prepositional phrase'] },
+        ...shortObject,
+      ],
+      spans: fullExplanation,
+    },
+    {
+      sentence: "Her view was shaped by the nurse's calm explanation .",
+      invalidSpans: [
+        ...passiveClause.slice(0, 2),
+        { begin: 2, end: 9, tags: ['verb phrase'] },
+        ...passiveClause.slice(2),
+        { begin: 4, end: 9, tags: ['prepositional phrase'] },
+        ...shortObject,
+      ],
+      spans: [
+        ...passiveClause.slice(0, 2),
+        { begin: 2, end: 9, tags: ['verb phrase'] },
+        ...passiveClause.slice(2),
+        ...fullExplanation.slice(passiveClause.length),
+      ],
+    },
+    {
+      sentence: "His plan was guided by the doctor's calmer advice .",
+      spans: [
+        ...passiveClause,
+        { begin: 4, end: 9, tags: ['prepositional phrase'] },
+        { begin: 5, end: 9, tags: ['prepositional object', 'noun phrase'] },
+        { begin: 5, end: 6, tags: ['determiner'] },
+        { begin: 7, end: 8, tags: ['comparative adjective'] },
+      ],
+    },
+    {
+      sentence: "Her doubt was eased by the nurse's calm explanation .",
+      // An unusable retry must keep the first valid tree rather than failing.
+      invalidSpans: [
+        ...passiveClause,
+        { begin: 4, end: 8, tags: ['prepositional phrase'] },
+        ...shortObject,
+      ],
+      modelSpans: [
+        ...passiveClause,
+        { begin: 4, end: 8, tags: ['prepositional phrase'] },
+        { begin: 5, end: 9, tags: ['prepositional object', 'noun phrase'] },
+      ],
+      spans: [
+        ...passiveClause,
+        { begin: 4, end: 8, tags: ['prepositional phrase'] },
+        ...shortObject,
+      ],
+    },
+    {
+      sentence: 'She spoke to the nurse yesterday .',
+      spans: [
+        ...spokeToNurse,
+        { begin: 5, end: 6, tags: ['adverbial', 'adverb'] },
+      ],
+    },
+    {
+      sentence: 'He spoke to the nurse yesterday .',
+      spans: spokeToNurse,
+    },
+    {
+      sentence: 'She spoke to the poor yesterday .',
+      invalidSpans: [
+        ...spokeToNurse,
+        { begin: 4, end: 5, tags: ['adjective'] },
+      ],
+      spans: [
+        ...spokeToNurse,
+        { begin: 4, end: 5, tags: ['adjective'] },
+        { begin: 5, end: 6, tags: ['adverbial', 'adverb'] },
+      ],
+    },
+    {
+      sentence: 'She thanked the nurse who stayed calm yesterday .',
+      spans: [
+        { begin: 0, end: 1, tags: ['subject'] },
+        { begin: 1, end: 2, tags: ['verb'] },
+        { begin: 2, end: 7, tags: ['object', 'noun phrase'] },
+        { begin: 4, end: 7, tags: ['relative clause'] },
+        { begin: 4, end: 5, tags: ['subject', 'relative pronoun'] },
+        { begin: 5, end: 7, tags: ['verb phrase'] },
+        { begin: 5, end: 6, tags: ['verb'] },
+        { begin: 6, end: 7, tags: ['subject complement', 'adjective'] },
+      ],
+    },
+    {
+      sentence: 'She agreed with the nurse who stayed calm yesterday .',
+      spans: [
+        { begin: 0, end: 1, tags: ['subject'] },
+        { begin: 1, end: 2, tags: ['verb'] },
+        { begin: 2, end: 8, tags: ['prepositional phrase'] },
+        { begin: 3, end: 8, tags: ['prepositional object', 'noun phrase'] },
+        { begin: 5, end: 8, tags: ['relative clause'] },
+        { begin: 5, end: 6, tags: ['subject', 'relative pronoun'] },
+        { begin: 6, end: 8, tags: ['verb phrase'] },
+        { begin: 6, end: 7, tags: ['verb'] },
+        { begin: 7, end: 8, tags: ['subject complement', 'adjective'] },
+      ],
+    },
+  ]);
+
+  let attempts = 0;
+  const crossingBaseURL = await startApp(context, {
+    redis: {
+      hget: async () => 'test-analysis',
+      hmget: async () => analysisPromptValues,
+      eval: async () => 1,
+    },
+    createModel: () => ({
+      invoke: async () => {
+        attempts++;
+        return {
+          response_metadata: { finish_reason: 'stop' },
+          text: JSON.stringify({
+            spans: [
+              ...passiveClause,
+              { begin: 4, end: 8, tags: ['prepositional phrase'] },
+              {
+                begin: 5,
+                end: 9,
+                tags: ['prepositional object', 'noun phrase'],
+              },
+            ],
+          }),
+        };
+      },
+    }),
+  });
+  const crossing = await fetch(`${crossingBaseURL}/analyzer`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'fast-ft',
+      sentence:
+        "Her opinion was changed by the nurse's calm explanation .".split(' '),
+    }),
+  });
+  assert.equal(crossing.status, 502);
+  assert.equal(attempts, 2);
+});
+
 test('distinguishes gerund objects from reduced adverbial clauses', async (context) => {
   const report = { begin: 6, end: 9, tags: ['object', 'noun phrase'] };
   const sending = { begin: 5, end: 6, tags: ['gerund'] };
