@@ -885,17 +885,14 @@ test('replay starts by default, keeps UI visible while masking user content, att
     )
     .toBe(true);
   // Sample sentences stay visible in replay while user sentences remain masked.
-  await page.goto('/editor/sample/mLy10VtmbT_JLzCK-G5-I');
+  const openSentenceList = page.getByRole('button', { name: 'Sentence list', exact: true });
+  if (await openSentenceList.isVisible()) await openSentenceList.click();
+  await page.getByRole('tab', { name: 'Sample sentences' }).click();
+  await page.getByRole('link', { name: /^Global warming/ }).click();
   const sentenceRegion = page.getByRole('region', { name: 'Sentence structure' });
   await expect(sentenceRegion).toContainText('Global');
   await expect
-    .poll(
-      async () => {
-        await sentenceRegion.click();
-        return snapshots.some((body) => body.includes('Global'));
-      },
-      { timeout: 15000 },
-    )
+    .poll(() => snapshots.some((body) => body.includes('Global')), { timeout: 10000 })
     .toBe(true);
   await choose(page, 'Stop sharing');
   const count = snapshots.length;

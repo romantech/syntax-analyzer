@@ -47,7 +47,9 @@ function DesktopSentenceScrollArea({ children }: { children: ReactNode }) {
       variant="always"
     >
       <ScrollArea.Viewport pe="var(--scrollbar-click-area)" tabIndex={0}>
-        <ScrollArea.Content flexShrink={0}>{children}</ScrollArea.Content>
+        <ScrollArea.Content flexShrink={0} style={{ minWidth: 0 }}>
+          {children}
+        </ScrollArea.Content>
       </ScrollArea.Viewport>
       <ScrollArea.Scrollbar orientation="vertical" bg="transparent">
         <ScrollArea.Thumb />
