@@ -36,6 +36,7 @@ interface DeletableSentenceProps {
   editorPath: string;
   onDelete: () => void;
   hideDeleteButton?: boolean;
+  maskSentence?: boolean;
   sentence: string[] | string;
   badges: ReactNode;
   createdAt?: string;
@@ -48,6 +49,7 @@ export default function DeletableSentence({
   onDelete,
   badges,
   hideDeleteButton = false,
+  maskSentence = false,
 }: DeletableSentenceProps) {
   const { t } = useTranslation();
   const { open, onOpen, onClose } = useDisclosure();
@@ -56,7 +58,7 @@ export default function DeletableSentence({
   return (
     <HStack align="center" gap={0} py={createdAt ? 2.5 : 1.5}>
       <Stack flex={1} align="start" gap={1} minW={0}>
-        <Text lang="en" overflowWrap="anywhere">
+        <Text lang="en" overflowWrap="anywhere" data-ph-mask={maskSentence ? '' : undefined}>
           {sentenceText}
         </Text>
         {(createdAt || badges) && (

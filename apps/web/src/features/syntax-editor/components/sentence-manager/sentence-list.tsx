@@ -47,7 +47,9 @@ function DesktopSentenceScrollArea({ children }: { children: ReactNode }) {
       variant="always"
     >
       <ScrollArea.Viewport pe="var(--scrollbar-click-area)" tabIndex={0}>
-        <ScrollArea.Content flexShrink={0}>{children}</ScrollArea.Content>
+        <ScrollArea.Content flexShrink={0} style={{ minWidth: 0 }}>
+          {children}
+        </ScrollArea.Content>
       </ScrollArea.Viewport>
       <ScrollArea.Scrollbar orientation="vertical" bg="transparent">
         <ScrollArea.Thumb />
@@ -314,7 +316,9 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                           onClick={current ? (event) => event.preventDefault() : undefined}
                           lang="en"
                         >
-                          {tokenJoiner(analysis.sentence)}
+                          <span data-ph-mask={source === 'user' ? '' : undefined}>
+                            {tokenJoiner(analysis.sentence)}
+                          </span>
                           {badges && ' '}
                           {badges}
                         </Link>
@@ -327,6 +331,7 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                       editorPath={path}
                       createdAt={source === 'user' ? analysis.createdAt : undefined}
                       sentence={analysis.sentence}
+                      maskSentence={source === 'user'}
                       hideDeleteButton={source === 'sample'}
                       onDelete={() => deleteSentences(analysis.id)}
                       badges={badges}

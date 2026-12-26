@@ -270,7 +270,7 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 #### 수집 범위
 
 - **이용 통계**는 `/`, `/analyzer`, `/editor`의 조회·이탈과 체류 시간, 유입 도메인, 기기 유형, GeoIP 추정 위치, 웹 성능(`$web_vitals`)을 포함한다. 탭마다 임시 ID를 사용하며 새로고침하면 ID가 바뀐다.
-- 통계에는 입력 문장, 분석 결과, 번역·해설, 오류 원문, 문장 ID, 쿼리와 해시를 보내지 않는다. **화면 활동 기록**은 화면 구조, 클릭 위치와 스크롤을 기록하며 텍스트와 입력값은 가린다. 콘솔 로그와 네트워크 본문·헤더는 기록하지 않는다.
+- 통계에는 입력 문장, 분석 결과, 번역·해설, 오류 원문, 문장 ID, 쿼리와 해시를 보내지 않는다. **화면 활동 기록**은 UI와 클릭·스크롤을 기록하되 입력값, 주제 태그, 생성된 랜덤 문장, 내 문장 원문과 번역·해설, 민감한 속성(`aria-label`, `title` 등)과 사용자 문장 링크 ID는 가린다. 콘솔 로그와 네트워크 본문·헤더는 기록하지 않는다.
 - **이용 통계**가 켜져 있으면 처리되지 않은 브라우저 예외와 Promise 거부, React 오류 경계가 처리한 렌더링 오류를 [`$exception`](https://posthog.com/docs/error-tracking/capture)으로 보낸다. 같은 오류 객체는 한 번만 보낸다. 녹화 SDK의 오류 자동 수집은 끈다.
 - 오류에는 표준 오류 유형과 처리 여부를 기록한다. 소스맵 플러그인이 등록한 같은 출처의 앱 파일만 파일명·청크 ID·줄·열을 덧붙인다. 메시지, 중첩 오류, 함수명, 요청·응답 본문은 제외한다. 알 수 없는 유형은 `Error`로 기록한다.
 
@@ -295,7 +295,7 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 
 1. 새 브라우저 프로필에서 `GET /api/analytics-policy`가 SPA의 HTML 대신 지역에 맞는 JSON을 반환하는지 확인한다. 사전 동의 지역에서는 선택 전 PostHog 요청이 없어야 한다.
 2. 상단 방패 버튼이나 모바일 더보기 메뉴의 **서비스 개선 설정**에서 **이용 통계**만 켠다. 합성 문장을 분석하고 편집기로 이동한다. 네트워크 탭에서 EU 주소로 전송된 `$pageview`, `analysis_requested`, `analysis_saved`, `$pageleave`, 편집기 `$pageview`의 응답과 세션 ID를 확인한다.
-3. PostHog Activity에서 이벤트 UUID를 대조하고 Web Analytics에서 경로별 조회와 체류 시간을 확인한다. **화면 활동 기록**을 켜고 Replay에서 문장·해설·입력값이 가려지는지 확인한다.
+3. PostHog Activity에서 이벤트 UUID를 대조하고 Web Analytics에서 경로별 조회와 체류 시간을 확인한다. **화면 활동 기록**을 켜고 Replay에서 UI·구문 태그·샘플 문장은 정상 표시되면서 입력값·내 문장·생성 문장·해설이 가려지는지 확인한다.
 4. **화면 활동 기록**만 끄고 앱 번들에서 테스트 오류를 한 번 발생시킨다. 개발자 도구에서 현재 배포의 `/assets/vercel-analytics-*.js`와 `redactPageUrl`의 내보내기 이름을 확인한다. 예를 들어 이름이 `t`라면 콘솔에서 `const { t: redact } = await import('실제 번들 경로')` 실행 후 `setTimeout(() => redact({ url: 'invalid' }))`를 실행한다. 콘솔에서 직접 던진 오류에는 앱 파일 위치가 없다.
 5. 네트워크 탭에서 `$exception` 한 건의 청크 ID와 위치를 확인한다. PostHog Error tracking에서 같은 이벤트의 스택이 `apps/web/src/lib/vercel-analytics.ts`의 `new URL` 호출 줄로 복원되는지 확인한다.
 6. **이용 통계**를 끄면 오류를 포함한 통계와 녹화가 모두 중단되는지 확인한다. Vercel Web Analytics와 Speed Insights는 이 설정과 별개다.

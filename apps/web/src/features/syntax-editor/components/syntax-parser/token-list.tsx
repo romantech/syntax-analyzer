@@ -24,9 +24,15 @@ interface TokensProps {
   sentence: string[];
   isTapMode: boolean;
   highlighted: number[];
+  maskText?: boolean;
 }
 
-export default function TokenList({ sentence, isTapMode, highlighted }: TokensProps) {
+export default function TokenList({
+  sentence,
+  isTapMode,
+  highlighted,
+  maskText = false,
+}: TokensProps) {
   const tokenCount = new Map<string, number>();
 
   return sentence.map((token, i) => {
@@ -43,6 +49,7 @@ export default function TokenList({ sentence, isTapMode, highlighted }: TokensPr
     return (
       <Token
         token={token}
+        data-ph-mask={maskText ? '' : undefined}
         data-explained={highlighted.includes(i) || undefined}
         css={{
           '&[data-explained]': {

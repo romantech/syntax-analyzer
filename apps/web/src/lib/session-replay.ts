@@ -4,6 +4,38 @@ import 'posthog-js/dist/lazy-recorder';
 
 import { redactPageUrl } from './vercel-analytics';
 
+const MASKED_ATTRIBUTES = new Set([
+  'action',
+  'alt',
+  'aria-description',
+  'aria-label',
+  'aria-roledescription',
+  'aria-valuetext',
+  'formaction',
+  'title',
+]);
+
+function redactHref(value: string) {
+  try {
+    const url = new URL(value, location.href);
+    if (url.origin !== location.origin) return value;
+    const redacted = redactPageUrl({ url: url.href });
+    return redacted ? new URL(redacted.url).pathname : '';
+  } catch {
+    return '';
+  }
+}
+
+function maskReplayAttribute(name: string, value: string, element?: Element) {
+  const lower = name.toLowerCase();
+  if (MASKED_ATTRIBUTES.has(lower)) return '';
+  if (lower === 'href') {
+    const tag = element?.tagName.toUpperCase();
+    if (!tag || tag === 'A' || tag === 'AREA') return redactHref(value);
+  }
+  return value;
+}
+
 let currentId: string | undefined;
 let allowed = () => false;
 
@@ -59,10 +91,10 @@ export function start(
     before_send: (event) => (event?.event === '$snapshot' && allowed() ? event : null),
     session_recording: {
       maskAllInputs: true,
-      maskTextSelector: '*',
-      maskAttributeFn: (name, value) =>
-        ['class', 'style', 'type', 'role', 'width', 'height'].includes(name) ? value : '',
-      blockSelector: 'input[type=file], iframe, canvas, video, img',
+      maskTextSelector: '[data-ph-mask]',
+      maskAllElementAttributes: false,
+      maskAttributeFn: maskReplayAttribute,
+      blockSelector: 'input[type=file], iframe, canvas, video',
       captureCanvas: { recordCanvas: false },
       captureJsonLd: false,
       recordHeaders: false,
