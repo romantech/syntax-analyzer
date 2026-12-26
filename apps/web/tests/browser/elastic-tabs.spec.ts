@@ -104,8 +104,13 @@ test('navigation and sentence tabs stretch toward their destination', async ({
   const structure = page.getByRole('region', { name: 'Sentence structure' });
   await expect(structure.getByText('Global', { exact: true })).toBeVisible();
 
+  const drawer = page.getByRole('dialog', { name: 'Sentence list' });
   if (isMobile) {
     await page.getByRole('button', { name: 'Sentence list', exact: true }).tap();
+    await expect(drawer).toBeVisible();
+    await drawer.evaluate((el) =>
+      Promise.allSettled(el.getAnimations().map((animation) => animation.finished)),
+    );
   }
   const tabs = page.getByRole('tablist', { name: 'Sentence list' });
   const samples = tabs.getByRole('tab', { name: 'Sample sentences' });
@@ -113,7 +118,10 @@ test('navigation and sentence tabs stretch toward their destination', async ({
   await expect(samples).toHaveAttribute('aria-selected', 'true');
   expectElasticMotion(await switchTab(saved), false);
   expectElasticMotion(await switchTab(samples), true);
-  if (isMobile) await page.getByRole('button', { name: 'Close', exact: true }).tap();
+  if (isMobile) {
+    await drawer.getByRole('button', { name: 'Close', exact: true }).tap();
+    await expect(drawer).toBeHidden();
+  }
   expectElasticMotion(await switchTab(sentences), false);
 });
 
