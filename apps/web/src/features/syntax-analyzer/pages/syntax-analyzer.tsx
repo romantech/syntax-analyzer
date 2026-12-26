@@ -1,5 +1,5 @@
 import { Box, Grid, Heading, Stack } from '@chakra-ui/react';
-import { useIsMutating } from '@tanstack/react-query';
+import { useMutationState } from '@tanstack/react-query';
 import { Provider } from 'jotai';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -28,7 +28,11 @@ export default function SyntaxAnalyzer() {
   const handleTabChange = (tab: string) => {
     setActiveTab(writeAnalyzerListTab(tab));
   };
-  const isLoading = useIsMutating({ mutationKey: CREATE_ANALYSIS_BASE_KEY }) > 0;
+  const pendingAnalyses = useMutationState({
+    filters: { mutationKey: CREATE_ANALYSIS_BASE_KEY, status: 'pending' },
+    select: ({ state }) => state.isPaused,
+  });
+  const isLoading = pendingAnalyses.length > 0;
 
   return (
     <Layout maxW="none" display="flex" flexDirection="column" overflow="hidden">
@@ -78,7 +82,7 @@ export default function SyntaxAnalyzer() {
           </Stack>
         </Grid>
       </LoadingTransition>
-      <AnalysisLoadIndicator play={isLoading} />
+      {isLoading && <AnalysisLoadIndicator isPaused={pendingAnalyses.every(Boolean)} />}
     </Layout>
   );
 }

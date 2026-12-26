@@ -23,7 +23,7 @@ interface CustomMeta extends Record<string, unknown> {
 declare module '@tanstack/react-query' {
   interface Register {
     queryMeta: CustomMeta;
-    mutationMeta: CustomMeta;
+    mutationMeta: CustomMeta & { suppressErrorToast?: boolean };
   }
 }
 
@@ -46,7 +46,9 @@ export const ConfiguredQueryProvider = ({ children }: PropsWithChildren) => {
   const queryClient = new QueryClient({
     defaultOptions,
     mutationCache: new MutationCache({
-      onError: showErrorToast,
+      onError: (_error, _variables, _context, mutation) => {
+        if (!mutation.meta?.suppressErrorToast) showErrorToast();
+      },
       onSuccess: (_data, _variables, _context, mutation) => {
         const { invalidateQueries = [] } = mutation.meta ?? {};
         if (invalidateQueries.length === 0) return;

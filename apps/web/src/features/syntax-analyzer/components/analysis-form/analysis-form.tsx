@@ -31,6 +31,7 @@ interface AnalysisFormProps {
 export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: AnalysisFormProps) {
   const { t } = useTranslation();
   const {
+    analysisError,
     canAnalyze,
     clearErrors,
     closeConfirmation,
@@ -43,6 +44,7 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
     onUseSentence,
     register,
     remainingCount,
+    submittedDraft,
     formState: { errors },
   } = useAnalysisForm(onSentenceAdded);
   const sentence = useWatch({ control, name: 'sentence' });
@@ -115,6 +117,15 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
             </List.Root>
           </Field.HelperText>
         </Field.Root>
+        {analysisError && sentence === submittedDraft && canAnalyze && (
+          <Text role="alert" fontSize="sm" color="fg.error">
+            {!analysisError.response
+              ? t('analyzer.networkError')
+              : analysisError.response.status >= 500
+                ? t('analyzer.serverError')
+                : t('analyzer.requestError')}
+          </Text>
+        )}
         {remainingCount === 0 && <UsageLimitMessage feature="analysis" />}
         <Flex mt={2} gap={3} flexWrap="wrap" align="center" justify="space-between">
           <Collapsible.Trigger asChild>

@@ -307,28 +307,67 @@ test('the editor entry opens a sample and the generator link expands the unified
   ).toBeVisible();
 });
 
-async function startDelayedAnalysis(page: Page) {
+async function prepareAnalysis(page: Page) {
   const sentence = 'Global warming is a significant issue that needs our immediate attention.';
   const analysisResponse = Promise.withResolvers<{ status?: number; json: unknown }>();
+  const requests: string[] = [];
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
   await page.route('**/api/analyzer/remaining-counts', (route) =>
     route.fulfill({ json: { analysis: 7, random_sentence: 20 } }),
   );
   await page.route('**/api/analyzer', async (route) => {
+    requests.push(route.request().method());
     await route.fulfill(await analysisResponse.promise);
   });
   await page.goto('/analyzer');
 
   await page.getByRole('textbox', { name: 'English sentence' }).fill(sentence);
-  await page.getByRole('button', { name: 'Analyze', exact: true }).click();
-  const analysisRequest = page.waitForRequest('**/api/analyzer');
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Analyze', exact: true }).click();
-  await analysisRequest;
+  const analyze = page.getByRole('button', { name: 'Analyze', exact: true });
+  await expect(analyze).toBeEnabled();
+  const submit = async () => {
+    await analyze.click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Analyze', exact: true })
+      .click();
+  };
   const progress = page.getByRole('status').filter({ hasText: 'Analyzing the sentence' });
-  await expect(progress).toBeVisible();
-
-  return { sentence, progress, respond: analysisResponse.resolve };
+  return { sentence, submit, progress, requests, respond: analysisResponse.resolve };
 }
+
+async function startDelayedAnalysis(page: Page) {
+  const analysis = await prepareAnalysis(page);
+  const analysisRequest = page.waitForRequest('**/api/analyzer');
+  await analysis.submit();
+  await analysisRequest;
+  await expect(analysis.progress).toBeVisible();
+  return analysis;
+}
+
+test('an offline analysis waits for reconnection and sends the sentence once', async ({
+  page,
+  context,
+}) => {
+  const { submit, progress, requests, respond } = await prepareAnalysis(page);
+  await context.setOffline(true);
+  await submit();
+  const waiting = page.getByRole('status').filter({ hasText: 'You’re offline' });
+  await expect(waiting).toContainText(
+    'We’ll send your sentence automatically when you’re back online.',
+  );
+  await expect(waiting).toBeInViewport();
+  await expect(progress).toBeHidden();
+  await expect(page.getByText('5 seconds')).toBeHidden();
+  expect(requests).toEqual([]);
+
+  await context.setOffline(false);
+  await expect.poll(() => requests).toEqual(['POST']);
+  await expect(waiting).toBeHidden();
+  await expect(progress.getByText('5 seconds')).toBeVisible();
+  respond({ json: { ...editorSamples[0], source: 'user', isAnalyzedByGPT: true } });
+  await expect(page).toHaveURL(/\/editor\/user\/[\w-]{21}$/);
+  expect(requests).toEqual(['POST']);
+});
 
 test('a failed analysis restores the scrollable draft on a short screen', async ({ page }) => {
   const { sentence, progress, respond } = await startDelayedAnalysis(page);
@@ -345,9 +384,38 @@ test('a failed analysis restores the scrollable draft on a short screen', async 
   await expect(progress).toBeHidden();
   const input = page.getByRole('textbox', { name: 'English sentence' });
   await expect(input).toHaveValue(sentence);
+  const alert = page.locator('form').getByRole('alert');
+  await expect(alert).toHaveText(
+    'A server error prevented the analysis. Select Analyze again in a moment.',
+  );
+  await expect(page.getByRole('button', { name: 'Analyze', exact: true })).toBeEnabled();
   await expect.poll(scrollHeight).toBeGreaterThan(240);
   await input.scrollIntoViewIfNeeded();
   await expect(input).toBeInViewport();
+  await input.fill('A different sentence.');
+  await expect(alert).toBeHidden();
+});
+
+test('a failed analysis can be retried after returning to the analyzer', async ({ page }) => {
+  const { sentence, respond, submit, requests } = await startDelayedAnalysis(page);
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Home', exact: true })
+    .click();
+  await expect(page).toHaveURL('/');
+  await page.goBack();
+  await expect(page).toHaveURL('/analyzer');
+  respond({ status: 500, json: { message: 'Analysis failed' } });
+  const alert = page.locator('form').getByRole('alert');
+  await expect(alert).toContainText('Select Analyze again');
+  await expect(page.getByRole('textbox', { name: 'English sentence' })).toHaveValue(sentence);
+  expect(requests).toEqual(['POST']);
+
+  await page.route('**/api/analyzer', (route) =>
+    route.fulfill({ json: { ...editorSamples[0], source: 'user', isAnalyzedByGPT: true } }),
+  );
+  await submit();
+  await expect(page).toHaveURL(/\/editor\/user\/[\w-]{21}$/);
 });
 
 for (const scenario of [

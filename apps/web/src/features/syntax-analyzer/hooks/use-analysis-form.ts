@@ -1,9 +1,12 @@
 import { yupResolver } from '@hookform/resolvers/yup';
+import { type MutationState, useMutationState } from '@tanstack/react-query';
+import type { AxiosError } from 'axios';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { type InferType, ValidationError } from 'yup';
 
 import {
+  CREATE_ANALYSIS_BASE_KEY,
   createAnalysisFormSchema,
   REMAINING_COUNT_BASE_KEY,
   useCreateAnalysisMutation,
@@ -25,7 +28,7 @@ import {
   trackAnalysis,
 } from '@/lib/product-analytics';
 import { showToast } from '@/lib/toast';
-import { getSyntaxEditorPath, router } from '@/routes';
+import { getSyntaxEditorPath, router, SITE_URLS } from '@/routes';
 import { useQuotaPrompt } from '../components/quota-sharing';
 import {
   clearAnalyzerDraft,
@@ -80,13 +83,24 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
     [getValues, resetField],
   );
 
-  const { mutate, isPending } = useCreateAnalysisMutation({
+  // A new form can mount while the original request is still pending.
+  const lastAnalysis = useMutationState<
+    MutationState<unknown, AxiosError, unknown, { draft: string }>
+  >({
+    filters: { mutationKey: CREATE_ANALYSIS_BASE_KEY, exact: true },
+  }).at(-1);
+  const { mutate } = useCreateAnalysisMutation({
     onMutate: () => ({
       draft: getValues('sentence'),
       location: router.state.location,
       finish: trackAnalysis('analyzer'),
     }),
-    onError: (error, _variables, request) => request?.finish?.(error),
+    onError: (error, _variables, request) => {
+      request?.finish?.(error);
+      if (router.state.location.pathname !== SITE_URLS.ANALYZER.ROOT) {
+        showToast({ title: i18n.t('common.requestError'), status: 'error' });
+      }
+    },
     onSuccess: (data, _variables, request) => {
       const receivedAt = performance.now();
       const analysis = updateAnalysisMetaData(data);
@@ -111,7 +125,7 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
         );
       }
     },
-    meta: { invalidateQueries: REMAINING_COUNT_BASE_KEY },
+    meta: { invalidateQueries: REMAINING_COUNT_BASE_KEY, suppressErrorToast: true },
   });
 
   const onSubmit = handleSubmit(({ sentence }) => {
@@ -167,14 +181,16 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
 
   return {
     ...form,
+    analysisError: lastAnalysis?.error,
     canAnalyze,
     closeConfirmation,
     confirmation,
-    isPending,
+    isPending: lastAnalysis?.status === 'pending',
     onAddSentence,
     onConfirm,
     onSubmit,
     onUseSentence,
     remainingCount,
+    submittedDraft: lastAnalysis?.context?.draft,
   };
 };
