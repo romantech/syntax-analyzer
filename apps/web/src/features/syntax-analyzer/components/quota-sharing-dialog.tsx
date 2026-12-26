@@ -1,7 +1,8 @@
-import { Text } from '@chakra-ui/react';
+import { Stack, Text } from '@chakra-ui/react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
+import { TransferConsent } from '@/base/components/layout/transfer-consent';
 import ConfirmModal from '@/base/components/modal/confirm-modal';
 import { canOfferStatistics, setSharing, subscribeToSharing } from '@/lib/product-analytics';
 import { showToast } from '@/lib/toast';
@@ -48,6 +49,7 @@ export default function QuotaSharingDialog({
   const { feature, manual, path } = request;
   const { available, loading, title, remaining } = useSharingAvailable(feature, true);
   const [state, setState] = useState<'waiting' | 'open' | 'accepted'>('waiting');
+  const [transferAgreed, setTransferAgreed] = useState(false);
 
   useEffect(() => {
     if (location.pathname !== path) return close();
@@ -99,18 +101,23 @@ export default function QuotaSharingDialog({
       onClose={close}
       headerContent={title}
       bodyContent={
-        <>
+        <Stack gap={3}>
           <Text>{t('quotaPrompt.limits')}</Text>
-          <Text mt={3} fontSize="sm" color="fg.muted">
-            {t('quotaPrompt.optional')}
-          </Text>
-        </>
+          <Stack gap={1} fontSize="sm" color="fg.muted">
+            {!transferAgreed && <Text color="teal.fg">{t('analytics.transferHint')}</Text>}
+            <Text>{t('analytics.purpose')}</Text>
+            <Text>{t('analytics.statsRetention')}</Text>
+            <Text>{t('quotaPrompt.optional')}</Text>
+          </Stack>
+          <TransferConsent required checked={transferAgreed} onChange={setTransferAgreed} />
+        </Stack>
       }
       cancelLabel={t('quotaPrompt.later')}
       confirmLabel={t('quotaPrompt.share')}
+      confirmDisabled={!transferAgreed}
       onConfirm={() => {
         if (!canOfferStatistics()) return close();
-        if (setSharing('stats')) return setState('accepted');
+        if (setSharing('stats', transferAgreed)) return setState('accepted');
         showToast({ title: t('analytics.storageError'), status: 'error' });
         close();
       }}

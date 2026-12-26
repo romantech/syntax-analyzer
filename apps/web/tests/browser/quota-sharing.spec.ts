@@ -49,6 +49,12 @@ test('the last generation shows results before the offer and sharing only refres
   await expect(input).toHaveValue(draft);
   expect(await page.evaluate(() => localStorage.getItem('mock-analytics-consent'))).toBe('off');
   await more(page).click();
+  await expect(dialog(page)).toContainText('통계는 1년간');
+  const transfer = dialog(page).getByRole('checkbox', { name: /국외 이전/ });
+  await expect(transfer).not.toBeChecked();
+  await expect(transfer).toHaveAccessibleDescription(/독일.*PostHog Inc.*privacy@posthog.com/);
+  await expect(dialog(page).getByRole('button', { name: '이용 통계 공유하기' })).toBeDisabled();
+  await transfer.press('Space');
   await dialog(page).getByRole('button', { name: '이용 통계 공유하기' }).click();
   await expect(page.getByRole('definition')).toHaveText(['13 / 20회', '6 / 30회']);
   await expect(more(page)).toHaveCount(0);
@@ -171,9 +177,6 @@ test('undecided consent and existing sharing suppress offers even after the last
 }) => {
   await page.clock.install();
 
-  await page.route('**/api/analytics-policy', (route) =>
-    route.fulfill({ json: { requiresConsent: true } }),
-  );
   let remaining = 1;
   await page.route(counts, (route) =>
     route.fulfill({
@@ -201,6 +204,7 @@ test('undecided consent and existing sharing suppress offers even after the last
   }
   const settings = page.getByRole('dialog', { name: '서비스 개선 설정' });
   await settings.getByText('이용 통계', { exact: true }).click();
+  await settings.getByRole('checkbox', { name: /국외 이전/ }).press('Space');
   await settings.getByRole('button', { name: '저장', exact: true }).click();
   await expect(settings).toBeHidden();
   await expect(page.getByText('오늘 소진')).toBeVisible();

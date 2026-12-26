@@ -147,11 +147,11 @@ iOS Safari의 하단 툴바 색상은 iPhone이나 iOS 시뮬레이터에서 확
 
 Vercel 웹과 Koyeb API는 `main`에서 각각 자동 배포된다. 웹이 새 API 계약에 의존하면 API 변경과 웹 전환을 별도 PR로 나눈다. Vercel은 저장소 루트의 [설정](../vercel.json)으로 웹을 빌드하고 `apps/web/dist`를 배포한다.
 
-### PostHog 지역 판별
+### PostHog 동의 정책과 구버전 호환
 
-- [지역 판별 함수](../api/analytics-policy.js)는 웹과 함께 Vercel에 배포한다. Koyeb API 변경이나 추가 환경 변수는 없다.
-- 같은 출처의 `GET /api/analytics-policy`는 Vercel의 `x-vercel-ip-country`를 읽고 `{ "requiresConsent": true }` 또는 `{ "requiresConsent": false }`만 반환한다. 응답은 `Cache-Control: private, no-store`로 캐시하지 않는다.
-- 국가별 수집 조건과 로컬 확인 방법은 [지역별 동의 배너](#지역별-동의-배너)를 참고한다.
+- 새 웹 앱은 국가를 조회하지 않고 모든 지역에 [사전 동의 정책](#지역별-동의-정책)을 적용한다. 국가 판별이 늦거나 실패해도, 구버전 서버가 자동 수집을 허용해도 저장된 동의 없이는 전송하지 않는다.
+- 캐시된 구버전이 호출하는 [`GET /api/analytics-policy`](../api/analytics-policy.js)는 국가 헤더를 읽지 않고 항상 `{ "requiresConsent": true }`를 반환한다. 응답은 `Cache-Control: private, no-store`로 캐시하지 않는다.
+- 웹과 함수를 Vercel에 함께 배포한다. Koyeb API 변경이나 추가 환경 변수는 없다. 이미 자동 수집을 시작한 구버전 탭에는 새로고침이 필요하다.
 
 ### 번역과 해설 API 배포
 
@@ -226,7 +226,7 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 #### 이용 통계 공유와 추가 이용 횟수
 
 - [#472](https://github.com/romantech/syntax-analyzer/issues/472)에서 검토한 추가 한도를 도입한다. 이용 통계 참여를 늘리되 공유하지 않아도 모든 기능과 기존 기본 한도를 유지한다.
-- 24시간 동안 분석·문장 생성·해설의 브라우저 한도는 기본 10·20·10회, 이용 통계 공유에 명시적으로 동의하면 20·30·20회다. 지역 기본값과 화면 활동 기록 여부는 추가 한도에 영향을 주지 않는다.
+- 24시간 동안 분석·문장 생성·해설의 브라우저 한도는 기본 10·20·10회, 이용 통계 공유에 명시적으로 동의하면 20·30·20회다. 화면 활동 기록 여부는 추가 한도에 영향을 주지 않는다.
 - 브라우저와 IP는 각각 첫 예약부터 24시간을 센다. 동의·철회·재동의 시 만료 시각과 사용량은 그대로 두고 남은 횟수만 다시 계산한다. 문장 생성은 같은 IP의 첫 20회를 모두가 공유하고 추가 10회는 동의한 브라우저만 쓸 수 있다.
 - API는 [서명 쿠키와 요청 헤더](../apps/api/README.md#shared-quota-behavior)를 확인한다. 동의 의사를 표시한 클라이언트가 실제로 통계를 보냈는지는 확인하지 않는다. PostHog 식별자를 할당량과 연결하지 않으며 수집 차단이나 장애로 한도를 낮추지 않는다.
 - 비용 관리를 위해 전체 한도는 한국 시간 하루에 기능별 100회를 유지한다. 모델 재시도와 실패 후 환불이 있어 실제 과금 횟수와는 다르다. 참여자 중 이용량이 많은 사용자의 비중이 높아질 수 있으므로 참여율과 전체 한도 소진 시각을 함께 본다. 추가 한도 도입 후 전체 한도가 반복해서 일찍 소진돼 기본 이용이 어려워지면 추가 한도를 중단한다.
@@ -237,7 +237,7 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 
 - `GET /analyzer/remaining-counts`의 선택 필드 `sharingAvailable`에는 현재 0회이고 통계를 켜면 추가로 사용할 수 있는 기능만 담는다. 브라우저·IP의 기존 추가 사용분과 전체 잔여량을 함께 확인한다. 필드가 없는 이전 API나 조회 실패 시에는 안내하지 않는다.
 - 통계를 끈 상태에서 마지막 요청에 성공하면 결과를 먼저 보여 준다. 자동 안내는 세 기능과 같은 출처의 모든 탭을 통틀어 첫 표시부터 24시간에 한 번이다. Web Locks로 `localStorage`의 표시 시각을 갱신할 수 없으면 수동 안내만 제공한다.
-- 처음부터 0회이거나 안내를 닫은 경우 소진 문구 옆 **추가 이용 안내**로 다시 연다. **이용 통계 공유하기**는 통계만 켜고 서버에서 잔여량을 다시 조회한다. 닫거나 동의해도 AI 요청은 실행하지 않는다.
+- 처음부터 0회이거나 안내를 닫은 경우 소진 문구 옆 **추가 이용 안내**로 다시 연다. 국외 이전 안내를 확인하고 동의란을 체크한 뒤 **이용 통계 공유하기**를 누르면 통계만 켜고 서버에서 잔여량을 다시 조회한다. 닫거나 동의해도 AI 요청은 실행하지 않는다.
 - `pnpm --filter syntax-analyzer-web test:browser quota-sharing.spec.ts editor-ai-analysis.spec.ts`로 분석 결과 이동, 해설 펼침, 탭 간 표시 간격과 동의 후 잔여량을 확인한다.
 
 ### API 요청 로그
@@ -266,13 +266,39 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 - 업로드 실패 시 경고를 남기고 배포를 계속한다. 소스맵은 성공 여부와 관계없이 삭제한다. 배포 후 빌드 로그와 PostHog의 Error tracking → Symbol sets에서 업로드를 확인한다.
 - 로컬에서 전송 없이 확인하려면 루트에서 `VERCEL_ENV=production HOG_DRY_RUN=1 POSTHOG_API_KEY=phx_placeholder POSTHOG_PROJECT_ID=123 pnpm --filter syntax-analyzer-web build`를 실행한다. 로그에 업로드 예정 건수가 표시되고 `find apps/web/dist -name '*.map'` 결과가 비어 있어야 한다.
 
-#### 지역별 동의 배너
+#### 지역별 동의 정책
 
-- 브라우저에 저장된 선택을 우선한다. 설정을 읽을 수 없거나 값이 잘못되면 수집하지 않는다.
-- 선택이 없으면 지역 판별이 끝날 때까지 전송과 녹화 모듈 로드를 보류한다. 유럽경제지역(EEA), 영국, 한국에서는 첫 접속과 분석 대기 중에 배너를 표시하지 않고, 분석기나 편집기에서 첫 AI 분석 결과를 저장해 화면에 표시한 시점부터 5초 뒤에 **서비스 개선 참여** 배너를 표시해 허용한 항목만 수집한다. 국가 미확인, 응답 오류, 4초 시간 초과도 같은 방식으로 처리한다.
+2026-12-26에 검토한 [#475](https://github.com/romantech/syntax-analyzer/issues/475)의 운영 기준이다. 국가별 법 적용과 예외 인정 여부는 실제 처리 방식에 따라 별도 검토한다.
+
+모든 지역에서 **이용 통계와 화면 활동 기록을 모두 기본으로 꺼 둔다**. 이용 통계는 IP 기반 지역 추정을 포함하며, 화면 활동 기록은 사용자가 별도로 선택해야 시작한다.
+
+- **중국 본토** [개인정보보호법 제3·38·39조](https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/bgt/art/2023/art_f374e8245320413181742e6d1baf4366.html)는 역외에서도 중국 내 개인 대상 서비스나 행동 분석에 적용될 수 있다. 국외 제공에 동의를 근거로 삼는 경우 수신자·처리 방식·권리 행사 절차 등을 알리고 별도 동의를 받는다. [당국의 국외 이전 문답](https://www.cac.gov.cn/2026-07/24/c_1786638883119336.htm)
+- **캐나다 전역** [퀘벡 CAI 지침 2.1~2.3절](https://www.cai.gouv.qc.ca/uploads/pdfs/CAI_GU_POL_Confidentialite.pdf?v=1741120394#page=4)은 위치 파악·프로파일링 기능을 기본 해제하고 활성화 방법을 알리도록 안내한다. IP 기반 지역 추정과 클릭·스크롤 재생에 이 기준을 적용한다. 주를 구분하지 않는다.
+- **한국** [개인정보 보호법 제28조의8](https://www.law.go.kr/LSW/lsLinkCommonInfo.do?chrClsCd=010202&lsJoLnkSeq=1029334743)에 따라 동의를 근거로 국외 이전 시 항목·국가·시기·방법·수신자·목적·보유 기간·거부 방법과 효과를 알리고 별도로 동의를 받는다.
+- **유럽경제지역(EEA)** [ePrivacy 지침 제5조 제3항](https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX%3A02002L0058-20091219#page=17)의 단말 정보 저장·접근 원칙을 고려한다. 두 기능 모두 사용자가 요청한 분석에 필수적이지 않다.
+- **영국** [ICO의 저장·접근 기술 예외 지침](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-the-use-of-storage-and-access-technologies/what-are-the-exceptions/)상 통계 목적 예외에는 조건이 있다. 방문별 이벤트와 화면 재생에 예외를 적용하지 않는다.
+- **미국·일본 등 그 밖의 지역과 국가 미확인** 이 서비스의 자동 수집 근거를 확인한 지역이 없어 두 항목 모두 명시적 선택을 기다린다.
+
+#### 국외 이전 검토 사항
+
+- 중국의 [데이터 국외 이전 규정 제10조](https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/202410/t20241030_508738.html)에 따른 영향평가 등 추가 의무와 이전 절차 적용 여부, 기존 동의의 적정성은 별도 검토 대상이다.
+- 설정 화면의 수신자와 연락처는 [PostHog 개인정보 처리방침](https://posthog.com/privacy), 서버 위치는 [EU 호스팅 안내](https://posthog.com/docs/privacy/gdpr-compliance)를 기준으로 한다. [이벤트 보관 기간](https://posthog.com/docs/data/events-retention)은 요금제에 따라 달라질 수 있으므로 운영 설정을 확인한다.
+
+#### 동의 배너와 재동의
+
+- 선택이 없으면 첫 접속과 분석 대기 중에는 배너를 표시하지 않는다. 분석기나 편집기에서 첫 AI 분석 결과를 저장해 표시한 시점부터 5초 뒤에 **서비스 개선 참여** 배너를 표시한다.
 - 분석 요청 취소, 분석 실패, 저장 실패, 기존 문장이나 샘플 열람으로는 배너를 표시하지 않는다. 5초 안에 해당 결과 화면을 벗어나거나 다른 탭을 포함해 공유 설정을 저장하면 예정된 표시를 취소한다. 헤더의 **서비스 개선 설정**은 첫 분석 전에도 사용할 수 있다.
-- 그 밖의 지역에서는 배너 없이 이용 통계와 화면 활동 기록을 켠다. 이 기본값은 동의 기록으로 저장하지 않는다.
-- `MOCK_ANALYTICS_COUNTRY=KR pnpm dev:mock`을 실행하고 새 브라우저 프로필에서 첫 방문과 분석 대기 중에 배너와 수집 요청이 없는지 확인한다. 기본 목 국가는 미국이다. 분석기와 편집기 각각에서 첫 AI 분석 결과를 표시한 뒤 5초가 지나 배너가 나타나는지, 분석 실패·5초 내 화면 이탈·다른 탭 설정 저장 시 배너가 나타나지 않는지 확인한다. 거부 후 새로고침하면 배너와 수집 요청이 모두 없어야 한다.
+- 배너에서 바로 거부하거나 **세부 설정**에서 항목을 선택한다. 이용 통계를 켜야 화면 활동 기록을 선택할 수 있다.
+- 새로 공유하거나 통계만 공유하다 화면 기록을 추가하면 국외 이전에 별도 동의한 뒤 저장해야 한다. 저장 전에 항목을 바꾸면 국외 이전 체크 표시가 해제된다.
+- 기존 거부, 통계만 공유, 통계와 화면 기록 공유는 저장한 범위대로 유지한다. 과거 지역 기본값은 저장되지 않았다. 설정 오류·잘못된 값·기존 SDK 거부만 남은 경우 전송하지 않는다.
+- 기존 `syntax-analyzer-analytics-eu-v2` 키를 유지한다. 거부는 `off`, 기존 동의는 `stats:<UUID>` 또는 `replay:<UUID>`, 새 국외 이전 동의는 `stats:transfer-v1:<UUID>` 또는 `replay:transfer-v1:<UUID>`다. 구버전 기록만으로 별도 이전 동의를 입증할 수 없다. 축소·철회에는 재동의를 요구하지 않는다.
+- 수신자·이전 국가·이용 목적이 바뀌거나 수집 범위·보관 기간이 늘어나면 변경 전 해당 항목의 전송을 중단하고 새 안내에 맞춰 동의 버전을 갱신한다. 기존 거부는 유지하고 통계 동의를 화면 기록으로 확대하지 않는다. 동일 범위의 문구 수정에는 재동의를 요구하지 않는다.
+
+#### 동의 로컬 검증
+
+- `pnpm dev:mock`의 새 프로필에서 첫 방문부터 결과 표시 5초 후까지 국가 조회·통계 전송·녹화 모듈 요청이 없는지 확인한다. 구버전용 경로를 지연하거나 차단해도 동일해야 한다.
+- **세부 설정**에서 두 항목이 모두 꺼져 있고 화면 활동 기록이 비활성 상태인지 확인한다. 통계와 국외 이전을 선택해도 저장 전까지 요청이 없어야 한다. 저장하면 현재 화면의 `$pageview`가 `/api/mock-analytics`로 전송된다. 화면 기록까지 별도로 선택하고 저장해야 `/api/mock-posthog/` 요청이 시작된다.
+- 거부 후 새로고침하면 배너와 수집 요청이 모두 없어야 한다. 한도 소진 안내에서도 이전 동의 없이 공유할 수 없고, 동의 후 통계만 켜지는지 확인한다.
 - 배너를 띄운 채 홈과 분석기로 이동해 하단 이동 버튼과 문장 목록 탭이 가려지지 않는지 확인한다. **세부 설정**을 열면 배너가 숨겨지고 **이용 통계**에 초점이 간다. 취소하거나 Esc를 누르면 **세부 설정**으로 초점이 돌아와야 한다.
 
 #### 수집 범위
@@ -295,15 +321,15 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 
 `pnpm --filter syntax-analyzer-web test:browser product-analytics.spec.ts`로 Chrome과 모바일 WebKit에서 확인한다.
 
-- 지역 판별 중, 선택 전, 거부 후, 다른 탭에서 공유 중단 후에 오류 요청이 없어야 한다.
+- 선택 전, 거부 후, 다른 탭에서 공유 중단 후에 오류 요청이 없어야 한다.
 - 통계만 켜면 녹화 모듈을 내려받지 않고, 녹화 여부와 관계없이 예외당 요청이 한 건이어야 한다.
 - 목 요청 본문 전체에 민감한 예시 문자열이 없어야 한다. 전송을 차단해도 추가 오류 요청 없이 분석기 입력과 오류 화면이 동작해야 한다.
 
 #### 배포 후 확인
 
-1. 새 브라우저 프로필에서 `GET /api/analytics-policy`가 SPA의 HTML 대신 지역에 맞는 JSON을 반환하는지 확인한다. 사전 동의 지역에서는 선택 전 PostHog 요청이 없어야 한다.
-2. 상단 방패 버튼이나 모바일 더보기 메뉴의 **서비스 개선 설정**에서 **이용 통계**만 켠다. 합성 문장을 분석하고 편집기로 이동한다. 네트워크 탭에서 EU 주소로 전송된 `$pageview`, `analysis_requested`, `analysis_saved`, `$pageleave`, 편집기 `$pageview`의 응답과 세션 ID를 확인한다.
-3. PostHog Activity에서 이벤트 UUID를 대조하고 Web Analytics에서 경로별 조회와 체류 시간을 확인한다. **화면 활동 기록**을 켜고 Replay에서 UI·구문 태그·샘플 문장은 정상 표시되면서 입력값·내 문장·생성 문장·해설이 가려지는지 확인한다.
+1. 새 브라우저 프로필에서 선택 전 국가 조회와 PostHog 요청이 없는지 확인한다. 구버전용 `GET /api/analytics-policy`를 별도로 호출하면 SPA의 HTML 대신 `{ "requiresConsent": true }`를 반환해야 한다.
+2. 상단 방패 버튼이나 모바일 더보기 메뉴의 **서비스 개선 설정**에서 **이용 통계**만 선택하고 국외 이전에 동의한 뒤 저장한다. 합성 문장을 분석하고 편집기로 이동한다. 네트워크 탭에서 EU 주소로 전송된 `$pageview`, `analysis_requested`, `analysis_saved`, `$pageleave`, 편집기 `$pageview`의 응답과 세션 ID를 확인한다.
+3. PostHog Activity에서 이벤트 UUID를 대조하고 Web Analytics에서 경로별 조회와 체류 시간을 확인한다. **화면 활동 기록**을 추가하고 국외 이전에 다시 동의한 뒤 저장한다. Replay에서 UI·구문 태그·샘플 문장은 정상 표시되면서 입력값·내 문장·생성 문장·해설이 가려지는지 확인한다.
 4. **화면 활동 기록**만 끄고 앱 번들에서 테스트 오류를 한 번 발생시킨다. 개발자 도구에서 현재 배포의 `/assets/vercel-analytics-*.js`와 `redactPageUrl`의 내보내기 이름을 확인한다. 예를 들어 이름이 `t`라면 콘솔에서 `const { t: redact } = await import('실제 번들 경로')` 실행 후 `setTimeout(() => redact({ url: 'invalid' }))`를 실행한다. 콘솔에서 직접 던진 오류에는 앱 파일 위치가 없다.
 5. 네트워크 탭에서 `$exception` 한 건의 청크 ID와 위치를 확인한다. PostHog Error tracking에서 같은 이벤트의 스택이 `apps/web/src/lib/vercel-analytics.ts`의 `new URL` 호출 줄로 복원되는지 확인한다.
 6. **이용 통계**를 끄면 오류를 포함한 통계와 녹화가 모두 중단되는지 확인한다. Vercel Web Analytics와 Speed Insights는 이 설정과 별개다.

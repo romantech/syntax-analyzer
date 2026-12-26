@@ -28,7 +28,6 @@ let session: Session | undefined;
 let vitalsStarted = false;
 let storageFailed = false;
 let recorder: typeof import('./session-replay') | undefined;
-let requiresConsent: boolean | undefined;
 const listeners = new Set<() => void>();
 
 const SHARING_BANNER_DELAY_MS = 5000;
@@ -37,7 +36,6 @@ type SharingBannerState =
   | { status: 'idle' }
   | { status: 'pending'; analysisId: string; path: string }
   | { status: 'scheduled'; path: string; timer: number }
-  | { status: 'awaiting-policy'; path: string }
   | { status: 'visible' };
 
 let sharingBanner: SharingBannerState = { status: 'idle' };
@@ -51,7 +49,8 @@ function storedGrant() {
       return localStorage.getItem(`__ph_opt_in_out_${token}`) === '0' ? null : undefined;
     }
     if (grant === 'off') return null;
-    return /^(stats|replay):[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
+    // Previous explicit choices remain valid. Regional defaults were never stored.
+    return /^(stats|replay):(?:transfer-v1:)?[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
       grant,
     )
       ? grant
@@ -61,29 +60,17 @@ function storedGrant() {
   }
 }
 
-function readGrant() {
-  const grant = storedGrant();
-  // Only an explicit policy response can enable collection without a saved choice.
-  return grant === undefined && requiresConsent === false ? 'replay:default' : grant;
-}
-
 export function hasStatisticsConsent() {
   return Boolean(storedGrant());
 }
 
 export function canOfferStatistics() {
-  // An undecided visitor is either waiting for policy, seeing the banner or already sharing.
+  // Undecided visitors get the regular banner instead of the quota prompt.
   return analyticsEnabled && !storageFailed && storedGrant() === null;
 }
 
-export function needsSharingChoice() {
-  return requiresConsent === true && storedGrant() === undefined;
-}
-
-function canDelaySharingBanner() {
-  return (
-    analyticsEnabled && !storageFailed && storedGrant() === undefined && requiresConsent !== false
-  );
+function needsSharingChoice() {
+  return storedGrant() === undefined;
 }
 
 function resetSharingBanner() {
@@ -98,22 +85,12 @@ function cancelPendingOrScheduledBanner() {
   resetSharingBanner();
 }
 
-function syncSharingBanner() {
-  if (!canDelaySharingBanner()) {
-    resetSharingBanner();
-    return;
-  }
-  if (sharingBanner.status === 'awaiting-policy' && requiresConsent === true) {
-    sharingBanner = { status: 'visible' };
-  }
-}
-
 export function shouldShowSharingBanner() {
   return sharingBanner.status === 'visible' && needsSharingChoice();
 }
 
 export function prepareSharingBanner(analysisId: string, path: string) {
-  if (!canDelaySharingBanner() || sharingBanner.status === 'visible') return;
+  if (!needsSharingChoice() || sharingBanner.status === 'visible') return;
   resetSharingBanner();
   sharingBanner = { status: 'pending', analysisId, path };
 }
@@ -132,28 +109,24 @@ export function scheduleSharingBanner(analysisId: string, path: string) {
   ) {
     return;
   }
-  if (!canDelaySharingBanner()) {
+  if (!needsSharingChoice()) {
     sharingBanner = { status: 'idle' };
     return;
   }
   const timer = window.setTimeout(() => {
     if (sharingBanner.status !== 'scheduled' || sharingBanner.timer !== timer) return;
-    if (!canDelaySharingBanner()) {
+    if (!needsSharingChoice()) {
       sharingBanner = { status: 'idle' };
       return;
     }
-    if (requiresConsent === true) {
-      sharingBanner = { status: 'visible' };
-      for (const listener of listeners) listener();
-      return;
-    }
-    sharingBanner = { status: 'awaiting-policy', path };
+    sharingBanner = { status: 'visible' };
+    for (const listener of listeners) listener();
   }, SHARING_BANNER_DELAY_MS);
   sharingBanner = { status: 'scheduled', path, timer };
 }
 
 export function syncSharingBannerRoute(pathname: string, navigationIdle: boolean) {
-  if (sharingBanner.status === 'scheduled' || sharingBanner.status === 'awaiting-policy') {
+  if (sharingBanner.status === 'scheduled') {
     if (pathname !== sharingBanner.path) cancelPendingOrScheduledBanner();
     return;
   }
@@ -169,9 +142,12 @@ export function subscribeToSharing(listener: () => void) {
 
 export type Sharing = 'off' | 'stats' | 'replay';
 
-export function readSharing(): Sharing {
-  const grant = readGrant();
+function sharingFromGrant(grant: string | null | undefined): Sharing {
   return grant?.startsWith('replay:') ? 'replay' : grant ? 'stats' : 'off';
+}
+
+export function readSharing() {
+  return sharingFromGrant(storedGrant());
 }
 
 function uuidV7(now: number) {
@@ -180,7 +156,7 @@ function uuidV7(now: number) {
 }
 
 function currentSession() {
-  const grant = readGrant();
+  const grant = storedGrant();
   if (!grant) session = undefined;
   else if (session?.grant !== grant)
     session = { grant, id: crypto.randomUUID(), sessionId: uuidV7(Date.now()) };
@@ -243,30 +219,14 @@ function syncReplay() {
 function syncSharing() {
   syncPage();
   syncReplay();
-  syncSharingBanner();
+  if (!needsSharingChoice()) resetSharingBanner();
   for (const listener of listeners) listener();
 }
 
 function updateSharing(previous: string | null, next: string | null) {
   // Toggling replay alone keeps the current visit. Never bridge a withdrawal or a missed storage event.
-  if (session?.grant === (previous ?? 'replay:default') && next && next === readGrant()) {
+  if (session?.grant === previous && next && next === storedGrant()) {
     session = { ...session, grant: next };
-  }
-  syncSharing();
-}
-
-async function loadPolicy() {
-  try {
-    const response = await fetch('/api/analytics-policy', {
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-      cache: 'no-store',
-      redirect: 'error',
-      signal: AbortSignal.timeout(4000),
-    });
-    requiresConsent = !response.ok || (await response.json())?.requiresConsent !== false;
-  } catch {
-    requiresConsent = true;
   }
   syncSharing();
 }
@@ -302,14 +262,21 @@ if (analyticsEnabled) {
     const active = currentSession();
     if (active) leavePage(active);
   });
-  if (storedGrant() === undefined) void loadPolicy();
-  else syncSharing();
+  syncSharing();
 }
 
-export function setSharing(choice: Sharing) {
-  if (choice !== 'off' && storedGrant() && readSharing() === choice) return true;
-  const previous = readGrant() ?? null;
-  const next = choice === 'off' ? 'off' : `${choice}:${crypto.randomUUID()}`;
+export function requiresTransferConsent(current: Sharing, choice: Sharing) {
+  return choice !== 'off' && (current === 'off' || (choice === 'replay' && current === 'stats'));
+}
+
+export function setSharing(choice: Sharing, transferAgreed: boolean) {
+  const previous = storedGrant() ?? null;
+  const current = sharingFromGrant(previous);
+  if (choice !== 'off' && current === choice) return true;
+  if (requiresTransferConsent(current, choice) && !transferAgreed) return false;
+  // Narrowing a legacy grant must not create a record of separate transfer consent.
+  const version = transferAgreed || previous?.includes(':transfer-v1:') ? 'transfer-v1:' : '';
+  const next = choice === 'off' ? 'off' : `${choice}:${version}${crypto.randomUUID()}`;
   try {
     localStorage.setItem(sharingKey, next);
     storageFailed = false;

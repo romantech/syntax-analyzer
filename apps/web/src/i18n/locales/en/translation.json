@@ -1,12 +1,11 @@
 {
   "analytics": {
-    "acceptAll": "Accept",
     "bannerTitle": "Help us improve",
     "customize": "Customize",
     "masking": "We replay clicks and scrolling to spot problems. Your inputs, sentences, and explanations are hidden.",
-    "notice": "Usage statistics and activity recordings help us find and fix problems. Your inputs, sentences, and explanations are hidden. You can still use every feature if you decline.",
+    "notice": "Only the statistics and activity recordings you choose to share go to PostHog in Germany. You can still use every feature if you decline.",
     "privacy": "You can change your settings anytime. Turning off statistics stops recording and restores the standard limits, minus what you’ve already used.",
-    "purpose": "We track usage, device types, analysis times and errors. PostHog estimates your region from your IP address.",
+    "purpose": "We use page visits, referring sites, device types, analysis times and errors to improve the service. We use temporary IDs for visits and estimate your region from your IP address.",
     "rejectAll": "Decline",
     "replay": "On-screen activity recordings",
     "replayRequiresStats": "To record on-screen activity, turn on usage statistics.",
@@ -15,8 +14,12 @@
     "settings": "Service improvement settings",
     "statisticsQuota": "If you choose to share usage statistics, you can run up to 20 analyses, generate sentences up to 30 times and get up to 20 explanations every 24 hours. Activity recording is optional.",
     "stats": "Usage statistics",
-    "statsRetention": "PostHog stores statistics in Germany for a year.",
-    "storageError": "Could not save this choice. Check your browser storage."
+    "statsRetention": "We keep statistics for one year.",
+    "storageError": "Could not save this choice. Check your browser storage.",
+    "transferConsent": "I agree to transfer the selected data to Germany",
+    "transferContact": "To request access, deletion or other privacy rights, email privacy@posthog.com with the subject “Privacy Concern”.",
+    "transferHint": "To share, confirm the data transfer below.",
+    "transferNotice": "After you agree, we send the selected data over an encrypted connection to PostHog Inc. in Germany as you use the service. Standard limits apply if you decline."
   },
   "analyzer": {
     "added": "Sentence added to your list.",
@@ -206,7 +209,7 @@
     "later": "Maybe later",
     "limits": "Share usage statistics to run up to 20 analyses, generate sentences up to 30 times and get up to 20 explanations every 24 hours.",
     "more": "How to get more uses",
-    "optional": "On-screen activity recording is optional. You can change your settings anytime.",
+    "optional": "This won’t record your screen activity. You can stop sharing anytime in Service improvement settings.",
     "share": "Share usage statistics"
   },
   "tags": {

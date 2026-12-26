@@ -95,13 +95,8 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => {
         });
         response.end(JSON.stringify(body));
       };
-      if (url && route === 'GET /api/analytics-policy') {
-        const policy = analyticsPolicy.fetch(
-          new Request(url, {
-            headers: { 'x-vercel-ip-country': process.env.MOCK_ANALYTICS_COUNTRY ?? 'US' },
-          }),
-        );
-        return send(200, await policy.json());
+      if (route === 'GET /api/analytics-policy') {
+        return send(200, await analyticsPolicy.fetch().json());
       }
       if (route === 'GET /api/mock-posthog/array/phc_mock/config') {
         return send(200, { sessionRecording: { endpoint: '/s/' } });
