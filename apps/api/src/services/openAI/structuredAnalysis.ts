@@ -6,6 +6,7 @@ import {
   LengthFinishReasonError,
 } from 'openai/core/error';
 import { SYNTAX_CONSTITUENTS } from 'syntax-analyzer-shared/syntax-constituents.js';
+import { isPunctuationToken } from 'syntax-analyzer-shared/syntax-tags.js';
 import { z } from 'zod';
 import { throwCustomError } from '@/utils/customError';
 import { buildAnalysisSegmentTree } from './analysisSegmentTree';
@@ -52,7 +53,7 @@ Modifiers and prepositional phrases
 - Tag optional clause-level time, place, manner, reason and purpose modifiers as "adverbial" alongside their form, e.g. "outside the store" in "Shoppers waited outside the store" also takes "prepositional phrase". Required locations or directions ("on the table" in "She put the book on the table") take "locative complement" and their form without "adverbial".
 - For clause-level modifiers with before, after or without followed by an -ing verb with an understood subject, tag the whole modifier as "adverbial" and "prepositional phrase". In "after locking the door", tag "after" as "preposition", "locking the door" as "prepositional object" and "gerund phrase", and "locking" as "gerund". Before a finite clause ("after she locked the door"), use "conjunction" and "adverbial clause" instead.
 - For while or when followed by an -ing verb with an understood subject, tag the whole reduced clause as "adverbial" and "adverbial clause". In "when locking the door", tag "when" as "conjunction", "locking the door" as "participle phrase" and "locking" as "participle". Never use gerund or prepositional object tags for this reduced predicate. In "while waiting", tag "waiting" as "participle" alone. Keep the verb's own objects in both constructions.
-- Tag the preposition and its complement together as "prepositional phrase". Tag only the full complement as "prepositional object". For multiword noun complements add "noun phrase" on exactly the same span, including all determiners and attached modifiers. In "Under the rug ,", use [0, 3) for the phrase and [1, 3) for both complement tags. Never duplicate the role on a shorter span.
+- Tag the preposition and its complement together as "prepositional phrase". Tag only the full complement as "prepositional object". For multiword noun complements add "noun phrase" on exactly the same span, including all determiners, modifiers and the head noun. In "Under the rug ,", use [0, 3) for the phrase and [1, 3) for both complement tags. Never duplicate the role on a shorter span.
 - In "a sign that points to the station", "to the station" identifies the target of "points". Keep it inside the relative clause as "prepositional phrase" alone, with "the station" as "noun phrase" and "prepositional object". Do not infer a place adverbial or a required location from "to" alone.
 - Nest a clear noun modifier inside the full noun phrase ("Which label on the tin" as subject). If noun and clause attachment are both plausible, tag the phrase and its object separately without "adverbial" or a wrapper implying attachment. In "Which tiny label do shoppers often overlook on tea tins?", keep "Which tiny label" as "object" and "noun phrase", "do" as "do-support auxiliary", "shoppers" as "subject", "often" as "adverbial" and "adverb", "overlook" as "verb" and "on tea tins" as "prepositional phrase" alone.
 - In idiomatic "opened the door to more options" and "paved the way for change", keep "the door" or "the way" as "object" and "noun phrase", followed by a separate selected "prepositional phrase" without "adverbial". In literal "opened the door to the basement", include "to the basement" in the object when it identifies the door.
@@ -62,7 +63,98 @@ Modifiers and prepositional phrases
 const invalidOutput = () =>
   throwCustomError('Invalid sentence analysis.', 502, 'invalid-model-output');
 
+type AnalysisSegment = NonNullable<ReturnType<typeof buildAnalysisSegmentTree>>;
+type TagLabel = (typeof SYNTAX_CONSTITUENTS)[number]['label'];
+
 const terminalMark = /^[.!?]$/u;
+const adjectiveTags = new Set<TagLabel>(['adjective', 'comparative adjective']);
+const nonNominalTailTags = new Set<TagLabel>([
+  'prepositional phrase',
+  'infinitive phrase',
+  'participle phrase',
+  'gerund phrase',
+  'verb phrase',
+  'subject complement',
+  'object complement',
+]);
+
+const hasSegmentTag = (segment: AnalysisSegment, label: TagLabel) =>
+  segment.constituents.some((constituent) => constituent.label === label);
+
+const endsWithAdjective = (segment: AnalysisSegment): boolean => {
+  if (
+    segment.constituents.some(
+      ({ label, type }) => type === 'clause' || nonNominalTailTags.has(label),
+    )
+  ) {
+    return false;
+  }
+  if (segment.constituents.some(({ label }) => adjectiveTags.has(label))) {
+    return true;
+  }
+  const last = segment.children.at(-1);
+  if (hasSegmentTag(segment, 'adjectival phrase')) {
+    return (
+      !last ||
+      (!last.constituents.length && !last.children.length) ||
+      endsWithAdjective(last)
+    );
+  }
+  return last !== undefined && endsWithAdjective(last);
+};
+
+// A prepositional object ending at an adjective before unmarked words and
+// punctuation may have dropped its head noun, or left a trailing modifier
+// untagged. Recheck rather than extending across a separate adverbial.
+const unmarkedPrepositionalHeads = (
+  sentence: string[],
+  root: AnalysisSegment,
+) => {
+  const tagged: AnalysisSegment[] = [];
+  const collectTagged = (segment: AnalysisSegment) => {
+    if (segment.constituents.length) tagged.push(segment);
+    for (const child of segment.children) collectTagged(child);
+  };
+  collectTagged(root);
+
+  const heads = new Set<number>();
+  for (const phrase of tagged) {
+    if (!hasSegmentTag(phrase, 'prepositional phrase')) continue;
+    const object = phrase.children.findLast(
+      (child) => child.constituents.length > 0,
+    );
+    if (
+      !object ||
+      object.begin <= phrase.begin ||
+      (!hasSegmentTag(object, 'prepositional object') &&
+        !hasSegmentTag(object, 'noun phrase') &&
+        object.end !== phrase.end) ||
+      !endsWithAdjective(object)
+    ) {
+      continue;
+    }
+
+    let end = object.end;
+    while (end < sentence.length && !isPunctuationToken(sentence[end])) {
+      const marked = tagged.some(
+        (segment) =>
+          segment.begin >= object.end &&
+          segment.begin <= end &&
+          end < segment.end,
+      );
+      if (marked) break;
+      end++;
+    }
+    if (
+      end > object.end &&
+      (end <= phrase.end ||
+        (end < sentence.length && isPunctuationToken(sentence[end])))
+    ) {
+      for (let index = object.end; index < end; index++) heads.add(index);
+    }
+  }
+  return [...heads].toSorted((a, b) => a - b);
+};
 
 // An unmarked word before a verb could also introduce an imperative or
 // inversion. Ask for a second reading rather than guessing its role.
@@ -143,7 +235,7 @@ export const generateStructuredAnalysis = async (
         throw error;
       });
     signal.throwIfAborted();
-    // Invalid output ends the attempt. Only a subject recheck has a usable tree to keep.
+    // Invalid output ends the attempt. Only an optional recheck has a usable tree to keep.
     if (response?.response_metadata.finish_reason !== 'stop') break;
 
     let payload: unknown;
@@ -160,8 +252,21 @@ export const generateStructuredAnalysis = async (
     rootSegment = candidate;
     if (prompt === retryPrompt) break;
     const openings = unmarkedOpenings(sentence, spans);
-    if (!openings.length) break;
-    recheck = `\nCheck whether the unmarked words at token indices ${openings.join(', ')} are subjects. Tag each overt subject, but do not invent one.`;
+    const prepositionalHeads = unmarkedPrepositionalHeads(sentence, candidate);
+    const rechecks = [
+      ...(openings.length
+        ? [
+            `Check whether the unmarked words at token indices ${openings.join(', ')} are subjects. Tag each overt subject, but do not invent one.`,
+          ]
+        : []),
+      ...(prepositionalHeads.length
+        ? [
+            `Check whether the unmarked words at token indices ${prepositionalHeads.join(', ')} are head nouns of the preceding prepositional objects. Include a head noun in the "prepositional object" ("noun phrase"), its "prepositional phrase" and any enclosing phrase, excluding punctuation, or tag it separately if it is an independent constituent such as an adverbial.`,
+          ]
+        : []),
+    ];
+    if (!rechecks.length) break;
+    recheck = `\n${rechecks.join('\n')}`;
   }
   if (!rootSegment) return invalidOutput();
   return {
