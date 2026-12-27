@@ -298,6 +298,10 @@ test('a visible sharing banner suppresses automatic quota offers while keeping m
   await page.getByRole('button', { name: '분석', exact: true }).click();
   await dialog(page).getByRole('button', { name: '분석', exact: true }).click();
   await expect(page).toHaveURL(/\/editor\/user\//);
+  // The editor schedules the banner after loading the analysis.
+  await expect(page.getByRole('region', { name: '구문 문장' })).toContainText(
+    samples[0].sentence[0],
+  );
   const banner = page.getByRole('region', { name: '서비스 개선 참여' });
   await page.clock.fastForward(5500);
   await expect(banner).toBeVisible();
