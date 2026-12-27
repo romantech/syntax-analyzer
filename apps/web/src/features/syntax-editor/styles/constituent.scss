@@ -248,9 +248,16 @@ button.constituent-label,
 
   > .constituent-label-content > .constituent-label {
     max-inline-size: var(--constituent-label-max-width);
-    justify-content: center;
     white-space: normal;
-    text-align: center;
+
+    &:only-child {
+      text-align: center;
+    }
+
+    &:not(:only-child) {
+      justify-content: start;
+      text-align: start;
+    }
 
     &:lang(ko) {
       word-break: keep-all;
@@ -260,11 +267,12 @@ button.constituent-label,
 
 .constituent[data-stacked-labels] > .constituent-labels > .constituent-label-content {
   flex-direction: column;
+  align-items: flex-start;
 
   > .constituent-label + .constituent-label[data-static-label] {
     --constituent-label-padding-block: 0.25rem;
     min-height: 0;
-    padding-inline: $constituent-disclosure-padding-inline;
+    padding-inline-end: $constituent-disclosure-padding-inline;
 
     &:last-child {
       // Match the outer padding of a centered single-line label.
@@ -289,6 +297,17 @@ button.constituent-label,
       margin-block-start: calc(-0.4375rem + var(--detail-label-offset, 0px));
     }
   }
+
+  > .constituent-label[data-split-disclosure] {
+    > button:first-child {
+      justify-items: start;
+      text-align: start;
+    }
+
+    ~ .constituent-label {
+      padding-inline-start: $constituent-disclosure-padding-inline;
+    }
+  }
 }
 
 // Trim only the outer padding when a nested detail has to fit its phrase.
@@ -296,7 +315,12 @@ button.constituent-label,
   > .constituent-labels
   > .constituent-label-content
   > .constituent-label[aria-expanded]:not([data-abbreviated]) {
-  padding-inline: 0.3125rem 0.1875rem;
+  padding-inline-end: 0.1875rem;
+
+  &,
+  ~ .constituent-label {
+    padding-inline-start: 0.3125rem;
+  }
 }
 
 .constituent.token-group > .constituent.token[data-detail-only]:first-child {

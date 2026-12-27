@@ -296,6 +296,8 @@ function cardLayoutIssues(region: Locator) {
     for (const frame of sentence.querySelectorAll('.constituent-labels')) {
       const { left, right, top, bottom } = frame.getBoundingClientRect();
       const name = frame.textContent;
+      const group = frame.parentElement;
+      let firstTextLeft: number | undefined;
       if (left < scrollLeft - 0.5 || bottom > sentenceBottom + 0.5) {
         issues.push({ name, issue: 'card outside the scroll area', left, scrollLeft });
       }
@@ -312,8 +314,16 @@ function cardLayoutIssues(region: Locator) {
             issues.push({ name, issue: 'clipped label text or caret' });
           }
         }
+        if (group?.hasAttribute('data-stacked-labels')) {
+          range.selectNodeContents(label.querySelector('.constituent-disclosure-text') ?? label);
+          for (const line of range.getClientRects()) {
+            firstTextLeft ??= line.left;
+            if (Math.abs(line.left - firstTextLeft) > 0.5) {
+              issues.push({ name, issue: 'misaligned text', firstTextLeft, left: line.left });
+            }
+          }
+        }
       }
-      const group = frame.parentElement;
       if (!group?.classList.contains('token-group')) continue;
 
       const connector = getComputedStyle(group, '::before');
@@ -835,7 +845,7 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
-test('stacked labels keep the same chevron gap as horizontal labels', async ({ page }) => {
+test('stacked labels align their text and keep the horizontal chevron gap', async ({ page }) => {
   const sentence = 'She saw a map on a bus .'.split(' ');
   const region = await openAnalysis(page, {
     id: 'map-on-a-bus',
@@ -892,6 +902,14 @@ test('stacked labels keep the same chevron gap as horizontal labels', async ({ p
       expect(label.rightPadding).toBeGreaterThanOrEqual(3);
     }
   }
+
+  await region.getByRole('button', { name: '전체 태그 접기' }).press('Enter');
+  await region.getByRole('button', { name: '목적어 상세 태그 (3~4 단어)' }).press('Enter');
+  await expect(region.locator('[data-stacked-labels] .constituent-label')).toHaveText([
+    '목적어',
+    '명사구',
+  ]);
+  await expectCardLayout(region);
 });
 
 test('stacked prepositional object fits the phrase without clipping', async ({
@@ -950,7 +968,7 @@ test('stacked prepositional object fits the phrase without clipping', async ({
     });
     expect(lines).toHaveLength(isMobile ? 2 : 1);
     expect(lower.top).toBeGreaterThan(caret.bottom);
-    expect(lower.left - frame.left).toBeCloseTo(frame.right - lower.right, 1);
+    expect((frame.left + frame.right) / 2).toBeCloseTo((bounds.left + bounds.right) / 2, 0);
     if (!isMobile) {
       expect(caret.left).toBeGreaterThanOrEqual(lines[0].right);
       expect(caret.top).toBeLessThan(lines[0].bottom);

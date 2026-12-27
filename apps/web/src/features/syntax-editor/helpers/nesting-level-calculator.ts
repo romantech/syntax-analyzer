@@ -29,7 +29,7 @@ const limitLabelWidth = (element: HTMLElement, labels: Element, width: number) =
   const textWidth = Math.max(...lines.map((line) => line.width));
   if (stacked) {
     // Move the chevron with the text without narrowing the other rows.
-    label.style.maxInlineSize = `${Math.ceil(textWidth)}px`;
+    label.style.maxInlineSize = `${textWidth}px`;
     return;
   }
 
