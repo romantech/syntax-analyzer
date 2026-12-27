@@ -30,6 +30,18 @@ const limitLabelWidth = (element: HTMLElement, labels: Element, width: number) =
   if (stacked) {
     // Move the chevron with the text without narrowing the other rows.
     label.style.maxInlineSize = `${textWidth}px`;
+    element.dataset.stackedLabels = 'wrapped';
+
+    // Restore the usual padding only if the wrapped rows still fit the phrase.
+    if (
+      element.hasAttribute('data-detail-only') &&
+      label.parentElement?.hasAttribute('aria-expanded')
+    ) {
+      element.dataset.fullLabelPadding = '';
+      if (labels.getBoundingClientRect().width > availableWidth) {
+        delete element.dataset.fullLabelPadding;
+      }
+    }
     return;
   }
 
@@ -52,6 +64,7 @@ const measureBaselineWidth = (label: HTMLElement, withCaret: boolean) => {
 const fitLabelWidth = (element: HTMLElement, labels: Element) => {
   delete element.dataset.labelWidthLimited;
   delete element.dataset.stackedLabels;
+  delete element.dataset.fullLabelPadding;
   labels.querySelector<HTMLElement>(DISCLOSURE_TEXT)?.style.removeProperty('max-inline-size');
   const segmentWidth = element.getBoundingClientRect().width;
   const naturalSize = labels.getBoundingClientRect();

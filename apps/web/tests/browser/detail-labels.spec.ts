@@ -845,7 +845,7 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
-test('stacked labels align their text and keep the horizontal chevron gap', async ({ page }) => {
+test('stacked labels preserve alignment, outer padding and chevron spacing', async ({ page }) => {
   const sentence = 'She saw a map on a bus .'.split(' ');
   const region = await openAnalysis(page, {
     id: 'map-on-a-bus',
@@ -870,26 +870,34 @@ test('stacked labels align their text and keep the horizontal chevron gap', asyn
       ],
     ),
   });
+  const baseline = await wordLayout(region);
   await region.getByRole('button', { name: '전체 태그 펼치기' }).press('Enter');
 
   const spacing = (label: string) =>
     region.locator(`[data-constituent-label="${label}"]`).evaluate((element) => {
       const text = element.querySelector('button') ?? element;
       const icon = element.querySelector('svg');
-      if (!text.firstChild || !icon) throw new Error('Missing disclosure');
+      const card = element.closest('.constituent-labels');
+      if (!text.firstChild || !icon || !card) throw new Error('Missing disclosure');
       const range = document.createRange();
       range.selectNodeContents(text.firstChild);
       const caret = icon.getBoundingClientRect();
+      const bounds = card.getBoundingClientRect();
+      const content = range.getBoundingClientRect();
       return {
         lines: range.getClientRects().length,
-        gap: caret.left - range.getBoundingClientRect().right,
-        rightPadding: element.getBoundingClientRect().right - caret.right,
+        gap: caret.left - content.right,
+        topPadding:
+          content.top - bounds.top - Number.parseFloat(getComputedStyle(card, '::before').top),
+        leftPadding: content.left - bounds.left,
+        rightPadding: bounds.right - caret.right,
       };
     });
 
   for (const descriptions of [true, false]) {
     if (!descriptions) await page.getByRole('switch', { name: '태그 설명' }).press('Space');
     await expectCardLayout(region);
+    expect(await wordLayout(region)).toEqual(baseline);
     await expect(region.locator('[data-stacked-labels] > .constituent-labels')).toHaveCount(2);
     const horizontal = await spacing('prepositional phrase');
     const short = await spacing('object');
@@ -897,6 +905,9 @@ test('stacked labels align their text and keep the horizontal chevron gap', asyn
     expect(horizontal.gap).toBeGreaterThan(1.5);
     expect(short.lines).toBe(1);
     expect(wrapped.lines).toBe(2);
+    expect(wrapped.topPadding).toBeCloseTo(short.topPadding, 0);
+    expect(wrapped.leftPadding).toBeCloseTo(short.leftPadding, 0);
+    expect(wrapped.rightPadding).toBeCloseTo(short.rightPadding, 0);
     for (const label of [short, wrapped]) {
       expect(label.gap).toBeCloseTo(horizontal.gap, 0);
       expect(label.rightPadding).toBeGreaterThanOrEqual(3);

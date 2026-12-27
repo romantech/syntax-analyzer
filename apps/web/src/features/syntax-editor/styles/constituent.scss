@@ -60,7 +60,8 @@ $token-initial-pos-factor: 1; // 첫번째 토큰과 글자 사이 간격 (낮�
 .constituent-label {
   --constituent-label-padding-block: calc(var(--constituent-label-surface-inset) + 0.25rem);
   --label-padding-start: calc(
-    var(--constituent-label-padding-block) - var(--constituent-label-content-offset, 0px)
+    var(--constituent-label-padding-block-start, var(--constituent-label-padding-block)) -
+      var(--constituent-label-content-offset, 0px)
   );
   --label-padding-end: calc(
     var(--constituent-label-padding-block-end, var(--constituent-label-padding-block)) +
@@ -265,7 +266,19 @@ button.constituent-label,
   }
 }
 
+.constituent[data-stacked-labels="wrapped"]
+  > .constituent-labels
+  > .constituent-label-content
+  > .constituent-label:first-child {
+  --constituent-label-padding-block-start: var(--stacked-outer-padding);
+}
+
 .constituent[data-stacked-labels] > .constituent-labels > .constituent-label-content {
+  // Match the outer padding of a centered single-line label.
+  --stacked-outer-padding: max(
+    calc(var(--constituent-label-surface-inset) + 0.25rem),
+    calc((var(--constituent-label-size) - 1lh) / 2)
+  );
   flex-direction: column;
   align-items: flex-start;
 
@@ -275,11 +288,7 @@ button.constituent-label,
     padding-inline-end: $constituent-disclosure-padding-inline;
 
     &:last-child {
-      // Match the outer padding of a centered single-line label.
-      --constituent-label-padding-block-end: max(
-        calc(var(--constituent-label-surface-inset) + 0.25rem),
-        calc((var(--constituent-label-size) - 1lh) / 2)
-      );
+      --constituent-label-padding-block-end: var(--stacked-outer-padding);
 
       &:where(:lang(zh-Hans):not([data-abbreviated])) {
         // Add space below the last label without pulling it toward the row above.
@@ -310,8 +319,15 @@ button.constituent-label,
   }
 }
 
-// Trim only the outer padding when a nested detail has to fit its phrase.
-.constituent[data-stacked-labels][data-detail-only]
+// The text already has a width limit. Measure the whole button including its padding.
+.constituent[data-full-label-padding]
+  > .constituent-labels
+  > .constituent-label-content
+  > .constituent-label[aria-expanded] {
+  max-inline-size: none;
+}
+
+.constituent[data-stacked-labels][data-detail-only]:not([data-full-label-padding])
   > .constituent-labels
   > .constituent-label-content
   > .constituent-label[aria-expanded]:not([data-abbreviated]) {
