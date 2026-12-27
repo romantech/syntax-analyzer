@@ -835,6 +835,65 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
+test('stacked labels keep the same chevron gap as horizontal labels', async ({ page }) => {
+  const sentence = 'She saw a map on a bus .'.split(' ');
+  const region = await openAnalysis(page, {
+    id: 'map-on-a-bus',
+    source: 'user',
+    createdAt: '2026-12-19T00:00:00.000Z',
+    sentence,
+    isAnalyzedByGPT: true,
+    rootSegment: segment(
+      0,
+      sentence.length,
+      [],
+      [
+        segment(0, 1, ['subject']),
+        segment(1, 2, ['verb']),
+        segment(2, 4, ['object', 'noun phrase']),
+        segment(
+          4,
+          7,
+          ['prepositional phrase'],
+          [segment(5, 7, ['prepositional object', 'noun phrase'], [segment(5, 6, ['determiner'])])],
+        ),
+      ],
+    ),
+  });
+  await region.getByRole('button', { name: '전체 태그 펼치기' }).press('Enter');
+
+  const spacing = (label: string) =>
+    region.locator(`[data-constituent-label="${label}"]`).evaluate((element) => {
+      const text = element.querySelector('button') ?? element;
+      const icon = element.querySelector('svg');
+      if (!text.firstChild || !icon) throw new Error('Missing disclosure');
+      const range = document.createRange();
+      range.selectNodeContents(text.firstChild);
+      const caret = icon.getBoundingClientRect();
+      return {
+        lines: range.getClientRects().length,
+        gap: caret.left - range.getBoundingClientRect().right,
+        rightPadding: element.getBoundingClientRect().right - caret.right,
+      };
+    });
+
+  for (const descriptions of [true, false]) {
+    if (!descriptions) await page.getByRole('switch', { name: '태그 설명' }).press('Space');
+    await expectCardLayout(region);
+    await expect(region.locator('[data-stacked-labels] > .constituent-labels')).toHaveCount(2);
+    const horizontal = await spacing('prepositional phrase');
+    const short = await spacing('object');
+    const wrapped = await spacing('prepositional object');
+    expect(horizontal.gap).toBeGreaterThan(1.5);
+    expect(short.lines).toBe(1);
+    expect(wrapped.lines).toBe(2);
+    for (const label of [short, wrapped]) {
+      expect(label.gap).toBeCloseTo(horizontal.gap, 0);
+      expect(label.rightPadding).toBeGreaterThanOrEqual(3);
+    }
+  }
+});
+
 test('stacked prepositional object fits the phrase without clipping', async ({
   page,
   isMobile,

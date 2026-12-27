@@ -4,29 +4,37 @@ import { kebabToCamel } from '@/base';
 import { CONSTITUENT_CLASSES } from '@/features/syntax-editor';
 
 const LABEL_GAP = 4;
+const DISCLOSURE_TEXT = '.constituent-disclosure-text';
 
 const limitLabelWidth = (element: HTMLElement, labels: Element, width: number) => {
   element.style.setProperty('--constituent-label-max-width', 'min-content');
   element.dataset.labelWidthLimited = '';
-  if (labels.children.length > 1) element.dataset.stackedLabels = '';
+  const stacked = labels.childElementCount > 1;
+  if (stacked) element.dataset.stackedLabels = '';
 
   // A label needs room for its longest word, padding, and disclosure caret.
   const minimumWidth = labels.getBoundingClientRect().width;
   const availableWidth = Math.max(width, minimumWidth);
   element.style.setProperty('--constituent-label-max-width', `${availableWidth}px`);
 
-  const label = labels.firstElementChild;
-  if (labels.childElementCount !== 1 || !label?.matches('span')) return;
+  const label = stacked ? labels.querySelector(DISCLOSURE_TEXT) : labels.firstElementChild;
+  if (!(label instanceof HTMLSpanElement)) return;
 
-  // Keep the chosen line breaks but size the background to the widest line.
+  // Keep the chosen line breaks and trim unused space beside the widest line.
   const range = document.createRange();
   range.selectNodeContents(label);
   const lines = Array.from(range.getClientRects());
   if (lines.length < 2) return;
 
+  const textWidth = Math.max(...lines.map((line) => line.width));
+  if (stacked) {
+    // Move the chevron with the text without narrowing the other rows.
+    label.style.maxInlineSize = `${Math.ceil(textWidth)}px`;
+    return;
+  }
+
   const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(label);
   const padding = Number.parseFloat(paddingInlineStart) + Number.parseFloat(paddingInlineEnd);
-  const textWidth = Math.max(...lines.map((line) => line.width));
   const compactWidth = Math.max(minimumWidth, Math.ceil(textWidth + padding));
   if (compactWidth < availableWidth) {
     element.style.setProperty('--constituent-label-max-width', `${compactWidth}px`);
@@ -44,6 +52,7 @@ const measureBaselineWidth = (label: HTMLElement, withCaret: boolean) => {
 const fitLabelWidth = (element: HTMLElement, labels: Element) => {
   delete element.dataset.labelWidthLimited;
   delete element.dataset.stackedLabels;
+  labels.querySelector<HTMLElement>(DISCLOSURE_TEXT)?.style.removeProperty('max-inline-size');
   const segmentWidth = element.getBoundingClientRect().width;
   const naturalSize = labels.getBoundingClientRect();
   const labelWidth = naturalSize.width;

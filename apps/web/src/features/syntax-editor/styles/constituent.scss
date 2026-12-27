@@ -261,12 +261,6 @@ button.constituent-label,
 .constituent[data-stacked-labels] > .constituent-labels > .constituent-label-content {
   flex-direction: column;
 
-  > .constituent-label[aria-expanded]:not([data-abbreviated]) {
-    // The chevron already has whitespace on both sides of its path.
-    gap: 0;
-    padding-inline: 0.375rem 0.125rem;
-  }
-
   > .constituent-label + .constituent-label[data-static-label] {
     --constituent-label-padding-block: 0.25rem;
     min-height: 0;
@@ -295,6 +289,14 @@ button.constituent-label,
       margin-block-start: calc(-0.4375rem + var(--detail-label-offset, 0px));
     }
   }
+}
+
+// Trim only the outer padding when a nested detail has to fit its phrase.
+.constituent[data-stacked-labels][data-detail-only]
+  > .constituent-labels
+  > .constituent-label-content
+  > .constituent-label[aria-expanded]:not([data-abbreviated]) {
+  padding-inline: 0.3125rem 0.1875rem;
 }
 
 .constituent.token-group > .constituent.token[data-detail-only]:first-child {
