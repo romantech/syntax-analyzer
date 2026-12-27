@@ -138,12 +138,11 @@
     "wordLabel": "{{index}}語目：{{token}}"
   },
   "explanation": {
-    "collapse": "解説を閉じる",
     "deleteError": "英文は削除しましたが、保存済みの翻訳と解説を削除できませんでした。",
-    "expand": "解説を見る",
     "expressions": "表現",
     "grammar": "文法",
     "loading": "解説を読み込み中",
+    "notes": "解説",
     "notesBadge": "Explained",
     "open": "AI翻訳と解説を見る",
     "readError": "保存済みの翻訳と解説を読み込めませんでした。",

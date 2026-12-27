@@ -1293,7 +1293,7 @@ test('scroll depth tracks home main container, analyzer window, and mobile edito
   await nav.getByRole('link', { name: 'Editor', exact: true }).click();
   await expect(page).toHaveURL(/\/editor\/sample\//);
   await expect(sentenceRegion).toContainText('Global');
-  await page.getByRole('button', { name: 'Explain with AI' }).click();
+  await page.getByRole('button', { name: 'Notes', exact: true }).click();
   await expect(page.getByText('word12')).toBeVisible();
   await sentenceRegion.evaluate((el) => {
     el.scrollTop = el.scrollHeight;

@@ -1,5 +1,5 @@
 import { Accordion, Box, Button, Flex, Icon, Tabs, Text } from '@chakra-ui/react';
-import { ChevronDown, Languages } from 'lucide-react';
+import { BookOpen, ChevronDown, Languages } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UsageLimitMessage, useRemainingCountQuery } from '@/features/syntax-analyzer';
@@ -27,11 +27,15 @@ export default function SentenceExplanation({
   const { t, i18n } = useTranslation();
   const prompt = useQuotaPrompt();
   const contentId = useId();
-  const [open, setOpen] = useState(false);
-  const [details, setDetails] = useState(true);
+  const translationId = `${contentId}-translation`;
+  const notesId = `${contentId}-notes`;
+  const [showTranslation, setShowTranslation] = useState(false);
+  const [showNotes, setShowNotes] = useState(false);
   const { data, saved, request } = useExplanation(analysis, getActiveLanguage(i18n));
   const maskContent = analysis.source === 'user';
-  const hasDetails = data && hasExplanationDetails(data);
+  const hasDetails = !!data && hasExplanationDetails(data);
+  const notesOpen = hasDetails && showNotes;
+  const anyOpen = !!data && (showTranslation || notesOpen);
   const counts = useRemainingCountQuery({
     enabled: canRequest && saved.isSuccess && (!data || request.isSuccess),
   });
@@ -43,25 +47,25 @@ export default function SentenceExplanation({
   // Older API deployments do not yet support explanations.
   if (!data && !saved.isError && counts.data && remaining === undefined) return null;
 
-  const toggle = async () => {
-    if (data) {
-      setOpen(!open);
-      return;
-    }
+  const fetchExplanation = async () => {
     // Check for results saved in another tab before spending a credit.
     const latest = await saved.refetch();
     if (latest.isError) return;
     if (latest.data) {
-      setOpen(true);
+      setShowTranslation(true);
+      setShowNotes(hasExplanationDetails(latest.data));
       return;
     }
     if (!remaining) return;
     const result = await request.refetch();
     if (result.isSuccess) {
-      setOpen(true);
+      setShowTranslation(true);
+      setShowNotes(hasExplanationDetails(result.data));
       prompt('explanation');
     } else if (result.isError) void counts.refetch();
   };
+
+  const toggleColor = (expanded: boolean) => (expanded ? 'teal.fg' : anyOpen ? 'fg.muted' : 'fg');
 
   return (
     <Box
@@ -71,46 +75,54 @@ export default function SentenceExplanation({
       whiteSpace="normal"
       overflowWrap="anywhere"
     >
-      <Flex align="center" justify="space-between" flexWrap="wrap" gapX={2}>
-        <Button
-          variant="plain"
-          minH={11}
-          color="teal.fg"
-          aria-expanded={open}
-          aria-controls={contentId}
-          disabled={!data && (saved.isFetching || saved.isError || !remaining)}
-          loading={request.isFetching}
-          loadingText={t('explanation.loading')}
-          onClick={toggle}
-        >
-          <Icon as={Languages} boxSize={5} aria-hidden />
-          {open ? t('explanation.translation') : t('explanation.open')}
-          <Icon
-            as={ChevronDown}
-            boxSize={4}
-            transform={open ? 'rotate(180deg)' : undefined}
-            aria-hidden
-          />
-        </Button>
-        {open && hasDetails && (
+      <Flex align="center" justify="space-between" flexWrap="wrap" gapX={4}>
+        <Flex align="center" flexWrap="wrap" gapX={4}>
           <Button
             variant="plain"
             minH={11}
-            fontSize="sm"
-            color="fg.muted"
-            aria-controls={`${contentId}-details`}
-            aria-expanded={details}
-            onClick={() => setDetails(!details)}
+            color={data ? toggleColor(showTranslation) : 'teal.fg'}
+            _hover={data ? { color: 'teal.fg' } : undefined}
+            aria-expanded={!!data && showTranslation}
+            aria-controls={data ? translationId : contentId}
+            disabled={!data && (saved.isFetching || saved.isError || !remaining)}
+            loading={!data && request.isFetching}
+            loadingText={t('explanation.loading')}
+            onClick={data ? () => setShowTranslation(!showTranslation) : fetchExplanation}
           >
-            {details ? t('explanation.collapse') : t('explanation.expand')}
+            <Icon as={Languages} boxSize={5} aria-hidden />
+            {data ? t('explanation.translation') : t('explanation.open')}
             <Icon
               as={ChevronDown}
               boxSize={4}
-              transform={details ? 'rotate(180deg)' : undefined}
+              transform={data && showTranslation ? 'rotate(180deg)' : 'rotate(0deg)'}
+              transition="transform 160ms ease-out"
+              _motionReduce={{ transition: 'none' }}
               aria-hidden
             />
           </Button>
-        )}
+          {hasDetails && (
+            <Button
+              variant="plain"
+              minH={11}
+              color={toggleColor(notesOpen)}
+              _hover={{ color: 'teal.fg' }}
+              aria-controls={notesId}
+              aria-expanded={notesOpen}
+              onClick={() => setShowNotes(!showNotes)}
+            >
+              <Icon as={BookOpen} boxSize={5} aria-hidden />
+              {t('explanation.notes')}
+              <Icon
+                as={ChevronDown}
+                boxSize={4}
+                transform={notesOpen ? 'rotate(180deg)' : 'rotate(0deg)'}
+                transition="transform 160ms ease-out"
+                _motionReduce={{ transition: 'none' }}
+                aria-hidden
+              />
+            </Button>
+          )}
+        </Flex>
         {(!data || request.isSuccess) && !saved.isError && remaining !== undefined && (
           <Text role="status" fontSize="sm" color="fg.muted">
             {t('explanation.remaining', { remaining })}
@@ -137,7 +149,7 @@ export default function SentenceExplanation({
               onClick={() => {
                 if (saved.isError) void saved.refetch();
                 else if (counts.isError) void counts.refetch();
-                else void toggle();
+                else void fetchExplanation();
               }}
             >
               {t('common.tryAgain')}
@@ -148,25 +160,32 @@ export default function SentenceExplanation({
       {data && request.isSuccess && remaining === 0 && (
         <UsageLimitMessage feature="explanation" result />
       )}
-      <Box id={contentId} hidden={!open}>
-        {open && data && (
+      <Box id={contentId} hidden={!anyOpen}>
+        {data && (
           <>
-            <Text
-              fontSize={{ base: 'lg', lg: 'xl' }}
-              fontWeight="medium"
-              data-ph-mask={maskContent ? '' : undefined}
-            >
-              {data.translation}
-            </Text>
-            <Box id={`${contentId}-details`} hidden={!details}>
-              {hasDetails && details && (
-                <ExplanationDetails
-                  data={data}
-                  maskContent={maskContent}
-                  onHighlight={onHighlight}
-                />
+            <Box id={translationId} hidden={!showTranslation}>
+              {showTranslation && (
+                <Text
+                  fontSize={{ base: 'lg', lg: 'xl' }}
+                  fontWeight="medium"
+                  data-ph-mask={maskContent ? '' : undefined}
+                >
+                  {data.translation}
+                </Text>
               )}
             </Box>
+            {hasDetails && (
+              <Box id={notesId} hidden={!notesOpen}>
+                {notesOpen && (
+                  <ExplanationDetails
+                    data={data}
+                    maskContent={maskContent}
+                    hasTranslation={showTranslation}
+                    onHighlight={onHighlight}
+                  />
+                )}
+              </Box>
+            )}
           </>
         )}
       </Box>
@@ -177,10 +196,12 @@ export default function SentenceExplanation({
 function ExplanationDetails({
   data,
   maskContent,
+  hasTranslation,
   onHighlight,
 }: {
   data: Explanation;
   maskContent: boolean;
+  hasTranslation: boolean;
   onHighlight: Highlight;
 }) {
   const { t } = useTranslation();
@@ -197,7 +218,7 @@ function ExplanationDetails({
 
   return (
     <Tabs.Root
-      mt={3}
+      mt={hasTranslation ? 3 : 0}
       colorPalette="teal"
       defaultValue={groups[0].key}
       onValueChange={({ value }) =>
