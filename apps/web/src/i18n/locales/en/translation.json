@@ -2,7 +2,7 @@
   "analytics": {
     "bannerTitle": "Help us improve",
     "customize": "Customize",
-    "masking": "We record on-screen activity like clicks and scrolling to see where people run into trouble. Your inputs, sentences and explanations are hidden.",
+    "masking": "To see what’s hard to use, we record on-screen activity like clicks and scrolling. Your input, sentences and explanations are all hidden.",
     "notice": "Help us find and fix problems that get in your way. You can use every feature even if you choose not to share.",
     "privacy": "You can change your settings anytime. Turning off statistics stops recording and restores the standard limits, minus what you’ve already used.",
     "purpose": "To make the service faster and more reliable, we check analysis times and errors by device type. Statistics also include the pages you visit and the site that brought you here. We use temporary IDs to distinguish visits and estimate your region from your IP address.",
@@ -20,7 +20,7 @@
     "transferConsent": "I agree to transfer the selected data to Germany",
     "transferContact": "To request access, deletion or other privacy rights, email privacy@posthog.com with the subject “Privacy Concern”.",
     "transferHint": "To share, confirm the data transfer below.",
-    "transferNotice": "As you use the service, we send the data you agree to share over an encrypted connection to the servers of PostHog Inc. in Germany. If you decline, you can still use every feature within the standard limits."
+    "transferNotice": "While you use the service, we send the data you agree to share over an encrypted connection to PostHog Inc. servers in Germany. If you decline, you can still use every feature within the standard limits."
   },
   "analyzer": {
     "added": "Sentence added to your list.",

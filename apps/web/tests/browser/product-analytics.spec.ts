@@ -181,9 +181,9 @@ test('no location lookup or collection before choice, and banner waits 5s after 
   await expect(replay).toBeEnabled();
   const transfer = dialog.getByRole('checkbox', { name: /transfer the selected data/ });
   await expect(transfer).not.toBeChecked();
-  await expect(transfer).toHaveAccessibleDescription(
-    /PostHog Inc. in Germany.*privacy@posthog.com/,
-  );
+  await expect(transfer).toHaveAccessibleDescription(/PostHog Inc\./);
+  await expect(transfer).toHaveAccessibleDescription(/Germany/);
+  await expect(transfer).toHaveAccessibleDescription(/privacy@posthog\.com/);
   await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
   await transfer.press('Space');
   await page.keyboard.press('Escape');
