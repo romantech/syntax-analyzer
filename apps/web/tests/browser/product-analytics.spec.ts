@@ -525,6 +525,7 @@ test('statistics follow consent, route history, pagehide and restoration without
   expect(first.session_id).toBeTruthy();
   expect(first.properties).toMatchObject({
     $current_url: new URL('/analyzer', page.url()).href,
+    $lib_custom_api_host: new URL('/api/mock-posthog', page.url()).href,
     $referring_domain: 'news.example',
     $device_type: expect.stringMatching(/^(Mobile|Desktop|Tablet)$/),
   });
@@ -533,8 +534,16 @@ test('statistics follow consent, route history, pagehide and restoration without
     expect(request.postData()).not.toMatch(/private|secret|hidden|https:\/\/news/);
     const event = request.postDataJSON().batch[0];
     expect(event.session_id).toBe(first.session_id);
-    if (event.event === '$pageleave')
+    expect(event.properties.$lib_custom_api_host).toBe(
+      new URL('/api/mock-posthog', page.url()).href,
+    );
+    if (event.event === '$pageleave') {
       expect(event.properties.$prev_pageview_duration).toBeGreaterThanOrEqual(0);
+      expect(event.properties.$prev_pageview_max_content_percentage).toBeGreaterThanOrEqual(0);
+      expect(event.properties.$prev_pageview_max_content_percentage).toBeLessThanOrEqual(1);
+      expect(event.properties.$prev_pageview_max_scroll_percentage).toBeGreaterThanOrEqual(0);
+      expect(event.properties.$prev_pageview_max_scroll_percentage).toBeLessThanOrEqual(1);
+    }
   }
   await choose(page, 'Stop sharing');
   const count = events().length;
@@ -1162,4 +1171,139 @@ test('editor distinguishes changed sentences, invalid responses and successful s
     else expect(event.properties.$pathname).toBe('/editor');
     expect(JSON.stringify(event)).not.toContain('private-id');
   }
+});
+
+test('scroll depth tracks home main container, analyzer window, and mobile editor scroll region', async ({
+  page,
+}) => {
+  await savePreviousChoice(page, 'stats');
+  await page.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({ json: { analysis: 10, random_sentence: 10, explanation: 10 } }),
+  );
+  await page.route('**/api/analyzer/explanation', (route) =>
+    route.fulfill({
+      json: {
+        translation: 'The idea she proposed was innovative.',
+        words: Array.from({ length: 12 }, (_, index) => ({
+          term: `word${index + 1}`,
+          ipa: '/wɜːrd/',
+          partOfSpeech: 'noun',
+          meaning: `meaning ${index + 1}`,
+          detail: `Detailed explanation line ${index + 1} to make the explanation region taller.`,
+          indices: [0],
+          example: `Example sentence number ${index + 1}.`,
+        })),
+        expressions: [],
+        grammar: [],
+      },
+    }),
+  );
+
+  const pageleaves: Array<Record<string, unknown>> = [];
+  page.on('request', (request) => {
+    if (!request.url().endsWith('/api/mock-analytics')) return;
+    const event = request.postDataJSON().batch[0];
+    if (event.event === '$pageleave') pageleaves.push(event.properties);
+  });
+
+  // 1. Home: unscrolled visit measures the <main> snap container (~25%), not window (100%).
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Scroll down' }).first()).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Main navigation' });
+  let before = pageleaves.length;
+  await nav.getByRole('link', { name: 'Sentences', exact: true }).click();
+  await expect(page).toHaveURL(/\/analyzer/);
+  await expect(page.getByRole('textbox', { name: 'English sentence' })).toBeVisible();
+  await expect.poll(() => pageleaves.length).toBeGreaterThan(before);
+  expect(pageleaves.at(-1)).toMatchObject({
+    $prev_pageview_pathname: '/',
+    $prev_pageview_max_scroll_percentage: 0,
+  });
+  expect(pageleaves.at(-1)?.$prev_pageview_max_content_percentage).toBeGreaterThan(0.15);
+  expect(pageleaves.at(-1)?.$prev_pageview_max_content_percentage).toBeLessThan(0.45);
+
+  // 2. Home: scrolling down to the last section and returning to the top retains max depth.
+  await nav.getByRole('link', { name: 'Home', exact: true }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('button', { name: 'Scroll down' }).first()).toBeVisible();
+  const homeScrollTop = await page.evaluate(() => {
+    const main = document.querySelector('main');
+    if (!main) throw new Error('main missing');
+    main.scrollTop = main.scrollHeight;
+    const scrolled = main.scrollTop;
+    main.dispatchEvent(new Event('scroll'));
+    main.scrollTop = 0;
+    main.dispatchEvent(new Event('scroll'));
+    return scrolled;
+  });
+  expect(homeScrollTop).toBeGreaterThan(0);
+  before = pageleaves.length;
+  await nav.getByRole('link', { name: 'Sentences', exact: true }).click();
+  await expect(page).toHaveURL(/\/analyzer/);
+  await expect.poll(() => pageleaves.length).toBeGreaterThan(before);
+  expect(pageleaves.at(-1)?.$prev_pageview_pathname).toBe('/');
+  expect(pageleaves.at(-1)?.$prev_pageview_max_scroll_percentage).toBeGreaterThan(0.9);
+  expect(pageleaves.at(-1)?.$prev_pageview_max_content_percentage).toBeGreaterThan(0.9);
+
+  // 3. Analyzer: window scroll tracks page depth on a short viewport.
+  await page.setViewportSize({ width: 375, height: 500 });
+  await expect(page.getByRole('textbox', { name: 'English sentence' })).toBeVisible();
+  const analyzerOverflow = await page.evaluate(() => {
+    const scrollable =
+      document.documentElement.scrollHeight - document.documentElement.clientHeight;
+    const target = Math.floor(scrollable / 2);
+    window.scrollTo(0, target);
+    document.dispatchEvent(new Event('scroll'));
+    return { scrollable, scrollY: window.scrollY };
+  });
+  expect(analyzerOverflow.scrollable).toBeGreaterThan(50);
+  before = pageleaves.length;
+  await nav.getByRole('link', { name: 'Editor', exact: true }).click();
+  await expect(page).toHaveURL(/\/editor\/sample\//);
+  await expect.poll(() => pageleaves.length).toBeGreaterThan(before);
+  const analyzerLeave = pageleaves
+    .slice(before)
+    .find((p) => p.$prev_pageview_pathname === '/analyzer');
+  expect(analyzerLeave).toBeDefined();
+  expect(analyzerLeave?.$prev_pageview_max_scroll_percentage).toBeGreaterThan(0.3);
+  expect(analyzerLeave?.$prev_pageview_max_scroll_percentage).toBeLessThan(0.8);
+
+  // 4. Mobile editor: internal sentence scroll region updates when explanation expands and scrolls.
+  await page.setViewportSize({ width: 375, height: 667 });
+  const sentenceRegion = page.getByRole('region', { name: 'Sentence structure' });
+  await expect(sentenceRegion).toContainText('Global');
+  await page.getByRole('button', { name: 'Explain with AI' }).click();
+  await expect(page.getByText('word12')).toBeVisible();
+  const regionMetrics = await sentenceRegion.evaluate((el) => ({
+    scrollTop: el.scrollTop,
+    scrollable: el.scrollHeight - el.clientHeight,
+  }));
+  expect(regionMetrics.scrollable).toBeGreaterThan(50);
+  expect(regionMetrics.scrollTop).toBe(0);
+  before = pageleaves.length;
+  await nav.getByRole('link', { name: 'Sentences', exact: true }).click();
+  await expect(page).toHaveURL(/\/analyzer/);
+  await expect(page.getByRole('textbox', { name: 'English sentence' })).toBeVisible();
+  await expect.poll(() => pageleaves.length).toBeGreaterThan(before);
+  const editorUnscrolled = pageleaves.at(-1);
+  expect(editorUnscrolled?.$prev_pageview_pathname).toBe('/editor');
+  expect(editorUnscrolled?.$prev_pageview_max_scroll_percentage).toBe(0);
+  expect(editorUnscrolled?.$prev_pageview_max_content_percentage).toBeLessThan(0.9);
+
+  await nav.getByRole('link', { name: 'Editor', exact: true }).click();
+  await expect(page).toHaveURL(/\/editor\/sample\//);
+  await expect(sentenceRegion).toContainText('Global');
+  await page.getByRole('button', { name: 'Explain with AI' }).click();
+  await expect(page.getByText('word12')).toBeVisible();
+  await sentenceRegion.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    el.dispatchEvent(new Event('scroll'));
+  });
+  before = pageleaves.length;
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  await expect.poll(() => pageleaves.length).toBeGreaterThan(before);
+  const editorScrolled = pageleaves.at(-1);
+  expect(editorScrolled?.$prev_pageview_pathname).toBe('/editor');
+  expect(editorScrolled?.$prev_pageview_max_scroll_percentage).toBeGreaterThan(0.9);
+  expect(editorScrolled?.$prev_pageview_max_content_percentage).toBeGreaterThan(0.9);
 });

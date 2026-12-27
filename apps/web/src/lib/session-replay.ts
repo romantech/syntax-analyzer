@@ -2,6 +2,7 @@ import { SessionReplayExtensions } from 'posthog-js/dist/extension-bundles';
 import posthog from 'posthog-js/dist/module.slim.no-external';
 import 'posthog-js/dist/lazy-recorder';
 
+import { POSTHOG_EU_UI_HOST } from './posthog-host';
 import { redactPageUrl } from './vercel-analytics';
 
 const MASKED_ATTRIBUTES = new Set([
@@ -69,6 +70,7 @@ export function start(
   }
   posthog.init(token, {
     api_host: host,
+    ui_host: POSTHOG_EU_UI_HOST,
     defaults: '2026-08-30',
     extensionClasses: SessionReplayExtensions,
     bootstrap,

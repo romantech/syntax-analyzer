@@ -1,5 +1,5 @@
 import { Container, type ContainerProps, VStack } from '@chakra-ui/react';
-import { type PropsWithChildren, useRef, useState } from 'react';
+import { type PropsWithChildren, type Ref, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { analyticsEnabled, readSharing, type Sharing, setSharing } from '@/lib/product-analytics';
 import { showToast } from '@/lib/toast';
@@ -60,6 +60,6 @@ export function AppLayout({ children, fitViewport }: PropsWithChildren<{ fitView
   );
 }
 
-export function Layout(props: ContainerProps) {
+export function Layout(props: ContainerProps & { ref?: Ref<HTMLDivElement> }) {
   return <Container as="main" maxW="8xl" flexGrow={1} {...props} />;
 }

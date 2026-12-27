@@ -1,20 +1,26 @@
 import type { AxiosError } from 'axios';
 import type { Metric } from 'web-vitals';
 import i18n, { getActiveLanguage } from '@/i18n';
+import { resolvePostHogHost } from './posthog-host';
+import { finishScrollTracking, startScrollTracking, stopScrollTracking } from './scroll-depth';
 import { redactPageUrl } from './vercel-analytics';
 import { exceptionProperties } from './web-exception';
 
 const mock = import.meta.env.MODE === 'mock';
 const token = mock ? 'phc_mock' : import.meta.env.VITE_POSTHOG_PROJECT_TOKEN;
-const host = import.meta.env.VITE_POSTHOG_HOST;
-// The privacy notice covers only the EU ingestion host.
+const resolvedHost = mock
+  ? {
+      apiHost: `${location.origin}/api/mock-posthog`,
+      customApiHost: `${location.origin}/api/mock-posthog`,
+    }
+  : resolvePostHogHost(import.meta.env.VITE_POSTHOG_HOST, location.hostname);
+// The privacy notice covers only the EU ingestion host and first-party EU managed proxy hosts.
 export const analyticsEnabled =
-  (mock ||
-    (import.meta.env.PROD &&
-      host === 'https://eu.i.posthog.com' &&
-      /^phc_[a-zA-Z0-9_-]+$/.test(token))) &&
+  (mock || (import.meta.env.PROD && Boolean(resolvedHost) && /^phc_[a-zA-Z0-9_-]+$/.test(token))) &&
   typeof crypto.randomUUID === 'function';
-const endpoint = mock ? '/api/mock-analytics' : `${host}/i/v1/analytics/events`;
+const endpoint = mock ? '/api/mock-analytics' : `${resolvedHost?.apiHost}/i/v1/analytics/events`;
+const replayHost = resolvedHost?.apiHost ?? '';
+const customApiHost = resolvedHost?.customApiHost;
 const sharingKey = mock ? 'mock-analytics-consent' : 'syntax-analyzer-analytics-eu-v2';
 
 interface Session {
@@ -156,9 +162,13 @@ function uuidV7(now: number) {
 
 function currentSession() {
   const grant = storedGrant();
-  if (!grant) session = undefined;
-  else if (session?.grant !== grant)
+  if (!grant) {
+    if (session) stopScrollTracking();
+    session = undefined;
+  } else if (session?.grant !== grant) {
+    if (session) stopScrollTracking();
     session = { grant, id: crypto.randomUUID(), sessionId: uuidV7(Date.now()) };
+  }
   return session;
 }
 
@@ -203,7 +213,7 @@ function syncReplay() {
       recorder = module;
       module.start(
         token,
-        mock ? `${location.origin}/api/mock-posthog` : host,
+        replayHost,
         active.id,
         active.sessionId,
         () => active === currentSession(),
@@ -313,7 +323,9 @@ function send(id: string, sessionId: string, event: string, properties: Record<s
           distinct_id: id,
           session_id: sessionId,
           options: { process_person_profile: false },
-          properties,
+          properties: customApiHost
+            ? { $lib_custom_api_host: customApiHost, ...properties }
+            : properties,
         },
       ],
     }),
@@ -324,6 +336,7 @@ function leavePage(active: Session) {
   const page = active.page;
   if (!page) return;
   active.page = undefined;
+  const scroll = finishScrollTracking();
   const $pathname = new URL(page.url).pathname;
   send(active.id, page.sessionId, '$pageleave', {
     $current_url: page.url,
@@ -331,6 +344,7 @@ function leavePage(active: Session) {
     $host: location.host,
     $prev_pageview_pathname: $pathname,
     $prev_pageview_duration: (performance.now() - page.start) / 1000,
+    ...scroll,
   });
 }
 
@@ -343,6 +357,7 @@ export function syncPage() {
 
   const sessionId = recorder?.sessionId() ?? active.sessionId;
   active.page = { pathname: location.pathname, url: page.url, start: performance.now(), sessionId };
+  startScrollTracking();
   const referrer = document.referrer && new URL(document.referrer);
   const tablet = /iPad|Tablet|Android(?!.*Mobile)/i.test(navigator.userAgent);
   send(active.id, sessionId, '$pageview', {
