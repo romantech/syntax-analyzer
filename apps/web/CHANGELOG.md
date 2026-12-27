@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.23.0](https://github.com/romantech/syntax-analyzer/compare/v1.22.0...v1.23.0) (2026-12-27)
+
+
+### Features
+
+* **editor:** add list icon to mobile sentence list button ([#522](https://github.com/romantech/syntax-analyzer/issues/522)) ([8e2eee0](https://github.com/romantech/syntax-analyzer/commit/8e2eee061edf23f20b3c6f5c685c3226e8434632))
+* **editor:** decouple sentence translation and notes toggles ([#524](https://github.com/romantech/syntax-analyzer/issues/524)) ([b598279](https://github.com/romantech/syntax-analyzer/commit/b598279d5c9e2c9358ce4d2b6fd8517488fe7111))
+* **web:** add PNG image export for syntax analysis results ([#525](https://github.com/romantech/syntax-analyzer/issues/525)) ([dbb5cc2](https://github.com/romantech/syntax-analyzer/commit/dbb5cc2be3c73304883b3dff5f21b06edda546e6))
+
+
+### Bug Fixes
+
+* **web:** align chevrons in stacked syntax labels ([#516](https://github.com/romantech/syntax-analyzer/issues/516)) ([a0fe85e](https://github.com/romantech/syntax-analyzer/commit/a0fe85ec7bef9e76c32359556c8735fec9255053))
+* **web:** left-align stacked syntax labels ([#520](https://github.com/romantech/syntax-analyzer/issues/520)) ([2c60153](https://github.com/romantech/syntax-analyzer/commit/2c601538310fec68bb78b69ea610c96c92f5b027))
+* **web:** require explicit PostHog consent in every region ([#512](https://github.com/romantech/syntax-analyzer/issues/512)) ([9ca3736](https://github.com/romantech/syntax-analyzer/commit/9ca3736880ba78bd770cacd211e34532fdb85fda))
+* **web:** simplify PostHog contact and consent copy ([#521](https://github.com/romantech/syntax-analyzer/issues/521)) ([06fbbed](https://github.com/romantech/syntax-analyzer/commit/06fbbed71cc4990d370f5cca016746178c8d4512))
+
 ## [1.22.0](https://github.com/romantech/syntax-analyzer/compare/v1.21.0...v1.22.0) (2026-12-26)
 
 
