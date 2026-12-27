@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.24.0](https://github.com/romantech/syntax-analyzer/compare/v1.23.0...v1.24.0) (2026-12-27)
+
+
+### Features
+
+* **web:** animate the explanation tab underline ([#534](https://github.com/romantech/syntax-analyzer/issues/534)) ([3f45015](https://github.com/romantech/syntax-analyzer/commit/3f4501513308f767b798e8c9173383a3684e595d)), closes [#533](https://github.com/romantech/syntax-analyzer/issues/533)
+
+
+### Bug Fixes
+
+* **web:** balance padding on wrapped syntax tags ([#538](https://github.com/romantech/syntax-analyzer/issues/538)) ([305789e](https://github.com/romantech/syntax-analyzer/commit/305789e1687ffb1b7460376b6f781e92966c365e))
+* **web:** keep mobile explanations in view when switching tabs ([#536](https://github.com/romantech/syntax-analyzer/issues/536)) ([53c8d69](https://github.com/romantech/syntax-analyzer/commit/53c8d690f32b8ca9952766833312e7873e83bd94))
+
 ## [1.23.0](https://github.com/romantech/syntax-analyzer/compare/v1.22.0...v1.23.0) (2026-12-27)
 
 
