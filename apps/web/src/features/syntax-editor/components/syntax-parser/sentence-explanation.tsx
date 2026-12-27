@@ -1,6 +1,6 @@
 import { Accordion, Box, Button, Flex, Icon, Tabs, Text } from '@chakra-ui/react';
 import { BookOpen, ChevronDown, Languages } from 'lucide-react';
-import { useEffect, useId, useState } from 'react';
+import { type ReactNode, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UsageLimitMessage, useRemainingCountQuery } from '@/features/syntax-analyzer';
 import { hasExplanationDetails } from '@/features/syntax-analyzer/api/explanation-storage';
@@ -15,14 +15,23 @@ import { getActiveLanguage } from '@/i18n';
 
 type Highlight = (indices: number[]) => void;
 
+export interface TranslationSnapshot {
+  text?: string;
+  open: boolean;
+}
+
 export default function SentenceExplanation({
   analysis,
   canRequest,
   onHighlight,
+  onTranslationStateChange,
+  exportAction,
 }: {
   analysis: TAnalysis;
   canRequest: boolean;
   onHighlight: Highlight;
+  onTranslationStateChange?: (state: TranslationSnapshot) => void;
+  exportAction?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const prompt = useQuotaPrompt();
@@ -43,9 +52,29 @@ export default function SentenceExplanation({
   const isFetching = saved.isFetching || request.isFetching;
   const exhausted = !data && !saved.isError && remaining === 0;
   const failed = !data && (saved.isError || request.isError || counts.isError);
-  if (!data && (!canRequest || saved.isPending)) return null;
-  // Older API deployments do not yet support explanations.
-  if (!data && !saved.isError && counts.data && remaining === undefined) return null;
+
+  useEffect(() => {
+    onTranslationStateChange?.({
+      text: data?.translation,
+      open: Boolean(data && showTranslation),
+    });
+  }, [data, showTranslation, onTranslationStateChange]);
+
+  useEffect(
+    () => () => {
+      onTranslationStateChange?.({ open: false });
+    },
+    [onTranslationStateChange],
+  );
+
+  const showExplanation = Boolean(
+    data ||
+      (canRequest &&
+        !saved.isPending &&
+        // Older API deployments do not yet support explanations.
+        (saved.isError || !counts.data || remaining !== undefined)),
+  );
+  if (!showExplanation && !exportAction) return null;
 
   const fetchExplanation = async () => {
     // Check for results saved in another tab before spending a credit.
@@ -76,87 +105,105 @@ export default function SentenceExplanation({
       overflowWrap="anywhere"
     >
       <Flex align="center" justify="space-between" flexWrap="wrap" gapX={4}>
-        <Flex align="center" flexWrap="wrap" gapX={4}>
-          <Button
-            variant="plain"
-            minH={11}
-            color={data ? toggleColor(showTranslation) : 'teal.fg'}
-            _hover={data ? { color: 'teal.fg' } : undefined}
-            aria-expanded={!!data && showTranslation}
-            aria-controls={data ? translationId : contentId}
-            disabled={!data && (saved.isFetching || saved.isError || !remaining)}
-            loading={!data && request.isFetching}
-            loadingText={t('explanation.loading')}
-            onClick={data ? () => setShowTranslation(!showTranslation) : fetchExplanation}
-          >
-            <Icon as={Languages} boxSize={5} aria-hidden />
-            {data ? t('explanation.translation') : t('explanation.open')}
-            <Icon
-              as={ChevronDown}
-              boxSize={4}
-              transform={data && showTranslation ? 'rotate(180deg)' : 'rotate(0deg)'}
-              transition="transform 160ms ease-out"
-              _motionReduce={{ transition: 'none' }}
-              aria-hidden
-            />
-          </Button>
-          {hasDetails && (
+        {showExplanation && (
+          <Flex align="center" flexWrap="wrap" gapX={4} order={1}>
             <Button
               variant="plain"
               minH={11}
-              color={toggleColor(notesOpen)}
-              _hover={{ color: 'teal.fg' }}
-              aria-controls={notesId}
-              aria-expanded={notesOpen}
-              onClick={() => setShowNotes(!showNotes)}
+              color={data ? toggleColor(showTranslation) : 'teal.fg'}
+              _hover={data ? { color: 'teal.fg' } : undefined}
+              aria-expanded={!!data && showTranslation}
+              aria-controls={data ? translationId : contentId}
+              disabled={!data && (saved.isFetching || saved.isError || !remaining)}
+              loading={!data && request.isFetching}
+              loadingText={t('explanation.loading')}
+              onClick={data ? () => setShowTranslation(!showTranslation) : fetchExplanation}
             >
-              <Icon as={BookOpen} boxSize={5} aria-hidden />
-              {t('explanation.notes')}
+              <Icon as={Languages} boxSize={5} aria-hidden />
+              {data ? t('explanation.translation') : t('explanation.open')}
               <Icon
                 as={ChevronDown}
                 boxSize={4}
-                transform={notesOpen ? 'rotate(180deg)' : 'rotate(0deg)'}
+                transform={data && showTranslation ? 'rotate(180deg)' : 'rotate(0deg)'}
                 transition="transform 160ms ease-out"
                 _motionReduce={{ transition: 'none' }}
                 aria-hidden
               />
             </Button>
+            {hasDetails && (
+              <Button
+                variant="plain"
+                minH={11}
+                color={toggleColor(notesOpen)}
+                _hover={{ color: 'teal.fg' }}
+                aria-controls={notesId}
+                aria-expanded={notesOpen}
+                onClick={() => setShowNotes(!showNotes)}
+              >
+                <Icon as={BookOpen} boxSize={5} aria-hidden />
+                {t('explanation.notes')}
+                <Icon
+                  as={ChevronDown}
+                  boxSize={4}
+                  transform={notesOpen ? 'rotate(180deg)' : 'rotate(0deg)'}
+                  transition="transform 160ms ease-out"
+                  _motionReduce={{ transition: 'none' }}
+                  aria-hidden
+                />
+              </Button>
+            )}
+          </Flex>
+        )}
+        {showExplanation &&
+          (!data || request.isSuccess) &&
+          !saved.isError &&
+          remaining !== undefined && (
+            <Text
+              role="status"
+              fontSize="sm"
+              color="fg.muted"
+              order={{ base: 3, lg: 2 }}
+              w={{ base: 'full', lg: 'auto' }}
+              mb={{ base: 1, lg: 0 }}
+            >
+              {t('explanation.remaining', { remaining })}
+            </Text>
           )}
-        </Flex>
-        {(!data || request.isSuccess) && !saved.isError && remaining !== undefined && (
-          <Text role="status" fontSize="sm" color="fg.muted">
-            {t('explanation.remaining', { remaining })}
-          </Text>
+        {exportAction && (
+          <Flex align="center" ms="auto" order={{ base: 2, lg: 3 }}>
+            {exportAction}
+          </Flex>
         )}
       </Flex>
-      {exhausted ? (
-        <UsageLimitMessage feature="explanation" />
-      ) : (
-        failed &&
-        !isFetching && (
-          <Flex align="center" gap={2} flexWrap="wrap">
-            <Text role="alert" fontSize="sm" color="fg.error">
-              {saved.isError
-                ? t('explanation.readError')
-                : counts.isError
-                  ? t('analyzer.quotaError')
-                  : t('common.requestError')}
-            </Text>
-            <Button
-              size="sm"
-              minH={11}
-              variant="ghost"
-              onClick={() => {
-                if (saved.isError) void saved.refetch();
-                else if (counts.isError) void counts.refetch();
-                else void fetchExplanation();
-              }}
-            >
-              {t('common.tryAgain')}
-            </Button>
-          </Flex>
-        )
-      )}
+      {showExplanation &&
+        (exhausted ? (
+          <UsageLimitMessage feature="explanation" />
+        ) : (
+          failed &&
+          !isFetching && (
+            <Flex align="center" gap={2} flexWrap="wrap">
+              <Text role="alert" fontSize="sm" color="fg.error">
+                {saved.isError
+                  ? t('explanation.readError')
+                  : counts.isError
+                    ? t('analyzer.quotaError')
+                    : t('common.requestError')}
+              </Text>
+              <Button
+                size="sm"
+                minH={11}
+                variant="ghost"
+                onClick={() => {
+                  if (saved.isError) void saved.refetch();
+                  else if (counts.isError) void counts.refetch();
+                  else void fetchExplanation();
+                }}
+              >
+                {t('common.tryAgain')}
+              </Button>
+            </Flex>
+          )
+        ))}
       {data && request.isSuccess && remaining === 0 && (
         <UsageLimitMessage feature="explanation" result />
       )}
