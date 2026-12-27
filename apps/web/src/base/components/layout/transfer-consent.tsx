@@ -1,6 +1,6 @@
-import { Checkbox, Stack, Text } from '@chakra-ui/react';
+import { Checkbox, Link, Stack, Text } from '@chakra-ui/react';
 import { useId } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 
 interface TransferConsentProps {
   required: boolean;
@@ -14,10 +14,23 @@ export function TransferConsent({ required, checked, onChange }: TransferConsent
 
   return (
     <Stack gap={1} fontSize="sm" borderTopWidth="1px" pt={3}>
-      <Stack id={descriptionId} gap={1} color="fg.muted">
-        <Text>{t('analytics.transferNotice')}</Text>
-        <Text>{t('analytics.transferContact')}</Text>
-      </Stack>
+      <Text id={descriptionId} color="fg.muted">
+        <Trans
+          t={t}
+          i18nKey="analytics.transferNotice"
+          components={{
+            email: (
+              <Link
+                href="mailto:privacy@posthog.com"
+                variant="underline"
+                colorPalette="teal"
+                display="inline"
+                textDecorationColor="currentColor"
+              />
+            ),
+          }}
+        />
+      </Text>
       {required && (
         <Checkbox.Root
           colorPalette="teal"

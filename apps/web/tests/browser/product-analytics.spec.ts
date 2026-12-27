@@ -87,7 +87,10 @@ async function analyze(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('syntax-analyzer-language'))
+      localStorage.setItem('syntax-analyzer-language', 'en');
+  });
   await page.route('**/api/analyzer/remaining-counts', (route) =>
     route.fulfill({ json: { analysis: 10, random_sentence: 10 } }),
   );
@@ -172,7 +175,7 @@ test('no location lookup or collection before choice, and banner waits 5s after 
   await expect(stats).toHaveAccessibleDescription(/IP address.*one year/);
   await expect(replay).toBeDisabled();
   await expect(replay).not.toBeChecked();
-  await expect(replay).toHaveAccessibleDescription(/turn on usage statistics.*30 days/);
+  await expect(replay).toHaveAccessibleDescription(/Turn on usage statistics.*30 days/);
   await expect(page.getByText('Customize', { exact: true })).toBeHidden();
   await expect(
     dialog.getByRole('button', { name: 'Save without sharing', exact: true }),
@@ -180,6 +183,10 @@ test('no location lookup or collection before choice, and banner waits 5s after 
   await stats.press('Space');
   await expect(replay).toBeEnabled();
   const transfer = dialog.getByRole('checkbox', { name: /transfer the selected data/ });
+  const contact = dialog.getByRole('link', { name: 'privacy@posthog.com', exact: true });
+  await expect(contact).toBeVisible();
+  await expect(contact).toHaveAttribute('href', 'mailto:privacy@posthog.com');
+  await expect(dialog).not.toContainText('Privacy Concern');
   await expect(transfer).not.toBeChecked();
   await expect(transfer).toHaveAccessibleDescription(/PostHog Inc\./);
   await expect(transfer).toHaveAccessibleDescription(/Germany/);
@@ -634,6 +641,90 @@ test('an undecided visitor can use the home and analyzer controls on a narrow sc
   await expect(page.getByRole('tab', { name: 'My sentences' })).toBeFocused();
   await page.getByRole('tab', { name: 'Sample sentences' }).click();
   await expect(banner).toBeVisible();
+});
+
+test('sharing settings show recipient and keyboard-accessible email link in all languages', async ({
+  page,
+  browserName,
+}) => {
+  const locales = [
+    {
+      lang: 'ko',
+      more: '더 보기',
+      settings: '서비스 개선 설정',
+      stats: '이용 통계',
+      transfer: /국외 이전/,
+      country: /독일/,
+    },
+    {
+      lang: 'en',
+      more: 'More options',
+      settings: 'Service improvement settings',
+      stats: 'Usage statistics',
+      transfer: /transfer the selected data/,
+      country: /Germany/,
+    },
+    {
+      lang: 'ja',
+      more: 'その他のオプション',
+      settings: 'サービス改善設定',
+      stats: '利用統計',
+      transfer: /ドイツへの移転/,
+      country: /ドイツ/,
+    },
+    {
+      lang: 'zh-Hans',
+      more: '更多选项',
+      settings: '服务改进设置',
+      stats: '使用统计',
+      transfer: /传输至德国/,
+      country: /德国/,
+    },
+  ] as const;
+
+  const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+  await page.goto('/analyzer');
+
+  for (const locale of locales) {
+    await page.evaluate(
+      (lang) => localStorage.setItem('syntax-analyzer-language', lang),
+      locale.lang,
+    );
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+
+    const more = page.getByRole('button', { name: locale.more });
+    if (await more.isVisible()) {
+      await more.click();
+      await page.getByRole('menuitem', { name: locale.settings }).click();
+    } else {
+      await page.getByRole('button', { name: locale.settings }).click();
+    }
+
+    const dialog = page.getByRole('dialog', { name: locale.settings });
+    const stats = dialog.getByRole('checkbox', { name: locale.stats });
+    const contact = dialog.getByRole('link', { name: 'privacy@posthog.com', exact: true });
+
+    await expect(stats).toBeFocused();
+    await expect(dialog).toContainText('PostHog Inc.');
+    await expect(dialog).not.toContainText('Privacy Concern');
+    await expect(contact).toBeVisible();
+    await expect(contact).toHaveAttribute('href', 'mailto:privacy@posthog.com');
+
+    await page.keyboard.press(tab);
+    await expect(contact).toBeFocused();
+
+    await stats.focus();
+    await stats.press('Space');
+    const transfer = dialog.getByRole('checkbox', { name: locale.transfer });
+    await expect(transfer).toHaveAccessibleDescription(/PostHog Inc\./);
+    await expect(transfer).toHaveAccessibleDescription(locale.country);
+    await expect(transfer).toHaveAccessibleDescription(/privacy@posthog\.com/);
+    await expect(transfer).not.toHaveAccessibleDescription(/Privacy Concern/);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  }
 });
 
 test('the banner and sharing settings remain usable with double-size text', async ({ page }) => {

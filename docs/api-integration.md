@@ -282,7 +282,7 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 #### 국외 이전 검토 사항
 
 - 중국의 [데이터 국외 이전 규정 제10조](https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/202410/t20241030_508738.html)에 따른 영향평가 등 추가 의무와 이전 절차 적용 여부, 기존 동의의 적정성은 별도 검토 대상이다.
-- 설정 화면의 수신자와 연락처는 [PostHog 개인정보 처리방침](https://posthog.com/privacy), 서버 위치는 [EU 호스팅 안내](https://posthog.com/docs/privacy/gdpr-compliance)를 기준으로 한다. [이벤트 보관 기간](https://posthog.com/docs/data/events-retention)은 요금제에 따라 달라질 수 있으므로 운영 설정을 확인한다.
+- 설정 화면의 수신자(`PostHog Inc.`)와 연락처(`privacy@posthog.com`)는 [PostHog 개인정보 처리방침](https://posthog.com/privacy), 서버 위치는 [EU 호스팅 안내](https://posthog.com/docs/privacy/gdpr-compliance)를 기준으로 한다. [PostHog DPA 제6조](https://posthog.com/dpa)에 따라 PostHog를 이 서비스의 열람·삭제 요청 창구로 안내하지 않고 제목 없는 `mailto:` 링크만 제공한다. [이벤트 보관 기간](https://posthog.com/docs/data/events-retention)은 요금제에 따라 달라질 수 있으므로 운영 설정을 확인한다.
 
 #### 동의 배너와 재동의
 

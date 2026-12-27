@@ -51,6 +51,10 @@ test('the last generation shows results before the offer and sharing only refres
   await more(page).click();
   await expect(dialog(page)).toContainText('통계는 1년간');
   const transfer = dialog(page).getByRole('checkbox', { name: /국외 이전/ });
+  const contact = dialog(page).getByRole('link', { name: 'privacy@posthog.com', exact: true });
+  await expect(contact).toBeVisible();
+  await expect(contact).toHaveAttribute('href', 'mailto:privacy@posthog.com');
+  await expect(dialog(page)).not.toContainText('Privacy Concern');
   await expect(transfer).not.toBeChecked();
   await expect(transfer).toHaveAccessibleDescription(/PostHog Inc\./);
   await expect(transfer).toHaveAccessibleDescription(/독일/);
