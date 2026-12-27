@@ -78,7 +78,7 @@ export function SharingDialog({
               <Text>{t('analytics.purpose')}</Text>
               <Text>{t('analytics.statsRetention')}</Text>
               <Text color="fg" mt={1}>
-                {t('analytics.statisticsQuota')}
+                {t('quotaPrompt.limits')}
               </Text>
             </Stack>
           </Box>
