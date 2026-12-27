@@ -1225,14 +1225,17 @@ test('scroll depth tracks home main container, analyzer window, and mobile edito
   await nav.getByRole('link', { name: 'Home', exact: true }).click();
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('button', { name: 'Scroll down' }).first()).toBeVisible();
-  await page.evaluate(() => {
+  const homeScrollTop = await page.evaluate(() => {
     const main = document.querySelector('main');
     if (!main) throw new Error('main missing');
     main.scrollTop = main.scrollHeight;
+    const scrolled = main.scrollTop;
     main.dispatchEvent(new Event('scroll'));
     main.scrollTop = 0;
     main.dispatchEvent(new Event('scroll'));
+    return scrolled;
   });
+  expect(homeScrollTop).toBeGreaterThan(0);
   before = pageleaves.length;
   await nav.getByRole('link', { name: 'Sentences', exact: true }).click();
   await expect(page).toHaveURL(/\/analyzer/);

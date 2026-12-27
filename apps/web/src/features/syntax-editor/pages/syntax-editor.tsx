@@ -1,6 +1,6 @@
 import { Box, Flex, Grid, ScrollArea, Stack } from '@chakra-ui/react';
 import { useAtomValue } from 'jotai';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchPath, Navigate, useBlocker, useLocation, useOutletContext } from 'react-router';
 
@@ -73,7 +73,7 @@ export default function SyntaxEditor() {
     scheduleSharingBanner(selectedAnalysis.id, pathname);
   }, [pathname, selectedAnalysis, sentenceStatus]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isTapMode || !sentenceRegionRef.current) return;
     return registerScrollRoot(sentenceRegionRef.current);
   }, [isTapMode]);

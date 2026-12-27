@@ -1,5 +1,5 @@
 import { Stack } from '@chakra-ui/react';
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 import { Layout, usePrefersReducedMotion } from '@/base';
 import LinkParticles from '@/base/components/ui/link-particles';
@@ -29,7 +29,7 @@ export default function Home() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const scrollRootRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!scrollRootRef.current) return;
     return registerScrollRoot(scrollRootRef.current);
   }, []);
