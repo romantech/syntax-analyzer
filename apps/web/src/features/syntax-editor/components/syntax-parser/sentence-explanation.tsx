@@ -1,6 +1,6 @@
 import { Accordion, Box, Button, Flex, Icon, Tabs, Text } from '@chakra-ui/react';
 import { BookOpen, ChevronDown, Languages } from 'lucide-react';
-import { type ReactNode, useEffect, useId, useState } from 'react';
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ElasticIndicator } from '@/base/components/ui/elastic-indicator';
 import { UsageLimitMessage, useRemainingCountQuery } from '@/features/syntax-analyzer';
@@ -259,6 +259,38 @@ function ExplanationDetails({
     { key: 'grammar', label: t('explanation.grammar'), items: data.grammar },
   ].filter((group) => group.items.length);
   const [active, setActive] = useState<ExplanationItem | undefined>(groups[0].items[0]);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const pendingScroll = useRef<{ region: HTMLElement; target: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const scroll = pendingScroll.current;
+    pendingScroll.current = null;
+    const tabs = tabsRef.current;
+    const body = bodyRef.current;
+    const content = body?.parentElement;
+    if (!active || !scroll || !tabs || !body || !content) return;
+    const { region, target } = scroll;
+
+    // The accordion opens from zero height, temporarily clamping the previous scroll position.
+    const observer = new ResizeObserver(([entry]) => {
+      if (!entry.contentRect.height) return;
+      const { top, bottom, height } = tabs.getBoundingClientRect();
+      const bodyRect = body.getBoundingClientRect();
+      const itemHeight = bodyRect.bottom - bottom;
+      // Keep the tabs in view unless the first item needs the extra space to fit.
+      const start =
+        itemHeight <= region.clientHeight && itemHeight + height > region.clientHeight
+          ? bottom
+          : top;
+      const limit = region.scrollTop + start - region.getBoundingClientRect().top;
+      region.scrollTop = Math.min(target, limit);
+      if (entry.contentRect.height >= bodyRect.height) observer.disconnect();
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [active]);
+
   useEffect(() => {
     onHighlight(active?.indices ?? []);
     return () => onHighlight([]);
@@ -269,11 +301,16 @@ function ExplanationDetails({
       mt={hasTranslation ? 3 : 0}
       colorPalette="teal"
       defaultValue={groups[0].key}
-      onValueChange={({ value }) =>
-        setActive(groups.find((group) => group.key === value)?.items[0])
-      }
+      onValueChange={({ value }) => {
+        const region = tabsRef.current?.closest<HTMLElement>('[data-sentence-scroll]');
+        if (region) {
+          const atBottom = region.scrollHeight - region.clientHeight - region.scrollTop <= 1;
+          pendingScroll.current = { region, target: atBottom ? Infinity : region.scrollTop };
+        }
+        setActive(groups.find((group) => group.key === value)?.items[0]);
+      }}
     >
-      <Tabs.List gap={{ base: 3, lg: 5 }} flexWrap="wrap">
+      <Tabs.List ref={tabsRef} gap={{ base: 3, lg: 5 }} flexWrap="wrap">
         {groups.map(({ key, label, items }) => (
           <Tabs.Trigger
             key={key}
@@ -361,7 +398,14 @@ function ExplanationDetails({
                   <Accordion.ItemIndicator />
                 </Accordion.ItemTrigger>
                 <Accordion.ItemContent>
-                  <Accordion.ItemBody pt={0} pb={4} px={3} fontSize="sm" lineHeight="tall">
+                  <Accordion.ItemBody
+                    ref={active === item ? bodyRef : undefined}
+                    pt={0}
+                    pb={4}
+                    px={3}
+                    fontSize="sm"
+                    lineHeight="tall"
+                  >
                     {item.detail}
                     {item.example && (
                       <Text

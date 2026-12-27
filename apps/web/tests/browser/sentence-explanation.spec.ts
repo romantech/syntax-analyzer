@@ -101,6 +101,71 @@ test('only the sentence scrolls horizontally above the translation', async ({ pa
   await expect(region.getByRole('tablist')).toBeVisible();
 });
 
+test('mobile explanation tabs keep the bottom visible without skipping a long first note', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Only the mobile editor scrolls the sentence independently');
+  const expression = {
+    ...explanation.expressions[0],
+    detail: '두 단어가 떨어져 있어요. '.repeat(6),
+  };
+  const grammar = {
+    ...word,
+    term: '관계절',
+    partOfSpeech: null,
+    meaning: '앞의 명사를 수식하는 절',
+    indices: [2],
+    detail: '앞의 명사를 수식하는 절입니다. '.repeat(45),
+    example: 'The idea that she proposed was innovative.',
+  };
+  await page.route(endpoint, (route) =>
+    route.fulfill({ json: { ...explanation, expressions: [expression], grammar: [grammar] } }),
+  );
+  await page.goto(path);
+  const region = page.getByRole('region', { name: '구문 문장' });
+  const toolbar = page.getByRole('region', { name: '태깅 도구막대' });
+  const remaining = () => region.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+  const scrollToBottom = () =>
+    region.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+  await region.getByRole('button', { name: 'AI 번역과 해설 보기' }).tap();
+  await expect(region.getByText(word.detail)).toBeVisible();
+  await scrollToBottom();
+  const toolbarBox = await toolbar.boundingBox();
+  const pageY = await page.evaluate(() => window.scrollY);
+
+  await region.getByRole('tab', { name: /표현/ }).tap();
+  await expect(region.locator('[data-explained]')).toHaveText(['idea', 'proposed']);
+  await expect(region.getByText(expression.detail)).toBeInViewport({ ratio: 1 });
+  await expect.poll(remaining).toBeLessThanOrEqual(1);
+
+  const openGrammar = async () => {
+    await region.getByRole('tab', { name: /문법/ }).tap();
+    await expect(region.getByText(grammar.example)).toBeVisible();
+    await region.getByRole('tabpanel').evaluate(async (panel) => {
+      await Promise.all(
+        panel.getAnimations({ subtree: true }).map((animation) => animation.finished),
+      );
+    });
+    await expect(
+      region.getByRole('tabpanel').getByRole('button', { name: /관계절/ }),
+    ).toBeInViewport({ ratio: 1 });
+    expect(await remaining()).toBeGreaterThan(0);
+  };
+  await openGrammar();
+  await region.getByRole('tab', { name: /단어/ }).tap();
+  await expect(region.getByText(word.detail)).toBeInViewport({ ratio: 1 });
+  await expect.poll(remaining).toBeLessThanOrEqual(1);
+
+  await openGrammar();
+  await scrollToBottom();
+  await expect(region.getByText(grammar.example)).toBeInViewport({ ratio: 1 });
+  expect(await toolbar.boundingBox()).toEqual(toolbarBox);
+  expect(await page.evaluate(() => window.scrollY)).toBe(pageY);
+});
+
 test('the divider remains without a thumb when the sentence fits', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(path);

@@ -156,7 +156,11 @@ export default function SyntaxEditor() {
             ms="calc(-1 * var(--sentence-viewport-start-offset))"
             pe="var(--scrollbar-click-area)"
           >
-            <ScrollArea.Viewport {...sentenceRegionProps} style={{ overflowX: 'hidden' }}>
+            <ScrollArea.Viewport
+              {...sentenceRegionProps}
+              data-sentence-scroll=""
+              style={{ overflowX: 'hidden' }}
+            >
               <ScrollArea.Content
                 ps="var(--sentence-viewport-start-offset)"
                 pt={1}
