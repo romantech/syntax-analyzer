@@ -158,11 +158,12 @@ function ConstituentLabel({
       'aria-expanded': disclosure.expanded,
       onClick: (event: MouseEvent) => disclosure.toggle(event.detail > 0),
     };
+    const disclosureText = <span className="constituent-disclosure-text">{text}</span>;
     const chevron = <ChevronDown aria-hidden strokeWidth={2.25} />;
     if (descriptionMode === 'tap') {
       return (
         <chakra.span {...attrs} data-split-disclosure>
-          {withDescription(<button type="button">{text}</button>, true)}
+          {withDescription(<button type="button">{disclosureText}</button>, true)}
           <button type="button" className="constituent-chevron" {...disclosureProps}>
             {chevron}
           </button>
@@ -171,7 +172,7 @@ function ConstituentLabel({
     }
     const button = (
       <chakra.button {...attrs} type="button" {...disclosureProps}>
-        {text}
+        {disclosureText}
         {chevron}
       </chakra.button>
     );
