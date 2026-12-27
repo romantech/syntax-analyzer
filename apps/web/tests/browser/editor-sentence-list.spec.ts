@@ -208,8 +208,11 @@ test('sample URLs keep their original identity after the list changes', async ({
 
   await page.goto('/editor');
   await expect(page).toHaveURL(new RegExp(`/editor/sample/${first.id}$`));
+  const structure = page.getByRole('region', { name: 'Sentence structure' });
+  await expect(structure.getByText('Global', { exact: true })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   await nav.getByRole('link', { name: 'Sentences' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Editor' })).toHaveAttribute('href', '/editor');
   const refresh = Promise.withResolvers<void>();
   await page.route('**/api/editor/samples', async (route) => {
@@ -217,7 +220,6 @@ test('sample URLs keep their original identity after the list changes', async ({
     await route.fulfill({ json: [second] });
   });
   await nav.getByRole('link', { name: 'Editor' }).click();
-  const structure = page.getByRole('region', { name: 'Sentence structure' });
   await expect(structure.getByRole('status')).toHaveText('Loading sample sentences…');
   await expect(page).toHaveURL('/editor');
   refresh.resolve();

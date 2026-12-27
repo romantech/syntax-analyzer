@@ -271,7 +271,9 @@ test('manual edits cannot overwrite AI analysis saved in another tab', async ({
 
 test('zero remaining analyses and long saved sentences explain why analysis is unavailable', async ({
   page,
+  isMobile,
 }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1280, height: 900 });
   await page.route('**/api/analyzer/remaining-counts', (route) =>
     route.fulfill({ json: { analysis: 0, random_sentence: 20 } }),
   );
