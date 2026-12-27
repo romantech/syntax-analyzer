@@ -1,20 +1,8 @@
-// EEA, UK and Korea. Treat unknown locations as requiring an explicit choice.
-const optIn = new Set(
-  'AT BE BG HR CY CZ DK EE FI FR DE GR HU IS IE IT LV LI LT LU MT NL NO PL PT RO SK SI ES SE GB KR'.split(
-    ' ',
-  ),
-);
-
+// Cached versions of the web app still ask whether they can start sharing by default.
 export default {
-  fetch(request) {
-    const country = request.headers.get('x-vercel-ip-country');
-    const known =
-      country &&
-      /^[A-Z]{2}$/.test(country) &&
-      country !== 'ZZ' &&
-      new Intl.DisplayNames('en', { type: 'region', fallback: 'none' }).of(country);
+  fetch() {
     return Response.json(
-      { requiresConsent: !known || optIn.has(country) },
+      { requiresConsent: true },
       { headers: { 'Cache-Control': 'private, no-store' } },
     );
   },

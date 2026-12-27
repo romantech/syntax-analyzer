@@ -8,6 +8,7 @@ interface ConfirmModalProps {
   headerContent: ReactNode;
   bodyContent: ReactNode;
   confirmLabel: string;
+  confirmDisabled?: boolean;
   cancelLabel?: string;
   destructive?: boolean;
   isOpen: boolean;
@@ -24,6 +25,7 @@ export default function ConfirmModal({
   headerContent,
   bodyContent,
   confirmLabel,
+  confirmDisabled,
   cancelLabel,
   destructive = false,
   role = 'alertdialog',
@@ -130,6 +132,7 @@ export default function ConfirmModal({
                     : { color: 'teal.fg' }
                 }
                 onClick={onConfirm}
+                disabled={confirmDisabled}
               >
                 {confirmLabel}
               </Button>
