@@ -66,9 +66,7 @@ function expectElasticMotion(frames: Awaited<ReturnType<typeof switchTab>>, move
   );
 }
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
-});
+test.use({ locale: 'en-US' });
 
 test('navigation keeps focus and hover when the initial page finishes loading', async ({
   page,
@@ -156,4 +154,25 @@ test('reduced motion moves both indicators directly to the selected tab', async 
     expect(frames.start.left).toBeCloseTo(frames.target.left, 0);
     expect(frames.start.right).toBeCloseTo(frames.target.right, 0);
   }
+});
+
+test('explanation underline follows the selected tab in both motion modes', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'ko'));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/editor/sample/1');
+  const region = page.getByRole('region', { name: '구문 문장' });
+  await region.getByRole('button', { name: 'AI 번역과 해설 보기' }).click();
+  const words = region.getByRole('tab', { name: /단어/ });
+  const phrases = region.getByRole('tab', { name: /표현/ });
+  const grammar = region.getByRole('tab', { name: /문법/ });
+  await expect(words).toHaveAttribute('aria-selected', 'true');
+  expectElasticMotion(await switchTab(phrases), true);
+  expectElasticMotion(await switchTab(grammar), true);
+  expectElasticMotion(await switchTab(words), false);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const frames = await switchTab(grammar);
+  expect(frames.animated).toBe(false);
+  expect(frames.start.left).toBeCloseTo(frames.target.left, 0);
+  expect(frames.start.right).toBeCloseTo(frames.target.right, 0);
 });
