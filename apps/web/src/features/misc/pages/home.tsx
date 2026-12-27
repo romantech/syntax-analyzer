@@ -1,4 +1,5 @@
 import { Stack } from '@chakra-ui/react';
+import { useEffect, useRef } from 'react';
 
 import { Layout, usePrefersReducedMotion } from '@/base';
 import LinkParticles from '@/base/components/ui/link-particles';
@@ -8,6 +9,7 @@ import {
   GeneratorShowcase,
   HeroShowcase,
 } from '@/features/misc/components';
+import { registerScrollRoot } from '@/lib/scroll-depth';
 
 enum ShowCaseID {
   HERO = 'hero-showcase',
@@ -25,9 +27,16 @@ const showCases = [
 
 export default function Home() {
   const prefersReducedMotion = usePrefersReducedMotion();
+  const scrollRootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!scrollRootRef.current) return;
+    return registerScrollRoot(scrollRootRef.current);
+  }, []);
 
   return (
     <Layout
+      ref={scrollRootRef}
       position="relative"
       maxW="full"
       minH={0}

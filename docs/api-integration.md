@@ -256,7 +256,10 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 ### 설정과 검증
 
 - PostHog EU 프로젝트에서 IP 익명화, GeoIP 변환, 세션 리플레이를 켠다. 보관 기간이 앱 안내와 일치하는지 확인한다(이벤트 1년, 녹화 30일).
-- Vercel **Production**에만 `VITE_POSTHOG_PROJECT_TOKEN`과 `VITE_POSTHOG_HOST=https://eu.i.posthog.com`을 설정하고 다시 배포한다. 두 값은 브라우저에 공개되므로 `phc_`로 시작하는 공개 프로젝트 토큰만 사용한다. Preview에도 설정하면 실제 데이터가 전송될 수 있다.
+- PostHog EU 조직의 [Managed Reverse Proxy](https://posthog.com/docs/advanced/proxy)에서 `analytics`, `tracking`, `telemetry`, `posthog`, `ph` 등 차단 목록에 걸리기 쉬운 단어를 피한 중립 서브도메인(예: `<서브도메인>.romantech.net`)을 생성한다.
+- Cloudflare DNS에 해당 서브도메인의 CNAME 레코드를 PostHog가 발급한 프록시 대상 주소로 등록하고, 프록시 상태는 **DNS only**(회색 구름)로 둔다. 인증서 발급이 끝나 상태가 `live`가 된 뒤 환경 변수를 전환한다.
+- Vercel **Production**에만 `VITE_POSTHOG_PROJECT_TOKEN`과 `VITE_POSTHOG_HOST=https://<서브도메인>.romantech.net`을 설정하고 다시 배포한다. 두 값은 브라우저에 공개되므로 `phc_`로 시작하는 공개 프로젝트 토큰만 사용한다. 직접 EU 주소(`https://eu.i.posthog.com`)도 폴백으로 허용하며, 그 외 PostHog US 호스트·앱 자신의 호스트·공용 호스팅(`*.vercel.app` 등)·타사 도메인은 클라이언트에서 차단한다. Preview에는 설정하지 않는다.
+- 프록시 주소를 사용할 때 이벤트에는 `$lib_custom_api_host`를 포함하고, 세션 리플레이 SDK에는 `ui_host: 'https://eu.posthog.com'`을 지정한다.
 - 수집을 중단하려면 토큰을 제거하고 다시 배포한다. 기존 탭과 캐시된 앱은 새 빌드로 갱신될 때까지 전송할 수 있다.
 
 #### 오류 추적용 소스맵
@@ -283,6 +286,7 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 
 - 중국의 [데이터 국외 이전 규정 제10조](https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/202410/t20241030_508738.html)에 따른 영향평가 등 추가 의무와 이전 절차 적용 여부, 기존 동의의 적정성은 별도 검토 대상이다.
 - 설정 화면의 수신자(`PostHog Inc.`)와 연락처(`privacy@posthog.com`)는 [PostHog 개인정보 처리방침](https://posthog.com/privacy), 서버 위치는 [EU 호스팅 안내](https://posthog.com/docs/privacy/gdpr-compliance)를 기준으로 한다. [PostHog DPA 제6조](https://posthog.com/dpa)에 따라 PostHog를 이 서비스의 열람·삭제 요청 창구로 안내하지 않고 제목 없는 `mailto:` 링크만 제공한다. [이벤트 보관 기간](https://posthog.com/docs/data/events-retention)은 요금제에 따라 달라질 수 있으므로 운영 설정을 확인한다.
+- [PostHog Managed Reverse Proxy](https://posthog.com/docs/advanced/proxy)는 [PostHog 수탁자 목록](https://posthog.com/subprocessors)에 포함된 Cloudflare를 통해 중계된다. 요청 본문은 엣지에 캐시하거나 기록하지 않으며 전달 전 `Cookie` 헤더를 제거하고 최종 수집·저장은 PostHog EU(독일)에서 이뤄진다. 단, Cloudflare 애니캐스트 특성상 유럽 외 지역 사용자의 연결은 가장 가까운 엣지에서 종단된 뒤 독일로 전달되므로, 엄격한 엣지 지역 제한이 필요한 경우에는 별도 검토한다.
 
 #### 동의 배너와 재동의
 
@@ -303,7 +307,7 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 
 #### 수집 범위
 
-- **이용 통계**는 `/`, `/analyzer`, `/editor`의 조회·이탈과 체류 시간, 유입 도메인, 기기 유형, GeoIP 추정 위치, 웹 성능(`$web_vitals`)을 포함한다. 탭마다 임시 ID를 사용하며 새로고침하면 ID가 바뀐다.
+- **이용 통계**는 `/`, `/analyzer`, `/editor`의 조회·이탈과 체류 시간, 스크롤 깊이(`$prev_pageview_max_content_percentage`, `$prev_pageview_max_scroll_percentage`), 유입 도메인, 기기 유형, GeoIP 추정 위치, 웹 성능(`$web_vitals`)을 포함한다. 스크롤 깊이는 픽셀 크기 없이 0~1 비율만 기록하며, 홈은 `<main>` 스냅 컨테이너, 모바일 편집기는 문장 영역 `ScrollArea`, 분석기와 데스크톱 편집기는 `window`를 기준으로 계산한다. 탭마다 임시 ID를 사용하며 새로고침하면 ID가 바뀐다.
 - 통계에는 입력 문장, 분석 결과, 번역·해설, 오류 원문, 문장 ID, 쿼리와 해시를 보내지 않는다. **화면 활동 기록**은 UI와 클릭·스크롤을 기록하되 입력값, 주제 태그, 생성된 랜덤 문장, 내 문장 원문과 번역·해설, 민감한 속성(`aria-label`, `title` 등)과 사용자 문장 링크 ID는 가린다. 콘솔 로그와 네트워크 본문·헤더는 기록하지 않는다.
 - **이용 통계**가 켜져 있으면 처리되지 않은 브라우저 예외와 Promise 거부, React 오류 경계가 처리한 렌더링 오류를 [`$exception`](https://posthog.com/docs/error-tracking/capture)으로 보낸다. 같은 오류 객체는 한 번만 보낸다. 녹화 SDK의 오류 자동 수집은 끈다.
 - 오류에는 표준 오류 유형과 처리 여부를 기록한다. 소스맵 플러그인이 등록한 같은 출처의 앱 파일만 파일명·청크 ID·줄·열을 덧붙인다. 메시지, 중첩 오류, 함수명, 요청·응답 본문은 제외한다. 알 수 없는 유형은 `Error`로 기록한다.
@@ -328,8 +332,8 @@ redis-cli -h "$REDIS_HOST" -p "$REDIS_PORT" -x HSETNX analyzer:prompt explanatio
 #### 배포 후 확인
 
 1. 새 브라우저 프로필에서 선택 전 국가 조회와 PostHog 요청이 없는지 확인한다. 구버전용 `GET /api/analytics-policy`를 별도로 호출하면 SPA의 HTML 대신 `{ "requiresConsent": true }`를 반환해야 한다.
-2. 상단 방패 버튼이나 모바일 더보기 메뉴의 **서비스 개선 설정**에서 **이용 통계**만 선택하고 국외 이전에 동의한 뒤 저장한다. 합성 문장을 분석하고 편집기로 이동한다. 네트워크 탭에서 EU 주소로 전송된 `$pageview`, `analysis_requested`, `analysis_saved`, `$pageleave`, 편집기 `$pageview`의 응답과 세션 ID를 확인한다.
-3. PostHog Activity에서 이벤트 UUID를 대조하고 Web Analytics에서 경로별 조회와 체류 시간을 확인한다. **화면 활동 기록**을 추가하고 국외 이전에 다시 동의한 뒤 저장한다. Replay에서 UI·구문 태그·샘플 문장은 정상 표시되면서 입력값·내 문장·생성 문장·해설이 가려지는지 확인한다.
+2. 상단 방패 버튼이나 모바일 더보기 메뉴의 **서비스 개선 설정**에서 **이용 통계**만 선택하고 국외 이전에 동의한 뒤 저장한다. 홈에서 스크롤한 뒤 합성 문장을 분석하고 편집기로 이동한다. 네트워크 탭에서 프록시 서브도메인(`https://<서브도메인>.romantech.net`)으로 전송된 `$pageview`, `analysis_requested`, `analysis_saved`, `$pageleave`, 편집기 `$pageview`의 응답과 세션 ID, `$lib_custom_api_host`, `$prev_pageview_max_content_percentage`, `$prev_pageview_max_scroll_percentage`를 확인한다.
+3. PostHog Activity에서 이벤트 UUID와 GeoIP 국가를 대조하고, Web Analytics에서 경로별 조회·체류 시간·스크롤 깊이와 Health 화면(`Scroll depth`, `Reverse proxy`)의 통과 상태를 확인한다. **화면 활동 기록**을 추가하고 국외 이전에 다시 동의한 뒤 저장한다. 프록시 서브도메인으로 `/array/<토큰>/config`와 `/s/` 요청이 정상 응답하고, Replay에서 UI·구문 태그·샘플 문장은 정상 표시되면서 입력값·내 문장·생성 문장·해설이 가려지는지 확인한다.
 4. **화면 활동 기록**만 끄고 앱 번들에서 테스트 오류를 한 번 발생시킨다. 개발자 도구에서 현재 배포의 `/assets/vercel-analytics-*.js`와 `redactPageUrl`의 내보내기 이름을 확인한다. 예를 들어 이름이 `t`라면 콘솔에서 `const { t: redact } = await import('실제 번들 경로')` 실행 후 `setTimeout(() => redact({ url: 'invalid' }))`를 실행한다. 콘솔에서 직접 던진 오류에는 앱 파일 위치가 없다.
 5. 네트워크 탭에서 `$exception` 한 건의 청크 ID와 위치를 확인한다. PostHog Error tracking에서 같은 이벤트의 스택이 `apps/web/src/lib/vercel-analytics.ts`의 `new URL` 호출 줄로 복원되는지 확인한다.
 6. **이용 통계**를 끄면 오류를 포함한 통계와 녹화가 모두 중단되는지 확인한다. Vercel Web Analytics와 Speed Insights는 이 설정과 별개다.

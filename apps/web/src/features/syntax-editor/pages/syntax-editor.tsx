@@ -16,6 +16,7 @@ import {
   useAnalysisDataLoader,
 } from '@/features/syntax-editor';
 import { scheduleSharingBanner } from '@/lib/product-analytics';
+import { registerScrollRoot } from '@/lib/scroll-depth';
 import { getSyntaxEditorPath, SITE_URLS } from '@/routes/paths';
 import EditorAiAnalysis from '../components/editor-ai-analysis';
 import SampleStatus from '../components/sample-status';
@@ -71,6 +72,11 @@ export default function SyntaxEditor() {
     if (sentenceStatus || selectedAnalysis?.source !== 'user') return;
     scheduleSharingBanner(selectedAnalysis.id, pathname);
   }, [pathname, selectedAnalysis, sentenceStatus]);
+
+  useEffect(() => {
+    if (!isTapMode || !sentenceRegionRef.current) return;
+    return registerScrollRoot(sentenceRegionRef.current);
+  }, [isTapMode]);
 
   const sentenceRegionProps = {
     ref: sentenceRegionRef,
