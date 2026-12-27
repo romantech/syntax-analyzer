@@ -1213,6 +1213,7 @@ test('scroll depth tracks home main container, analyzer window, and mobile edito
   let before = pageleaves.length;
   await nav.getByRole('link', { name: 'Sentences', exact: true }).click();
   await expect(page).toHaveURL(/\/analyzer/);
+  await expect(page.getByRole('textbox', { name: 'English sentence' })).toBeVisible();
   await expect.poll(() => pageleaves.length).toBeGreaterThan(before);
   expect(pageleaves.at(-1)).toMatchObject({
     $prev_pageview_pathname: '/',
@@ -1282,6 +1283,7 @@ test('scroll depth tracks home main container, analyzer window, and mobile edito
   before = pageleaves.length;
   await nav.getByRole('link', { name: 'Sentences', exact: true }).click();
   await expect(page).toHaveURL(/\/analyzer/);
+  await expect(page.getByRole('textbox', { name: 'English sentence' })).toBeVisible();
   await expect.poll(() => pageleaves.length).toBeGreaterThan(before);
   const editorUnscrolled = pageleaves.at(-1);
   expect(editorUnscrolled?.$prev_pageview_pathname).toBe('/editor');
