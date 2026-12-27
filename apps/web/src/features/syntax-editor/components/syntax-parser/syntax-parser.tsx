@@ -1,4 +1,4 @@
-import { Box, ScrollArea } from '@chakra-ui/react';
+import { Box, Flex, ScrollArea } from '@chakra-ui/react';
 import { useAtomValue } from 'jotai';
 import { Meh } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -27,8 +27,9 @@ import {
   toggleOverviewExpansion,
 } from '@/features/syntax-editor/helpers/overview-details';
 import AllTagsButton from './all-tags-button';
+import ExportImageControl from './export-image-dialog';
 import SegmentList, { hasOverviewTags } from './segment-list';
-import SentenceExplanation from './sentence-explanation';
+import SentenceExplanation, { type TranslationSnapshot } from './sentence-explanation';
 import '@/features/syntax-editor/styles/constituent.scss';
 
 export default function SyntaxParser({ isTapMode = false }: { isTapMode?: boolean }) {
@@ -76,6 +77,7 @@ function AnalysisSentence({
   const sentenceRef = useRef<HTMLParagraphElement>(null);
   const sentenceId = useId();
   const [highlighted, setHighlighted] = useState<number[]>([]);
+  const [translationState, setTranslationState] = useState<TranslationSnapshot>({ open: false });
   const showFullTagNames = useAtomValue(showFullTagNamesAtom);
   const [showAllTags, setShowAllTags] = useState(false);
   const [toggled, setToggled] = useState<ReadonlySet<number>>(() => new Set());
@@ -156,6 +158,19 @@ function AnalysisSentence({
     showTagDescriptions,
     language: i18n.resolvedLanguage,
   });
+
+  const exportAction = (
+    <ExportImageControl
+      analysis={analysis}
+      segment={displayedSegment}
+      overviewDetails={overviewDetails}
+      showFullTagNames={showFullTagNames}
+      disabled={isEditing}
+      isTapMode={isTapMode}
+      translation={translationState.text}
+      defaultIncludeTranslation={translationState.open}
+    />
+  );
 
   return (
     <>
@@ -238,13 +253,21 @@ function AnalysisSentence({
           <ScrollArea.Thumb bg="gray.500" _dark={{ bg: 'gray.400' }} />
         </ScrollArea.Scrollbar>
       </ScrollArea.Root>
-      {!getAnalysisTokenError(analysis.sentence) && (
+      {!getAnalysisTokenError(analysis.sentence) ? (
         <SentenceExplanation
           key={JSON.stringify([i18n.resolvedLanguage, analysis.sentence])}
           analysis={analysis}
           canRequest={analysis.source === 'sample' || hasTags}
           onHighlight={setHighlighted}
+          onTranslationStateChange={setTranslationState}
+          exportAction={exportAction}
         />
+      ) : (
+        <Box data-sentence-explanation="" pt={2} borderTopWidth={1}>
+          <Flex align="center" justify="end">
+            {exportAction}
+          </Flex>
+        </Box>
       )}
     </>
   );
