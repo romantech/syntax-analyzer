@@ -2,6 +2,7 @@ import { Accordion, Box, Button, Flex, Icon, Tabs, Text } from '@chakra-ui/react
 import { BookOpen, ChevronDown, Languages } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ElasticIndicator } from '@/base/components/ui/elastic-indicator';
 import { UsageLimitMessage, useRemainingCountQuery } from '@/features/syntax-analyzer';
 import { hasExplanationDetails } from '@/features/syntax-analyzer/api/explanation-storage';
 import {
@@ -277,6 +278,10 @@ function ExplanationDetails({
           <Tabs.Trigger
             key={key}
             value={key}
+            data-indicator-value={key}
+            transition="color 150ms"
+            _motionReduce={{ transition: 'none' }}
+            css={{ '&[aria-selected=true]::before': { display: 'none' } }}
             minH={11}
             px={1}
             gap={1.5}
@@ -288,6 +293,7 @@ function ExplanationDetails({
             </Text>
           </Tabs.Trigger>
         ))}
+        <Tabs.Context>{({ value }) => <ElasticIndicator value={value} underline />}</Tabs.Context>
       </Tabs.List>
       {groups.map(({ key, items }) => (
         <Tabs.Content key={key} value={key} pt={0}>
