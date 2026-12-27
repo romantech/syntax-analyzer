@@ -19,6 +19,7 @@ function TagDisplaySwitch({
   return (
     <Switch.Root
       minH={isTapMode ? '44px' : 7}
+      gap={isTapMode ? 1.5 : undefined}
       cursor="pointer"
       colorPalette="teal"
       checked={checked}

@@ -1,6 +1,6 @@
-import { Button, Card, CloseButton, Drawer, Portal, VisuallyHidden } from '@chakra-ui/react';
+import { Button, Card, CloseButton, Drawer, Icon, Portal, VisuallyHidden } from '@chakra-ui/react';
 import { useAtomValue } from 'jotai';
-import { X } from 'lucide-react';
+import { List, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
@@ -42,7 +42,17 @@ export default function EditorSentenceList({ source, isTapMode = false }: Editor
       restoreFocus
     >
       <Drawer.Trigger asChild>
-        <Button variant="ghost" minH={11} size="sm" px={2} ms="auto" flexShrink={0}>
+        <Button
+          variant="ghost"
+          minH={11}
+          size="sm"
+          gap={1.5}
+          px={1.5}
+          me={-1.5}
+          ms="auto"
+          flexShrink={0}
+        >
+          <Icon as={List} boxSize={4} aria-hidden />
           {t('editor.sentenceList')}
         </Button>
       </Drawer.Trigger>

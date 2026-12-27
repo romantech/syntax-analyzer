@@ -613,3 +613,80 @@ test('switching sentences confirms unsaved tags and keeps them when cancelled', 
   await expect(sheet).toBeHidden();
   await expect(region.getByText('innovative', { exact: true })).toBeVisible();
 });
+
+test('mobile sentence list button shows a leading icon without breaking narrow toolbar layouts', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Mobile sentence list trigger');
+  const locales = [
+    {
+      language: 'ko',
+      button: '문장 목록',
+      switches: ['약칭', '태그 설명'],
+      singleRow: true,
+    },
+    {
+      language: 'ja',
+      button: '英文の一覧',
+      switches: ['略称', 'タグの説明'],
+      singleRow: true,
+    },
+    {
+      language: 'zh-Hans',
+      button: '句子列表',
+      switches: ['缩写', '标签说明'],
+      singleRow: true,
+    },
+    {
+      language: 'en',
+      button: 'Sentence list',
+      switches: ['Abbreviations', 'Tag descriptions'],
+      singleRow: false,
+    },
+  ] as const;
+
+  await page.goto(`/editor/sample/${samples[0].id}`);
+
+  for (const { language, button, switches, singleRow } of locales) {
+    await page.evaluate((lang) => localStorage.setItem('syntax-analyzer-language', lang), language);
+    await page.reload();
+
+    const trigger = page.getByRole('button', { name: button, exact: true });
+    const icon = trigger.locator('svg');
+    await expect(trigger).toBeInViewport({ ratio: 1 });
+    await expect(icon).toBeVisible();
+    await expect(icon).toHaveAttribute('aria-hidden', 'true');
+
+    const [iconBox, triggerBox, labelBox, firstSwitch, secondSwitch, hasOverflow] =
+      await Promise.all([
+        icon.boundingBox(),
+        trigger.boundingBox(),
+        trigger.evaluate((element) => {
+          const textNode = Array.from(element.childNodes).find(
+            (node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim(),
+          );
+          if (!textNode) return null;
+          const range = document.createRange();
+          range.selectNodeContents(textNode);
+          const rect = range.getBoundingClientRect();
+          return { x: rect.x, width: rect.width };
+        }),
+        page.getByRole('switch', { name: switches[0], exact: true }).locator('..').boundingBox(),
+        page.getByRole('switch', { name: switches[1], exact: true }).locator('..').boundingBox(),
+        page.evaluate(
+          () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        ),
+      ]);
+
+    assert(iconBox && triggerBox && labelBox && firstSwitch && secondSwitch);
+    expect(hasOverflow).toBe(false);
+    expect(iconBox.x + iconBox.width).toBeLessThan(labelBox.x);
+    expect(triggerBox.x).toBeGreaterThanOrEqual(firstSwitch.x + firstSwitch.width);
+    expect(triggerBox.x).toBeGreaterThanOrEqual(secondSwitch.x + secondSwitch.width);
+    if (singleRow) {
+      expect(Math.abs(firstSwitch.y - secondSwitch.y)).toBeLessThan(2);
+      expect(Math.abs(firstSwitch.y - triggerBox.y)).toBeLessThan(2);
+    }
+  }
+});
