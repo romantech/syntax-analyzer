@@ -138,12 +138,11 @@
     "wordLabel": "{{index}}번째 단어: {{token}}"
   },
   "explanation": {
-    "collapse": "해설 접기",
     "deleteError": "문장은 삭제했지만 저장된 번역과 해설을 삭제하지 못했어요.",
-    "expand": "해설 보기",
     "expressions": "표현",
     "grammar": "문법",
     "loading": "해설을 불러오는 중",
+    "notes": "해설",
     "notesBadge": "Explained",
     "open": "AI 번역과 해설 보기",
     "readError": "저장된 번역과 해설을 불러오지 못했어요.",

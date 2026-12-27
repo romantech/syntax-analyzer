@@ -91,9 +91,13 @@ test('only the sentence scrolls horizontally above the translation', async ({ pa
     expect(await region.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
     await expect(page.getByRole('region', { name: '태깅 도구막대' })).toBeInViewport();
   }
-  await region.getByRole('button', { name: '해설 접기' }).click();
+  const notes = region.getByRole('button', { name: '해설', exact: true });
+  await notes.click();
+  await expect(notes).toHaveAttribute('aria-expanded', 'false');
   await expect(text).toBeVisible();
-  await region.getByRole('button', { name: '해설 보기', exact: true }).click();
+  await expect(region.getByRole('tablist')).toHaveCount(0);
+  await notes.click();
+  await expect(notes).toHaveAttribute('aria-expanded', 'true');
   await expect(region.getByRole('tablist')).toBeVisible();
 });
 
@@ -118,7 +122,7 @@ test('word IPA stays with the headword when collapsed and after reload', async (
   await expect(header).toHaveAttribute('aria-expanded', 'false');
   await expect(header.getByText('/prəˈpoʊz/')).toBeVisible();
   await page.reload();
-  await open.click();
+  await region.getByRole('button', { name: '해설', exact: true }).click();
   await expect(header).toBeVisible();
 });
 
@@ -151,13 +155,20 @@ test('explanations highlight the relevant tokens, collapse and reopen without an
   await expect(region.getByRole('tab', { name: /문법/ })).toHaveCount(0);
   await region.getByRole('tab', { name: /표현/ }).click();
   await expect(highlighted).toHaveText(['idea', 'proposed']);
-  await region.getByRole('button', { name: '해설 접기' }).click();
-  await expect(highlighted).toHaveCount(0);
-  await expect(translated).toBeVisible();
-  await region.getByRole('button', { name: '문장 번역' }).click();
+  const translationButton = region.getByRole('button', { name: '문장 번역', exact: true });
+  const notesButton = region.getByRole('button', { name: '해설', exact: true });
+  await translationButton.click();
   await expect(translated).toBeHidden();
-  await open.click();
+  await expect(region.getByRole('tab', { name: /표현/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(highlighted).toHaveText(['idea', 'proposed']);
+  await notesButton.click();
+  await expect(highlighted).toHaveCount(0);
+  await expect(region.getByRole('tablist')).toHaveCount(0);
+  await expect(translationButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(notesButton).toHaveAttribute('aria-expanded', 'false');
+  await translationButton.click();
   await expect(translated).toBeVisible();
+  await expect(highlighted).toHaveCount(0);
   expect(calls).toBe(1);
   await page.getByRole('button', { name: /한국어/ }).click();
   await page.getByRole('menuitemradio', { name: 'English' }).click();
@@ -166,17 +177,22 @@ test('explanations highlight the relevant tokens, collapse and reopen without an
   await expect(translated).toBeHidden();
   await page.getByRole('button', { name: /English/ }).click();
   await page.getByRole('menuitemradio', { name: '한국어' }).click();
-  await open.click();
+  await expect(translationButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(notesButton).toHaveAttribute('aria-expanded', 'false');
+  await translationButton.click();
   await expect(translated).toBeVisible();
   const requests: string[] = [];
   page.on('request', (request) => {
     if (request.url().includes('/api/analyzer/')) requests.push(request.url());
   });
   await page.reload();
-  await open.click();
+  await expect(open).toHaveCount(0);
+  await translationButton.click();
   await expect(translated).toBeVisible();
+  await notesButton.click();
   expect(calls).toBe(1);
   await expect(region.getByRole('button', { name: 'innovative 형용사 참신한' })).toBeVisible();
+  await expect(highlighted).toHaveText(['innovative']);
   expect(requests).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem('userAnalysisList'))).toBeNull();
 });
@@ -370,8 +386,9 @@ for (const bulk of [false, true]) {
       (record) => localStorage.setItem('userAnalysisList', JSON.stringify([record])),
       { ...user, rootSegment: { ...user.rootSegment, children: [], constituents: [] } },
     );
+    const translationButton = page.getByRole('button', { name: '문장 번역', exact: true });
     await page.reload();
-    await open.click();
+    await translationButton.click();
     await expect(page.getByText(explanation.translation)).toBeVisible();
     await page.goto('/analyzer');
     const list = page.getByRole('tabpanel', { name: '추가한 문장' });
@@ -384,7 +401,7 @@ for (const bulk of [false, true]) {
       .click();
     await expect(list.getByRole('link')).toHaveCount(0);
     await page.goto(path);
-    await open.click();
+    await translationButton.click();
     await expect(page.getByText(explanation.translation)).toBeVisible();
     // Restoring the original list must not resurrect any deleted results.
     await page.evaluate(

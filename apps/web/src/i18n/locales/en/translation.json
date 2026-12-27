@@ -138,12 +138,11 @@
     "wordLabel": "Word {{index}}: {{token}}"
   },
   "explanation": {
-    "collapse": "Hide notes",
     "deleteError": "Sentence deletion succeeded, but saved explanations could not be deleted.",
-    "expand": "Show notes",
     "expressions": "Phrases",
     "grammar": "Grammar",
     "loading": "Getting explanation",
+    "notes": "Notes",
     "notesBadge": "Explained",
     "open": "Explain with AI",
     "readError": "Couldn't load saved explanations.",
