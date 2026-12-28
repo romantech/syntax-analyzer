@@ -164,6 +164,8 @@ function AnalysisSentence({
       analysis={analysis}
       segment={displayedSegment}
       overviewDetails={overviewDetails}
+      overviewBaseline={overviewBaseline}
+      allTagsVisible={allTagsVisible}
       showFullTagNames={showFullTagNames}
       disabled={isEditing}
       isTapMode={isTapMode}

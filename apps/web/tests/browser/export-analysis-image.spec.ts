@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { SYNTAX_CONSTITUENTS } from 'syntax-analyzer-shared/syntax-constituents.js';
 import type { TAnalysis, TSegment } from '../../src/features/syntax-editor/types/analysis';
@@ -29,9 +30,9 @@ function segment(
 function createNestedUserAnalysis(): TAnalysis {
   const sentence = [
     'If',
-    'I',
-    'am',
-    'late',
+    'the',
+    'bus',
+    'stalls',
     ',',
     'our',
     'cafe',
@@ -60,12 +61,11 @@ function createNestedUserAnalysis(): TAnalysis {
           ['adverbial clause'],
           [
             segment(0, 1, ['conjunction']),
-            segment(1, 2, ['subject']),
-            segment(2, 3, ['verb']),
-            segment(3, 4, ['subject complement']),
+            segment(1, 3, ['subject', 'noun phrase'], [segment(1, 2, ['determiner'])]),
+            segment(3, 4, ['verb']),
           ],
         ),
-        segment(5, 7, ['subject', 'noun phrase']),
+        segment(5, 7, ['subject', 'noun phrase'], [segment(5, 6, ['determiner'])]),
         segment(7, 8, ['verb']),
         segment(8, 10, ['direct object', 'noun phrase']),
         segment(
@@ -77,6 +77,14 @@ function createNestedUserAnalysis(): TAnalysis {
       ],
     ),
   };
+}
+
+async function openUserAnalysis(page: Page, analysis: TAnalysis) {
+  await page.addInitScript((stored) => {
+    localStorage.setItem('userAnalysisList', JSON.stringify([stored]));
+  }, analysis);
+  await page.goto(`/editor/user/${analysis.id}`);
+  return page.getByRole('region', { name: '구문 문장' });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -126,6 +134,14 @@ async function openExportOverlay(page: Page) {
   await expect
     .poll(async () => (await readCanvasSnapshot(canvas)).nonBackgroundPixels)
     .toBeGreaterThan(20);
+  const overflow = await dialog.evaluate((panel) => {
+    const bounds = panel.getBoundingClientRect();
+    return Array.from(panel.querySelectorAll('[role="radiogroup"]')).some((group) => {
+      const rect = group.getBoundingClientRect();
+      return rect.left < bounds.left || rect.right > bounds.right;
+    });
+  });
+  expect(overflow).toBe(false);
   return { dialog, canvas };
 }
 
@@ -197,13 +213,7 @@ test('reflects expanded nested tags, masks user previews, and fits alongside All
   isMobile,
 }) => {
   if (!isMobile) await page.setViewportSize({ width: 1280, height: 850 });
-  const analysis = createNestedUserAnalysis();
-  await page.addInitScript((stored) => {
-    localStorage.setItem('userAnalysisList', JSON.stringify([stored]));
-  }, analysis);
-
-  await page.goto(`/editor/user/${analysis.id}`);
-  const region = page.getByRole('region', { name: '구문 문장' });
+  const region = await openUserAnalysis(page, createNestedUserAnalysis());
   const expandAll = region.getByRole('button', { name: '전체 태그 펼치기' });
   await expect(expandAll).toBeVisible();
   await expect(region.getByRole('button', { name: '이미지로 저장' })).toBeVisible();
@@ -213,12 +223,73 @@ test('reflects expanded nested tags, masks user previews, and fits alongside All
 
   const collapsed = await openExportOverlay(page);
   await expect(collapsed.dialog.locator('[data-ph-mask] canvas')).toBeVisible();
+  await expect(collapsed.dialog.getByRole('radio', { name: '접힘' })).toBeChecked();
+  await expect(collapsed.dialog.getByText('현재', { exact: true })).toHaveCount(0);
   const collapsedHeight = (await readCanvasSnapshot(collapsed.canvas)).height;
+  await collapsed.dialog.getByText('펼침', { exact: true }).click();
+  await expect
+    .poll(async () => (await readCanvasSnapshot(collapsed.canvas)).height)
+    .toBeGreaterThan(collapsedHeight);
+  const expandedHeight = (await readCanvasSnapshot(collapsed.canvas)).height;
   await collapsed.dialog.getByRole('button', { name: '닫기' }).click();
   await expect(collapsed.dialog).toBeHidden();
 
   await expandAll.click();
   const expanded = await openExportOverlay(page);
-  const expandedHeight = (await readCanvasSnapshot(expanded.canvas)).height;
-  expect(expandedHeight).toBeGreaterThan(collapsedHeight);
+  await expect(expanded.dialog.getByRole('radio', { name: '펼침' })).toBeChecked();
+  await expect(expanded.dialog.getByText('현재', { exact: true })).toHaveCount(0);
+  expect((await readCanvasSnapshot(expanded.canvas)).height).toBe(expandedHeight);
+  await expanded.dialog.getByText('접힘', { exact: true }).click();
+  await expect
+    .poll(async () => (await readCanvasSnapshot(expanded.canvas)).height)
+    .toBe(collapsedHeight);
+});
+
+test('restores partially expanded tags and saves the selected preview without editing the sentence', async ({
+  page,
+}) => {
+  const region = await openUserAnalysis(page, createNestedUserAnalysis());
+  const subject = region.getByRole('button', { name: '주어 상세 태그 (6~7 단어)' });
+  const adverbial = region.getByRole('button', { name: '부사어 상세 태그 (1~4 단어)' });
+  await subject.press('Enter');
+  await expect(subject).toHaveAttribute('aria-expanded', 'true');
+
+  const { dialog, canvas } = await openExportOverlay(page);
+  await expect(dialog.getByRole('radio', { name: '현재' })).toBeChecked();
+  // The main subject reveals a determiner. The clause contains a third level of tags.
+  const previewHeight = async () => (await readCanvasSnapshot(canvas)).height;
+  const currentHeight = await previewHeight();
+  await dialog.getByText('접힘', { exact: true }).click();
+  await expect.poll(previewHeight).toBeLessThan(currentHeight);
+  await dialog.getByText('현재', { exact: true }).click();
+  await expect.poll(previewHeight).toBe(currentHeight);
+  await dialog.getByText('펼침', { exact: true }).click();
+  await expect.poll(previewHeight).toBeGreaterThan(currentHeight);
+  const expandedHeight = await previewHeight();
+
+  const downloadPromise = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'PNG 저장' }).click();
+  const download = await downloadPromise;
+  const png = await readFile(await download.path());
+  // The PNG IHDR chunk stores the image height at byte offset 20.
+  expect(png.readUInt32BE(20)).toBe(expandedHeight);
+  await expect(dialog).toBeHidden();
+  await expect(subject).toHaveAttribute('aria-expanded', 'true');
+  await expect(adverbial).toHaveAttribute('aria-expanded', 'false');
+
+  await openExportOverlay(page);
+  await expect(dialog.getByRole('radio', { name: '현재' })).toBeChecked();
+  expect(await previewHeight()).toBe(currentHeight);
+});
+
+test('hides the tag options when all tags are already visible in the overview', async ({
+  page,
+}) => {
+  await openUserAnalysis(page, {
+    ...createNestedUserAnalysis(),
+    sentence: ['I', 'agree', '.'],
+    rootSegment: segment(0, 3, [], [segment(0, 1, ['subject']), segment(1, 2, ['verb'])]),
+  });
+  const { dialog } = await openExportOverlay(page);
+  await expect(dialog.getByText('상세 태그', { exact: true })).toHaveCount(0);
 });
