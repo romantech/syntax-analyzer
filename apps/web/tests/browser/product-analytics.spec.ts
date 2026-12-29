@@ -435,7 +435,9 @@ test('only saving explicit replay and transfer consent starts sharing and cancel
 
   await banner.getByRole('button', { name: 'Customize' }).press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Service improvement settings' });
-  await dialog.getByRole('checkbox', { name: 'Usage statistics' }).press('Space');
+  const stats = dialog.getByRole('checkbox', { name: 'Usage statistics' });
+  await expect(stats).toBeFocused();
+  await stats.press('Space');
   const transfer = dialog.getByRole('checkbox', { name: /transfer the selected data/ });
   await transfer.press('Space');
   await dialog.getByRole('checkbox', { name: 'On-screen activity recordings' }).press('Space');
