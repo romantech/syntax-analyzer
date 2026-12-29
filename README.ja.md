@@ -9,6 +9,7 @@ Syntax Analyzer は、英文の構造を自動で分析し、結果を編集で�
 - [アプリを開く](https://syntax-analyzer.romantech.net/)
 - [API リファレンス](apps/api/README.md)
 - [ローカル開発と API 変更ガイド](docs/api-integration.md)
+- [プロダクト分析（PostHog）運用ガイド](docs/product-analytics.md)
 
 ## 目次
 

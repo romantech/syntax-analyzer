@@ -195,7 +195,7 @@ Field validation returns HTTP 400 with an `errors` array. The `location` is `bod
 
 ### Explain a sentence
 
-`POST /analyzer/explanation` accepts the same tokenized `sentence` as syntax analysis and a required `language` of `ko`, `en`, `ja` or `zh-Hans`. The server reads `analyzer:prompt` field `explanation` on every request. [Register the prompt](../../docs/api-integration.md#번역과-해설-api-배포) before deployment. A missing or blank prompt returns HTTP 500 and refunds the reservation. English requests get a plain English paraphrase.
+`POST /analyzer/explanation` accepts the same tokenized `sentence` as syntax analysis and a required `language` of `ko`, `en`, `ja` or `zh-Hans`. The server reads `analyzer:prompt` field `explanation` on every request. [Register the prompt](../../docs/api-integration.md#프롬프트-등록과-점검) before deployment. A missing or blank prompt returns HTTP 500 and refunds the reservation. English requests get a plain English paraphrase.
 
 ```json
 { "sentence": ["Birds", "fly", "."], "language": "ko" }

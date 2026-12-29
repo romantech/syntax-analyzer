@@ -9,6 +9,7 @@ Syntax Analyzer는 영어 문장의 구문을 자동으로 분석하고 분석 �
 - [앱 열기](https://syntax-analyzer.romantech.net/)
 - [API 명세](apps/api/README.md)
 - [로컬 개발 및 API 변경 가이드](docs/api-integration.md)
+- [제품 분석 (PostHog) 운영 가이드](docs/product-analytics.md)
 
 ## 목차
 
