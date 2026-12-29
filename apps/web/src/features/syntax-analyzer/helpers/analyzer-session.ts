@@ -1,8 +1,10 @@
 import type { AnalysisSource } from '@/features/syntax-editor/types/analysis';
 
 type DraftClearListener = (expectedDraft?: string) => void;
+type ListTabListener = (tab: AnalysisSource) => void;
 
 const draftClearListeners = new Set<DraftClearListener>();
+const listTabListeners = new Set<ListTabListener>();
 
 function createSessionValue(key: string) {
   let fallback = '';
@@ -50,16 +52,27 @@ export function subscribeAnalyzerDraftClear(listener: DraftClearListener) {
   };
 }
 
-function normalizeListTab(value: string): AnalysisSource {
-  return value === 'sample' ? 'sample' : 'user';
+function parseListTab(value: string): AnalysisSource | null {
+  return value === 'user' || value === 'sample' ? value : null;
 }
 
-export function readAnalyzerListTab(): AnalysisSource {
-  return normalizeListTab(listTab.read());
+export function readAnalyzerListTab(): AnalysisSource | null {
+  return parseListTab(listTab.read());
 }
 
 export function writeAnalyzerListTab(tab: string): AnalysisSource {
-  const next = normalizeListTab(tab);
+  const next = parseListTab(tab) ?? 'user';
   listTab.write(next);
   return next;
+}
+
+export function notifyAnalyzerListTab(tab: AnalysisSource) {
+  for (const listener of listTabListeners) listener(tab);
+}
+
+export function subscribeAnalyzerListTab(listener: ListTabListener) {
+  listTabListeners.add(listener);
+  return () => {
+    listTabListeners.delete(listener);
+  };
 }

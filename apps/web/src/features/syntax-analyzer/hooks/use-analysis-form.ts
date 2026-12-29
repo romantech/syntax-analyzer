@@ -32,7 +32,9 @@ import { getSyntaxEditorPath, router, SITE_URLS } from '@/routes';
 import { useQuotaPrompt } from '../components/quota-sharing';
 import {
   clearAnalyzerDraft,
+  notifyAnalyzerListTab,
   readAnalyzerDraft,
+  readAnalyzerListTab,
   subscribeAnalyzerDraftClear,
   writeAnalyzerDraft,
 } from '../helpers/analyzer-session';
@@ -123,6 +125,8 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
           },
           () => cancelPendingSharingBanner(analysis.id),
         );
+      } else if (readAnalyzerListTab() === null) {
+        notifyAnalyzerListTab('user');
       }
     },
     meta: { invalidateQueries: REMAINING_COUNT_BASE_KEY, suppressErrorToast: true },

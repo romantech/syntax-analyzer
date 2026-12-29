@@ -277,7 +277,11 @@ test('delete all confirms before removing only added sentences and persists afte
   await expect(userTab).toBeFocused();
   await expect(deleteAll).toBeDisabled();
   await expect(sentences).toHaveCount(0);
+  await expect(page.getByText("You haven't added any sentences yet")).toBeVisible();
   await page.reload();
+  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
+  await expect(deleteAll).toBeHidden();
+  await userTab.click();
   await expect(deleteAll).toBeDisabled();
   await expect(page.getByText("You haven't added any sentences yet")).toBeVisible();
 
@@ -471,6 +475,10 @@ for (const scenario of [
 
     if (!scenario.returnBeforeResponse) await sentences.click();
     await expect(page.getByRole('textbox', { name: 'English sentence' })).toHaveValue('');
+    await expect(page.getByRole('tab', { name: 'My sentences' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await expect(editSentence).toBeVisible();
     await page.reload();
     await expect(page.getByRole('textbox', { name: 'English sentence' })).toHaveValue('');
@@ -713,8 +721,10 @@ test('going back keeps the latest draft and tab when session storage writes fail
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
   await page.goto('/analyzer');
   const input = page.getByRole('textbox', { name: 'English sentence' });
+  const userTab = page.getByRole('tab', { name: 'My sentences' });
   const sampleTab = page.getByRole('tab', { name: 'Sample sentences' });
   await input.fill('This draft is outdated.');
+  await sampleTab.click();
   const restoreWrites = await page.evaluateHandle(() => {
     const setItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
@@ -728,15 +738,15 @@ test('going back keeps the latest draft and tab when session storage writes fail
 
   const draft = 'Keep my latest changes.';
   await input.fill(draft);
-  await sampleTab.click();
+  await userTab.click();
   await page
-    .getByRole('link', { name: /^Edit sentence:/ })
-    .first()
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Editor', exact: true })
     .click();
   await expect(page.getByRole('region', { name: 'Sentence structure' })).toBeVisible();
   await page.goBack();
   await expect(input).toHaveValue(draft);
-  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
+  await expect(userTab).toHaveAttribute('aria-selected', 'true');
 
   await restoreWrites.evaluate((restore) => restore());
   await input.fill('Saving works again.');
@@ -784,17 +794,23 @@ test('going back from sample and saved editors restores the draft and selected l
   await expect(input).toHaveValue(sampleFlowDraft);
   await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
 
+  await userTab.click();
+  await expect(userTab).toHaveAttribute('aria-selected', 'true');
+  await page.reload();
+  await expect(userTab).toHaveAttribute('aria-selected', 'true');
+
   const otherTab = await context.newPage();
   await otherTab.goto('/analyzer');
   await expect(
     otherTab.getByRole('textbox', { name: 'English sentence', exact: true }),
   ).toHaveValue('');
-  await expect(otherTab.getByRole('tab', { name: 'My sentences' })).toHaveAttribute(
+  await expect(otherTab.getByRole('tab', { name: 'Sample sentences' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
   await otherTab.close();
 
+  await sampleTab.click();
   await page.getByRole('button', { name: 'Add to list', exact: true }).click();
   await dialog.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(input).toHaveValue('');
@@ -829,4 +845,221 @@ test('going back from sample and saved editors restores the draft and selected l
   await page.goBack();
   await expect(page).toHaveURL(/\/analyzer$/);
   await expect(input).toHaveValue('');
+});
+
+test('initial list tab follows saved sentence count without persisting auto-defaults or disrupting active tabs', async ({
+  context,
+  page,
+}) => {
+  const sampleRequests: string[] = [];
+  const sentence = 'Birds sang at dawn.';
+  const trackSamples = (target: Page) => {
+    target.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/api/editor/samples') {
+        sampleRequests.push(request.url());
+      }
+    });
+  };
+  await context.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  trackSamples(page);
+
+  await page.goto('/analyzer');
+  const userTab = page.getByRole('tab', { name: 'My sentences' });
+  const sampleTab = page.getByRole('tab', { name: 'Sample sentences' });
+  const samplePanel = page.getByRole('tabpanel', { name: 'Sample sentences' });
+  const input = page.getByRole('textbox', { name: 'English sentence', exact: true });
+  const dialog = page.getByRole('alertdialog');
+
+  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
+  await expect(samplePanel.getByRole('link', { name: /^Edit sentence:/ })).toHaveCount(
+    editorSamples.length,
+  );
+  expect(await page.evaluate(() => sessionStorage.getItem('syntax-analyzer-list-tab'))).toBeNull();
+
+  await page.evaluate(() => sessionStorage.setItem('syntax-analyzer-list-tab', 'invalid'));
+  await page.reload();
+  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
+
+  // Canceling or failing to save keeps the current sample tab.
+  await input.fill(sentence);
+  await page.getByRole('button', { name: 'Add to list', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
+
+  const restoreWrites = await page.evaluateHandle(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (this === localStorage && key === 'userAnalysisList') {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError');
+      }
+      return setItem.call(this, key, value);
+    };
+    return () => {
+      Storage.prototype.setItem = setItem;
+    };
+  });
+  await page.getByRole('button', { name: 'Add to list', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(
+    page.getByText("Couldn't save changes to your sentences in this browser.", { exact: true }),
+  ).toBeVisible();
+  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
+  await restoreWrites.evaluate((restore) => restore());
+
+  // Cross-tab additions do not switch the currently open tab.
+  const otherTab = await context.newPage();
+  trackSamples(otherTab);
+  await otherTab.goto('/analyzer');
+  await expect(otherTab.getByRole('tab', { name: 'Sample sentences' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await otherTab.getByRole('textbox', { name: 'English sentence', exact: true }).fill(sentence);
+  await otherTab.getByRole('button', { name: 'Add to list', exact: true }).click();
+  await otherTab.getByRole('alertdialog').getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(otherTab.getByRole('tab', { name: 'My sentences' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(otherTab.getByRole('link', { name: `Edit sentence: ${sentence}` })).toBeVisible();
+  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
+
+  // A fresh tab with saved sentences opens My sentences without requesting samples.
+  sampleRequests.length = 0;
+  const freshWithSaved = await context.newPage();
+  trackSamples(freshWithSaved);
+  await freshWithSaved.goto('/analyzer');
+  await expect(freshWithSaved.getByRole('tab', { name: 'My sentences' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(
+    freshWithSaved.getByRole('link', { name: `Edit sentence: ${sentence}` }),
+  ).toBeVisible();
+  expect(
+    await freshWithSaved.evaluate(() => sessionStorage.getItem('syntax-analyzer-list-tab')),
+  ).toBeNull();
+  expect(sampleRequests).toEqual([]);
+
+  // Invalid stored tab also falls back to My sentences when saved sentences exist.
+  await freshWithSaved.evaluate(() => sessionStorage.setItem('syntax-analyzer-list-tab', 'bogus'));
+  await freshWithSaved.reload();
+  await expect(freshWithSaved.getByRole('tab', { name: 'My sentences' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  expect(sampleRequests).toEqual([]);
+
+  // Explicit Sample sentences selection is restored even when saved sentences exist.
+  await freshWithSaved.getByRole('tab', { name: 'Sample sentences' }).click();
+  await expect(freshWithSaved.getByRole('tab', { name: 'Sample sentences' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await freshWithSaved.reload();
+  await expect(freshWithSaved.getByRole('tab', { name: 'Sample sentences' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+
+  // Deleting the last sentence in another tab keeps the viewer on My sentences.
+  await otherTab.getByRole('button', { name: `Delete sentence: ${sentence}` }).click();
+  await otherTab
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Delete', exact: true })
+    .click();
+  await expect(otherTab.getByRole('tab', { name: 'My sentences' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(otherTab.getByText("You haven't added any sentences yet")).toBeVisible();
+  await freshWithSaved.getByRole('tab', { name: 'My sentences' }).click();
+  await expect(freshWithSaved.getByText("You haven't added any sentences yet")).toBeVisible();
+
+  // Directly selecting My sentences when empty persists across reload in the same tab.
+  await userTab.click();
+  await expect(userTab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText("You haven't added any sentences yet")).toBeVisible();
+  await page.reload();
+  await expect(userTab).toHaveAttribute('aria-selected', 'true');
+
+  await otherTab.close();
+  await freshWithSaved.close();
+});
+
+test('slow or failed default sample loading keeps composer and tab switching usable with retry', async ({
+  page,
+}) => {
+  let shouldFail = true;
+  let heldInitial = false;
+  const firstResponse = Promise.withResolvers<void>();
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.route('**/api/editor/samples', async (route) => {
+    if (!heldInitial) {
+      heldInitial = true;
+      await firstResponse.promise;
+    }
+    if (shouldFail) {
+      await route.fulfill({ status: 500, json: { message: 'Samples unavailable' } });
+      return;
+    }
+    await route.fulfill({ json: editorSamples });
+  });
+
+  await page.goto('/analyzer');
+  const input = page.getByRole('textbox', { name: 'English sentence', exact: true });
+  const userTab = page.getByRole('tab', { name: 'My sentences' });
+  const sampleTab = page.getByRole('tab', { name: 'Sample sentences' });
+  const samplePanel = page.getByRole('tabpanel', { name: 'Sample sentences' });
+
+  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
+  await expect(samplePanel.getByRole('status')).toHaveText('Loading sample sentences…');
+
+  // Composer and tab switching remain usable while samples load.
+  await input.fill('The sky cleared.');
+  await expect(input).toHaveValue('The sky cleared.');
+  await userTab.click();
+  await expect(userTab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText("You haven't added any sentences yet")).toBeVisible();
+  await sampleTab.click();
+
+  firstResponse.resolve();
+  await expect(samplePanel.getByRole('alert')).toHaveText("Couldn't load sample sentences");
+  const retry = samplePanel.getByRole('button', { name: 'Try again', exact: true });
+  await expect(retry).toBeVisible();
+
+  // Composer and tab switching remain usable after a load failure.
+  await input.fill('The wind stopped.');
+  await expect(input).toHaveValue('The wind stopped.');
+  await userTab.click();
+  await expect(userTab).toHaveAttribute('aria-selected', 'true');
+  await sampleTab.click();
+  await expect(retry).toBeVisible();
+
+  shouldFail = false;
+  await retry.click();
+  await expect(samplePanel.getByRole('link', { name: /^Edit sentence:/ })).toHaveCount(
+    editorSamples.length,
+  );
+  await expect(input).toHaveValue('The wind stopped.');
+});
+
+test('blocked localStorage falls back cleanly to Sample sentences', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Blocked', 'SecurityError');
+      },
+    });
+  });
+  await page.goto('/analyzer');
+  await expect(page.getByRole('tab', { name: /Sample sentences|샘플 문장/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(
+    page
+      .getByRole('tabpanel', { name: /Sample sentences|샘플 문장/ })
+      .getByRole('link', { name: /^(Edit sentence|문장 편집):/ }),
+  ).toHaveCount(editorSamples.length);
 });
