@@ -261,9 +261,13 @@ function ExplanationDetails({
     { key: 'grammar', label: t('explanation.grammar'), items: data.grammar },
   ].filter((group) => group.items.length);
   const [active, setActive] = useState<ExplanationItem | undefined>(groups[0].items[0]);
+  const rootRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const pendingScroll = useRef<{ region: HTMLElement; target: number } | null>(null);
+  const releaseHeight = useRef<(() => void) | undefined>(undefined);
+
+  useEffect(() => () => releaseHeight.current?.(), []);
 
   useLayoutEffect(() => {
     const scroll = pendingScroll.current;
@@ -300,6 +304,7 @@ function ExplanationDetails({
 
   return (
     <Tabs.Root
+      ref={rootRef}
       mt={hasTranslation ? 3 : 0}
       colorPalette="teal"
       defaultValue={groups[0].key}
@@ -308,6 +313,8 @@ function ExplanationDetails({
         if (region) {
           const atBottom = region.scrollHeight - region.clientHeight - region.scrollTop <= 1;
           pendingScroll.current = { region, target: atBottom ? Infinity : region.scrollTop };
+        } else if (rootRef.current) {
+          releaseHeight.current = reservePageHeight(rootRef.current, releaseHeight.current);
         }
         setActive(groups.find((group) => group.key === value)?.items[0]);
       }}
@@ -340,9 +347,10 @@ function ExplanationDetails({
             collapsible
             data-ph-mask={maskContent ? '' : undefined}
             value={active && items.includes(active) ? [String(items.indexOf(active))] : []}
-            onValueChange={({ value }) =>
-              setActive(value.length ? items[Number(value[0])] : undefined)
-            }
+            onValueChange={({ value }) => {
+              releaseHeight.current?.();
+              setActive(value.length ? items[Number(value[0])] : undefined);
+            }}
           >
             {items.map((item, index) => (
               <Accordion.Item
@@ -430,4 +438,33 @@ function ExplanationDetails({
       ))}
     </Tabs.Root>
   );
+}
+
+function reservePageHeight(root: HTMLElement, releasePrevious?: () => void) {
+  // Measure before releasing the previous height. WebKit can clamp scrollY
+  // between the two tab panels, even before the next paint.
+  const page = document.documentElement;
+  let y = window.scrollY;
+  const remaining = page.scrollHeight - page.clientHeight - y;
+  let height = root.getBoundingClientRect().height - remaining;
+  releasePrevious?.();
+  if (y <= 0 || height <= 0) return;
+
+  // Give back any extra space below a shorter tab as the user scrolls up.
+  root.style.minHeight = `${height}px`;
+  const trim = () => {
+    if (window.scrollY >= y) return;
+    height -= y - window.scrollY;
+    y = window.scrollY;
+    if (y <= 0 || height <= 0) release();
+    else root.style.minHeight = `${height}px`;
+  };
+  const release = () => {
+    window.removeEventListener('scroll', trim);
+    window.removeEventListener('resize', release);
+    root.style.minHeight = '';
+  };
+  window.addEventListener('scroll', trim);
+  window.addEventListener('resize', release);
+  return release;
 }

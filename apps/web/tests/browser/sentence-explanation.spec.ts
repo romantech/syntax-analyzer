@@ -133,6 +133,57 @@ test('only the sentence scrolls horizontally above the translation', async ({ pa
   await expect(region.getByRole('tablist')).toBeVisible();
 });
 
+test('desktop explanation tabs stay in place throughout a switch at the page bottom', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'The mobile editor scrolls the sentence independently');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1452, height: 720 });
+  const expression = { ...explanation.expressions[0], example: 'She proposed an idea.' };
+  const grammar = { ...word, term: '관계절', indices: [2], example: 'The idea that she proposed' };
+  await page.route(endpoint, (route) =>
+    route.fulfill({
+      json: {
+        ...explanation,
+        expressions: [expression, { ...expression, term: 'an idea', example: null }],
+        grammar: [grammar],
+      },
+    }),
+  );
+  await openUserSentence(page);
+  const region = page.getByRole('region', { name: '구문 문장' });
+  await region.getByRole('button', { name: 'AI 번역과 해설 보기' }).click();
+  await region.getByRole('tab', { name: /표현/ }).click();
+  const panel = region.getByRole('tabpanel');
+  const finishOpening = () =>
+    panel.evaluate(async (el) => {
+      await Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished));
+    });
+  await expect(panel.getByText(expression.example)).toBeVisible();
+  await finishOpening();
+  const positions = await page.evaluateHandle(async () => {
+    await document.fonts.ready;
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    const samples = [window.scrollY];
+    window.addEventListener('scroll', () => samples.push(window.scrollY));
+    return samples;
+  });
+  for (const name of [/문법/, /표현/, /문법/]) {
+    await region.getByRole('tab', { name }).click();
+    await expect(region.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+    await finishOpening();
+  }
+  const samples = await positions.jsonValue();
+  expect(samples[0]).toBeGreaterThan(0);
+  expect(Math.max(...samples) - Math.min(...samples)).toBeLessThanOrEqual(1);
+
+  const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
+  const atBottom = await pageHeight();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(pageHeight).toBeLessThan(atBottom);
+});
+
 test('mobile explanation tabs keep the bottom visible without skipping a long first note', async ({
   page,
   isMobile,
