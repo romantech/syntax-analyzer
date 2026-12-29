@@ -143,12 +143,12 @@ test('reduced motion moves both indicators directly to the selected tab', async 
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   const editor = nav.getByRole('link', { name: 'Editor' });
   const tabs = page.getByRole('tablist', { name: 'Sentence list' });
-  await expect(tabs.getByRole('tab', { name: 'My sentences' })).toHaveAttribute(
+  await expect(tabs.getByRole('tab', { name: 'Sample sentences' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
 
-  for (const tab of [tabs.getByRole('tab', { name: 'Sample sentences' }), editor]) {
+  for (const tab of [tabs.getByRole('tab', { name: 'My sentences' }), editor]) {
     const frames = await switchTab(tab);
     expect(frames.animated).toBe(false);
     expect(frames.start.left).toBeCloseTo(frames.target.left, 0);

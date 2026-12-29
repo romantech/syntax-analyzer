@@ -1,7 +1,7 @@
 import { Box, Grid, Heading, Stack } from '@chakra-ui/react';
 import { useMutationState } from '@tanstack/react-query';
 import { Provider } from 'jotai';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 
@@ -15,19 +15,38 @@ import {
 } from '@/features/syntax-analyzer';
 import {
   readAnalyzerListTab,
+  subscribeAnalyzerListTab,
   writeAnalyzerListTab,
 } from '@/features/syntax-analyzer/helpers/analyzer-session';
 import SentenceList from '@/features/syntax-editor/components/sentence-manager/sentence-list';
-import { analysisStore } from '@/features/syntax-editor/store/analysis-store';
+import {
+  analysisStore,
+  readStoredUserAnalyses,
+  userAnalysisListAtom,
+} from '@/features/syntax-editor/store/analysis-store';
 import type { AnalysisSource } from '@/features/syntax-editor/types/analysis';
+
+function hasStoredUserAnalyses() {
+  try {
+    const stored = readStoredUserAnalyses();
+    return Array.isArray(stored) && stored.length > 0;
+  } catch {
+    return analysisStore.get(userAnalysisListAtom).length > 0;
+  }
+}
+
+function getInitialListTab(): AnalysisSource {
+  return readAnalyzerListTab() ?? (hasStoredUserAnalyses() ? 'user' : 'sample');
+}
 
 export default function SyntaxAnalyzer() {
   const { t } = useTranslation();
   const [search] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<AnalysisSource>(readAnalyzerListTab);
+  const [activeTab, setActiveTab] = useState<AnalysisSource>(getInitialListTab);
   const handleTabChange = (tab: string) => {
     setActiveTab(writeAnalyzerListTab(tab));
   };
+  useEffect(() => subscribeAnalyzerListTab(setActiveTab), []);
   const pendingAnalyses = useMutationState({
     filters: { mutationKey: CREATE_ANALYSIS_BASE_KEY, status: 'pending' },
     select: ({ state }) => state.isPaused,
