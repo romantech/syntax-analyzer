@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.25.0](https://github.com/romantech/syntax-analyzer/compare/v1.24.0...v1.25.0) (2026-12-29)
+
+
+### Features
+
+* **editor:** provide sample translations and notes without using credits ([#543](https://github.com/romantech/syntax-analyzer/issues/543)) ([eab7ab0](https://github.com/romantech/syntax-analyzer/commit/eab7ab07f15a8ef503ee9fc472003f939e814aff))
+* **web:** default analyzer list to sample sentences when empty ([#544](https://github.com/romantech/syntax-analyzer/issues/544)) ([971b022](https://github.com/romantech/syntax-analyzer/commit/971b02293051f055f7fc3fbcd88bec4bc3cdff96))
+* **web:** let users choose tag visibility for image exports ([#539](https://github.com/romantech/syntax-analyzer/issues/539)) ([407284e](https://github.com/romantech/syntax-analyzer/commit/407284e251589c8f9e293efa9f8b41ab891cdf52))
+
+
+### Bug Fixes
+
+* **web:** prevent scroll jumps when switching desktop explanation tabs ([#545](https://github.com/romantech/syntax-analyzer/issues/545)) ([a91f346](https://github.com/romantech/syntax-analyzer/commit/a91f346d61448d7f13cc4792df53bceae4e6d4a6))
+
 ## [1.24.0](https://github.com/romantech/syntax-analyzer/compare/v1.23.0...v1.24.0) (2026-12-27)
 
 
