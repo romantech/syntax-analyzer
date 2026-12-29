@@ -67,7 +67,6 @@ interface SentenceListProps {
 export default function SentenceList({ activeTab, onTabChange, editor }: SentenceListProps) {
   const { t, i18n } = useTranslation();
   const language = getActiveLanguage(i18n);
-  const getBadge = useExplanationBadges(language);
   const deleteExplanations = useDeleteUserExplanations();
   const tabs: { label: string; source: AnalysisSource }[] = [
     { label: t('editor.userSentences'), source: 'user' },
@@ -76,6 +75,7 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
   const userAnalyses = useAtomValue(userAnalysisListAtom);
   const samples = useEditorSamples(activeTab === 'sample');
   const combinedAnalysisList = { user: userAnalyses, sample: samples.data ?? [] };
+  const getBadge = useExplanationBadges(language, combinedAnalysisList.sample);
   const removeUserAnalysis = useSetAtom(removeUserAnalysisActionAtom);
   const clearUserAnalyses = useSetAtom(clearUserAnalysesActionAtom);
   const deleteSentences = (id?: string) => {
@@ -241,6 +241,7 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                 separator={<StackSeparator />}
                 ref={!editor && source === 'user' ? parent : undefined}
                 pt={editor ? 1 : undefined}
+                pb={closeButton ? 1 : undefined}
                 maxH={editor ? undefined : '29rem'}
                 overflowY={editor ? undefined : 'auto'}
               >
@@ -264,9 +265,9 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                     onRetry={() => void samples.refetch()}
                   />
                 )}
-                {combinedAnalysisList[source].map((analysis) => {
+                {combinedAnalysisList[source].map((analysis, index) => {
                   const path = getSyntaxEditorPath(source, analysis.id);
-                  const badge = getBadge(analysis);
+                  const badge = getBadge(analysis, index);
                   const badges = (analysis.isAnalyzedByGPT || badge) && (
                     <Flex
                       as="span"

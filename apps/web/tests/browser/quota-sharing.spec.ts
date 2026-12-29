@@ -112,21 +112,31 @@ test('analysis reaches the editor first and the 24-hour limit covers explanation
   await expect(more(page)).toBeVisible();
   await page.clock.fastForward(23 * 3600000);
   const other = await context.newPage();
-  await other.goto('/editor/sample/1');
+  await other.goto(page.url());
   const explain = other.getByRole('button', { name: 'AI 번역과 해설 보기' });
   await explain.click();
   await expect(other.getByText('해설 결과')).toBeVisible();
-  await expect(more(other)).toBeVisible();
+  const explanationOffer = other
+    .locator('[data-sentence-explanation]')
+    .getByRole('button', { name: '추가 이용 안내' });
+  await expect(explanationOffer).toBeVisible();
   await other.clock.fastForward(3000);
   await expect(dialog(other)).toBeHidden();
-  await more(other).click();
+  await explanationOffer.click();
   await expect(dialog(other)).toContainText('해설 횟수를 모두 사용했어요');
   await dialog(other).getByRole('button', { name: '닫기' }).click();
   await expect(other.getByText('해설 결과')).toBeVisible();
   expect(explanation).toBe(0);
   explanation = 1;
   await other.clock.fastForward(3600000);
-  await other.goto('/editor/sample/2');
+  await other.evaluate(
+    (record) => {
+      const list = JSON.parse(localStorage.getItem('userAnalysisList') ?? '[]');
+      localStorage.setItem('userAnalysisList', JSON.stringify([...list, record]));
+    },
+    { ...samples[1], source: 'user', isAnalyzedByGPT: true },
+  );
+  await other.goto(`/editor/user/${samples[1].id}`);
   await explain.click();
   await expect(other.getByText('해설 결과')).toBeVisible();
   await expect(dialog(other)).toContainText('해설 횟수를 모두 사용했어요');
@@ -142,7 +152,11 @@ test('opening or reloading an exhausted editor only offers manual access for eli
     }),
   );
   await page.addInitScript(() => localStorage.setItem('mock-analytics-consent', 'off'));
-  await page.goto('/editor/sample/1');
+  await page.addInitScript(
+    (record) => localStorage.setItem('userAnalysisList', JSON.stringify([record])),
+    { ...samples[1], source: 'user', isAnalyzedByGPT: true },
+  );
+  await page.goto(`/editor/user/${samples[1].id}`);
   await expect(more(page)).toBeVisible();
   await page.reload();
   await expect(more(page)).toBeVisible();

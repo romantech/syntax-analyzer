@@ -1,7 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import samples from '../../../api/data/editor-samples.json' with { type: 'json' };
 
 const path = '/editor/sample/1';
+const sampleEndpoint = '**/api/editor/sample-explanation?*';
 const endpoint = '**/api/analyzer/explanation';
 const counts = '**/api/analyzer/remaining-counts';
 const word = {
@@ -28,6 +29,37 @@ const explanation = {
   grammar: [],
 };
 
+async function openUserSentence(page: Page, sample = samples[1]) {
+  await page.addInitScript(
+    (record) => {
+      localStorage.setItem('userAnalysisList', JSON.stringify([record]));
+    },
+    { ...sample, source: 'user', isAnalyzedByGPT: true },
+  );
+  await page.goto(`/editor/user/${sample.id}`);
+}
+
+async function saveLegacySample(page: Page) {
+  await page.evaluate(async (record) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('syntax-analyzer', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('explanations');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const tx = db.transaction('explanations', 'readwrite');
+    tx.objectStore('explanations').put(
+      { translation: '기존 번역', words: [], expressions: [], grammar: [] },
+      ['sample', record.id, 'ko', JSON.stringify(record.sentence), 'translation'],
+    );
+    await new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
+    db.close();
+  }, samples[1]);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'ko'));
 });
@@ -47,7 +79,7 @@ test('only the sentence scrolls horizontally above the translation', async ({ pa
       },
     }),
   );
-  await page.goto('/editor/sample/0');
+  await openUserSentence(page, samples[0]);
   const region = page.getByRole('region', { name: '구문 문장' });
   const viewport = region.locator('[data-sentence-viewport]');
   const bar = region.locator('[data-part="scrollbar"][data-orientation="horizontal"]');
@@ -122,7 +154,7 @@ test('mobile explanation tabs keep the bottom visible without skipping a long fi
   await page.route(endpoint, (route) =>
     route.fulfill({ json: { ...explanation, expressions: [expression], grammar: [grammar] } }),
   );
-  await page.goto(path);
+  await openUserSentence(page);
   const region = page.getByRole('region', { name: '구문 문장' });
   const toolbar = page.getByRole('region', { name: '태깅 도구막대' });
   const remaining = () => region.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
@@ -179,7 +211,7 @@ test('the divider remains without a thumb when the sentence fits', async ({ page
 test('word IPA stays with the headword when collapsed and after reload', async ({ page }) => {
   await page.goto(path);
   const region = page.getByRole('region', { name: '구문 문장' });
-  const open = region.getByRole('button', { name: 'AI 번역과 해설 보기' });
+  const open = region.getByRole('button', { name: '해설', exact: true });
   await open.click();
   const header = region.getByRole('button', { name: 'propose /prəˈpoʊz/ 동사 제안하다' });
   await expect(region.locator('[data-explained]')).toHaveText(['proposed']);
@@ -206,7 +238,7 @@ test('explanations highlight the relevant tokens, collapse and reopen without an
     });
     return route.fulfill({ json: explanation });
   });
-  await page.goto(path);
+  await openUserSentence(page);
   const region = page.getByRole('region', { name: '구문 문장' });
   const open = region.getByRole('button', { name: 'AI 번역과 해설 보기' });
   const translated = region.getByText(explanation.translation);
@@ -259,7 +291,6 @@ test('explanations highlight the relevant tokens, collapse and reopen without an
   await expect(region.getByRole('button', { name: 'innovative 형용사 참신한' })).toBeVisible();
   await expect(highlighted).toHaveText(['innovative']);
   expect(requests).toEqual([]);
-  expect(await page.evaluate(() => localStorage.getItem('userAnalysisList'))).toBeNull();
 });
 
 test('a translation without notes has no empty tabs, highlight or notes toggle', async ({
@@ -270,7 +301,7 @@ test('a translation without notes has no empty tabs, highlight or notes toggle',
   await page.route(endpoint, (route) =>
     route.fulfill({ json: { ...explanation, words: [], expressions: [] } }),
   );
-  await page.goto(path);
+  await openUserSentence(page);
   const region = page.getByRole('region', { name: '구문 문장' });
   await region.getByRole('button', { name: 'AI 번역과 해설 보기' }).click();
   await expect(region.getByText(explanation.translation)).toBeVisible();
@@ -289,7 +320,7 @@ test('a translation without notes has no empty tabs, highlight or notes toggle',
 test('a sentence with no vocabulary opens the first available notes', async ({ page }) => {
   await page.route(counts, (route) => route.fulfill({ json: { explanation: 1 } }));
   await page.route(endpoint, (route) => route.fulfill({ json: { ...explanation, words: [] } }));
-  await page.goto(path);
+  await openUserSentence(page);
   const region = page.getByRole('region', { name: '구문 문장' });
   await region.getByRole('button', { name: 'AI 번역과 해설 보기' }).click();
   await expect(region.getByRole('tab', { name: /표현/ })).toHaveAttribute('aria-selected', 'true');
@@ -309,7 +340,7 @@ test('a failed explanation waits for an explicit retry and respects exhaustion',
   await page.route(endpoint, (route) =>
     route.fulfill({ status: ++calls === 1 ? 502 : 400, json: { status: 'error' } }),
   );
-  await page.goto(path);
+  await openUserSentence(page);
   const open = page.getByRole('button', { name: 'AI 번역과 해설 보기' });
   await open.click();
   await expect(page.getByRole('alert')).toContainText('오류가 발생');
@@ -320,31 +351,114 @@ test('a failed explanation waits for an explicit retry and respects exhaustion',
   expect(calls).toBe(2);
 });
 
-test('a changed sample with the same ID does not show the old explanation or badge', async ({
+test('samples work without storage or credits and only load the selected language', async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'indexedDB', {
+      get() {
+        throw new DOMException('Blocked', 'SecurityError');
+      },
+    });
+  });
+  await page.route(counts, (route) => route.fulfill({ json: { explanation: 0 } }));
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === '/api/editor/sample-explanation') requests.push(url.search);
+    if (url.pathname.startsWith('/api/analyzer/')) requests.push(url.pathname);
+  });
+  await page.goto('/analyzer');
+  await page.getByRole('tab', { name: '샘플 문장' }).click();
+  await expect(page.getByRole('link', { name: /The idea that she proposed/ })).toBeVisible();
+  expect(requests.filter((url) => url.startsWith('?'))).toEqual([]);
+  requests.length = 0;
+  await page.goto(path);
+  const notes = page.getByRole('button', { name: '해설', exact: true });
+  await notes.click();
+  await expect(page.locator('[data-explained]')).toHaveText(['proposed']);
+  await page.getByRole('tab', { name: /문법/ }).click();
+  await expect(page.locator('[data-explained]')).toHaveText(['that', 'she', 'proposed']);
+  await notes.click();
+  await notes.click();
+  await page.getByRole('button', { name: '문장 번역', exact: true }).click();
+  await expect(page.getByText(explanation.translation)).toBeVisible();
+  await expect(page.getByText(/AI 번역과 해설 보기|남은 해설 횟수|사용량을 모두 소진/)).toHaveCount(
+    0,
+  );
+  await page.getByRole('button', { name: /한국어/ }).click();
+  await page.getByRole('menuitemradio', { name: 'English' }).click();
+  await page.getByRole('button', { name: 'Plain English', exact: true }).click();
+  await expect(page.getByText('She suggested a new and original idea.')).toBeVisible();
+  await page.getByRole('button', { name: 'Notes', exact: true }).click();
+  await expect(page.getByRole('button', { name: /propose .* verb suggest/ })).toBeVisible();
+  await expect(page.getByText(/Explain with AI|Explanations left/)).toHaveCount(0);
+  expect(requests).toEqual(
+    ['ko', 'en'].map((language) => `?id=${samples[1].id}&language=${language}`),
+  );
+});
+
+test('missing or failed sample notes retry only the read and leave editing available', async ({
+  page,
+  isMobile,
+}) => {
+  let calls = 0;
+  let paid = 0;
+  await page.route(endpoint, (route) => {
+    paid++;
+    return route.abort();
+  });
+  await page.route(sampleEndpoint, (route) => {
+    calls++;
+    if (calls < 3) return route.fulfill({ status: calls === 1 ? 404 : 503, json: {} });
+    return route.continue();
+  });
+  await page.goto(path);
+  const retry = page.getByRole('button', { name: '다시 시도하기' });
+  const error = page.getByRole('alert').filter({ hasText: '샘플 문장의 번역과 해설' });
+  await expect(error).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: isMobile ? '태깅 도구막대' : /^일반/ }),
+  ).toBeVisible();
+  await expect(page.getByText('AI 번역과 해설 보기')).toHaveCount(0);
+  await retry.click();
+  await expect.poll(() => calls).toBe(2);
+  await expect(error).toBeVisible();
+  await retry.click();
+  await page.getByRole('button', { name: '문장 번역', exact: true }).click();
+  await expect(page.getByText(explanation.translation)).toBeVisible();
+  expect(calls).toBe(3);
+  expect(paid).toBe(0);
+});
+
+test('reviewed notes take priority over saved samples and both follow exact tokens', async ({
   page,
   isMobile,
 }) => {
   let sample = samples[1];
-  let calls = 0;
   await page.route('**/api/editor/samples', (route) => route.fulfill({ json: [sample] }));
-  await page.route(counts, (route) => route.fulfill({ json: { explanation: 1 - calls } }));
-  await page.route(endpoint, (route) => {
-    calls++;
-    return route.fulfill({ json: explanation });
-  });
   await page.goto(path);
-  const open = page.getByRole('button', { name: 'AI 번역과 해설 보기' });
-  await open.click();
+  const translation = page.getByRole('button', { name: '문장 번역', exact: true });
+  await expect(translation).toBeVisible();
+  await saveLegacySample(page);
+  await page.reload();
+  await translation.click();
   await expect(page.getByText(explanation.translation)).toBeVisible();
+  const current = page.getByRole('tabpanel').locator('a[aria-current="page"]');
+  if (isMobile) await page.getByRole('button', { name: '문장 목록' }).click();
+  await expect(current).toContainText('Explained');
+  await page.route(sampleEndpoint, (route) => route.fulfill({ status: 404, json: {} }));
+  await page.reload();
+  await translation.click();
+  await expect(page.getByText('기존 번역')).toBeVisible();
+  await page.unroute(sampleEndpoint);
   sample = { ...samples[0], id: sample.id };
   await page.reload();
-  await expect(open).toBeDisabled();
-  await expect(page.getByText(/사용량을 모두 소진/)).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('샘플 문장의 번역과 해설');
+  await expect(translation).toHaveCount(0);
   if (isMobile) await page.getByRole('button', { name: '문장 목록' }).click();
-  const current = page.getByRole('tabpanel').locator('a[aria-current="page"]');
   await expect(current).toContainText('Global warming');
   await expect(current).not.toContainText(/Explained|Translated/);
-  expect(calls).toBe(1);
 });
 
 test('failed storage reads retry locally without spending a credit', async ({ page }) => {
@@ -364,7 +478,7 @@ test('failed storage reads retry locally without spending a credit', async ({ pa
       return get.call(this, key);
     };
   });
-  await page.goto(path);
+  await openUserSentence(page);
   await expect(page.getByRole('alert')).toContainText('저장된 번역과 해설을 불러오지 못했어요');
   const open = page.getByRole('button', { name: 'AI 번역과 해설 보기' });
   await expect(open).toBeDisabled();
@@ -382,7 +496,7 @@ test('aborted storage writes keep the result visible without adding a badge', as
 }) => {
   await page.route(counts, (route) => route.fulfill({ json: { explanation: 1 } }));
   await page.route(endpoint, (route) => route.fulfill({ json: explanation }));
-  await page.goto(path);
+  await openUserSentence(page);
   const open = page.getByRole('button', { name: 'AI 번역과 해설 보기' });
   await expect(open).toBeEnabled();
   await page.evaluate(() => {
@@ -411,7 +525,7 @@ for (const bulk of [false, true]) {
     const userPath = `/editor/user/${user.id}`;
     let calls = 0;
     await page.route(counts, (route) =>
-      route.fulfill({ json: { analysis: 1, random_sentence: 1, explanation: 3 - calls } }),
+      route.fulfill({ json: { analysis: 1, random_sentence: 1, explanation: 2 - calls } }),
     );
     await page.route(endpoint, (route) => {
       calls++;
@@ -429,8 +543,9 @@ for (const bulk of [false, true]) {
       await page.getByRole('menuitemradio', { name: 'English' }).click();
     };
     await page.goto(path);
-    await open.click();
+    await page.getByRole('button', { name: '문장 번역', exact: true }).click();
     await expect(page.getByText(explanation.translation)).toBeVisible();
+    await saveLegacySample(page);
     await page.evaluate(
       (record) => localStorage.setItem('userAnalysisList', JSON.stringify([record])),
       user,
@@ -465,9 +580,10 @@ for (const bulk of [false, true]) {
       .getByRole('button', { name: bulk ? '전체 삭제' : '삭제', exact: true })
       .click();
     await expect(list.getByRole('link')).toHaveCount(0);
+    await page.route(sampleEndpoint, (route) => route.fulfill({ status: 404, json: {} }));
     await page.goto(path);
     await translationButton.click();
-    await expect(page.getByText(explanation.translation)).toBeVisible();
+    await expect(page.getByText('기존 번역')).toBeVisible();
     // Restoring the original list must not resurrect any deleted results.
     await page.evaluate(
       (record) => localStorage.setItem('userAnalysisList', JSON.stringify([record])),
@@ -478,6 +594,6 @@ for (const bulk of [false, true]) {
     await expect(open).toBeDisabled();
     await switchLanguage();
     await expect(englishOpen).toBeDisabled();
-    expect(calls).toBe(3);
+    expect(calls).toBe(2);
   });
 }

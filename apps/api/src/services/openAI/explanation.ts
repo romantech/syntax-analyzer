@@ -82,8 +82,12 @@ export async function generateExplanation(
       throw error;
     });
   signal.throwIfAborted();
+  return parseExplanation(result, sentence) ?? invalidOutput();
+}
+
+export function parseExplanation(result: unknown, sentence: string[]) {
   const parsed = schema.safeParse(result);
-  if (!parsed.success) return invalidOutput();
+  if (!parsed.success) return null;
   const { translation, words, expressions, grammar } = parsed.data;
   if (
     !translation.trim() ||
@@ -97,7 +101,7 @@ export async function generateExplanation(
         word.indices.length !== 1,
     )
   ) {
-    return invalidOutput();
+    return null;
   }
   for (const entry of [...words, ...expressions, ...grammar]) {
     const { term, meaning, detail, indices } = entry;
@@ -113,7 +117,7 @@ export async function generateExplanation(
           (i > 0 && n <= indices[i - 1]),
       )
     ) {
-      return invalidOutput();
+      return null;
     }
   }
   return parsed.data;

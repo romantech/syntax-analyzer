@@ -164,6 +164,7 @@
     "open": "查看 AI 翻译和讲解",
     "readError": "无法加载已保存的翻译和讲解。",
     "remaining": "剩余讲解次数 {{remaining}} 次",
+    "sampleReadError": "无法加载例句的翻译和讲解。",
     "saveError": "无法在此浏览器中保存翻译和讲解。",
     "translation": "句子翻译",
     "translationBadge": "Translated",

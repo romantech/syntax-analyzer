@@ -53,7 +53,7 @@ export default function SyntaxParser({ isTapMode = false }: { isTapMode?: boolea
 
   return (
     <AnalysisSentence
-      key={analysis.id}
+      key={`${analysis.source}:${analysis.id}`}
       analysis={analysis}
       segment={segment}
       isAnalyzedByGPT={isAnalyzedByGPT}
@@ -259,7 +259,7 @@ function AnalysisSentence({
         <SentenceExplanation
           key={JSON.stringify([i18n.resolvedLanguage, analysis.sentence])}
           analysis={analysis}
-          canRequest={analysis.source === 'sample' || hasTags}
+          canRequest={analysis.source === 'user' && hasTags}
           onHighlight={setHighlighted}
           onTranslationStateChange={setTranslationState}
           exportAction={exportAction}

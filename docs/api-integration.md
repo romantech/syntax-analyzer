@@ -8,8 +8,8 @@
 - `POST /analyzer` [분석 요청](../apps/web/src/features/syntax-analyzer/api/create-analysis.ts) · [응답 타입](../apps/web/src/features/syntax-editor/types/analysis.ts)
 - `GET /analyzer/random-sentences` [랜덤 문장 요청](../apps/web/src/features/syntax-analyzer/api/get-random-sentences.ts)
 - `GET /analyzer/remaining-counts` [잔여 횟수 요청](../apps/web/src/features/syntax-analyzer/api/get-remaining-counts.ts)
-
 - `GET /editor/samples` [편집기 샘플 목록](../apps/api/README.md#list-editor-samples)
+- `GET /editor/sample-explanation` [샘플 번역과 해설](../apps/api/README.md#read-a-sample-explanation)
 
 ## 로컬 개발
 
@@ -53,17 +53,31 @@ HTTP 테스트는 운영과 같은 `createServer`에서 라우트와 오류 처�
 
 ### 편집기 샘플 등록과 변경
 
-`editor:samples`를 Redis Hash로 등록한다. 필드명은 샘플의 `id`이고, 값은 `order`를 포함한 샘플 한 건의 JSON 문자열이다. API는 `order` 오름차순으로 정렬하고, 순서가 같으면 ID로 정렬한다. `order`는 0 이상의 정수다. 아래 명령은 저장소 루트에서 [샘플 원본 5개](../apps/api/data/editor-samples.json)를 `localhost:6379`의 개발 Redis에 등록한다.
+`editor:samples`를 Redis Hash로 등록한다. 필드명은 샘플의 `id`이고, 값은 `order`를 포함한 샘플 한 건의 JSON 문자열이다. API는 `order` 오름차순으로 정렬하고, 순서가 같으면 ID로 정렬한다. `order`는 0 이상의 정수다. [샘플 원본](../apps/api/data/editor-samples.json)과 [언어별 해설](../apps/api/data/editor-sample-explanations.json)은 별도 해시에 보관한다.
+
+1. 새 샘플을 추가하거나 원문을 바꾸면 같은 `id`와 `sentence`로 `ko`, `en`, `ja`, `zh-Hans` 해설을 한 건씩 작성한다. 영어는 쉬운 영어로 풀어 쓴다. 태그만 바꾸면 기존 해설을 유지한다.
+2. 단어의 기본형·미국식 IPA·품사와 구문 태그에 맞는 설명을 검수한다. `indices`는 0부터 시작하며 문장 부호를 제외하고 오름차순으로 나열한다. 네 언어에서 같은 학습 포인트와 강조 범위를 사용한다.
+3. 저장소 루트에서 아래 테스트로 누락, 중복, 원문 불일치, 응답 형식과 강조 범위를 확인한 뒤 개발 Redis(`localhost:6379`)에 등록한다. 해설 해시의 필드는 `<id>:<language>`, 값은 해당 항목 전체의 JSON 문자열이다.
 
 ```bash
+pnpm --filter syntax-analyzer-api build && pnpm --filter syntax-analyzer-api exec node --test test/editorSamples.test.js
+
+jq -c '.[]' apps/api/data/editor-sample-explanations.json |
+  while IFS= read -r record; do
+    field=$(printf '%s' "$record" | jq -r '.id + ":" + .language')
+    printf '%s' "$record" | redis-cli -x HSET editor:sample-explanations "$field"
+  done
 jq -c 'to_entries[] | .value + {order: (.key + 1)}' apps/api/data/editor-samples.json |
   while IFS= read -r sample; do
     id=$(printf '%s' "$sample" | jq -r '.id')
     printf '%s' "$sample" | redis-cli -x HSET editor:samples "$id"
   done
 curl --fail --silent http://localhost:3001/editor/samples
+curl --fail --silent 'http://localhost:3001/editor/sample-explanation?id=06Y2m64EK_Ti554mgq8An&language=ko'
 ```
 
+- 최초 배포 시 대상 Redis에 해설을 등록한 뒤 API를 배포한다. 기존 목록의 ID·토큰과 언어별 조회 결과를 확인한 다음 웹을 배포한다. 환경 변수 변경은 없다.
+- 기존 문장을 수정할 때는 해당 샘플과 네 해설을 `MULTI`와 `EXEC`로 함께 갱신한다. 삭제할 때는 해설 해시에서도 해당 ID의 네 필드를 `HDEL`로 제거한다. 해설이 없거나 원문과 다르면 상세 조회만 404를 반환한다.
 - 콘솔에서는 Key Type을 `Hash`로 선택하고 TTL을 비워 둔다. JSON 값에 `order`를 추가한 뒤 ID별로 한 필드씩 등록한다.
 - 샘플의 세그먼트는 [공통 응답 형식](../apps/api/README.md#analysis-response-format)의 범위 규칙을 따라야 한다. 범위가 잘못된 샘플이 있으면 목록 조회는 HTTP 503을 반환한다.
 - 추가·수정은 `HSET`, 삭제는 `HDEL`로 해당 필드에 적용한다. 마지막 필드를 삭제하면 Hash 키가 사라지고 API는 `[]`를 반환한다.
@@ -72,7 +86,7 @@ curl --fail --silent http://localhost:3001/editor/samples
 
 ## 로컬 목 모드
 
-`pnpm dev:mock`을 실행하고 <http://localhost:5173/analyzer>를 연다. Vite가 `/api`로 시작하는 네 분석 API와 편집기 샘플 목록에 직접 응답한다. 샘플 목록에는 최초 등록용 JSON을 사용한다.
+`pnpm dev:mock`을 실행하고 <http://localhost:5173/analyzer>를 연다. Vite가 `/api`로 시작하는 네 분석 API와 편집기 샘플 목록·해설 조회에 직접 응답한다. 샘플과 해설은 Redis 등록용 JSON을 사용한다.
 
 | 실행 명령                                   | 확인할 동작                                                                    |
 | ------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -109,7 +123,7 @@ CI=true pnpm --filter syntax-analyzer-web test:browser --project=mobile-webkit -
 
 iOS Safari의 하단 툴바 색상은 iPhone이나 iOS 시뮬레이터에서 확인한다. 라이트·다크 모드에서 랜덤 문장을 복사한 직후 화면을 살짝 스크롤한다. 토스트가 자동으로 사라지거나 닫기 버튼을 누른 뒤 툴바에 성공·오류 색상이 남지 않아야 한다.
 
-모든 PR에서 lint, 번역 검사, 단위 테스트, 빌드를 실행한다. 웹, 공통 패키지, GitHub Actions 또는 루트 설정이 바뀌면 Chrome과 모바일 WebKit 테스트를 각각 4개 샤드로 나눠 병렬로 실행한다. 목 서버가 직접 읽는 `api/analytics-policy.js`와 `apps/api/data/editor-samples.json`도 실행 대상이다.
+모든 PR에서 lint, 번역 검사, 단위 테스트, 빌드를 실행한다. 웹, 공통 패키지, GitHub Actions 또는 루트 설정이 바뀌면 Chrome과 모바일 WebKit 테스트를 각각 4개 샤드로 나눠 병렬로 실행한다. 목 서버가 직접 읽는 `api/analytics-policy.js`와 `apps/api/data/editor-samples.json`, `apps/api/data/editor-sample-explanations.json`도 실행 대상이다.
 
 문서만 바뀌거나 API 서버 코드만 바뀌면 브라우저 테스트를 건너뛴다. Release Please가 변경 이력, 릴리스 매니페스트, 웹 패키지 버전만 갱신할 때도 건너뛴다. `Validate`는 변경 경로 확인과 기본 검사가 성공하고 브라우저 테스트가 경로 판정에 따라 통과하거나 생략된 경우에만 통과한다. 실패한 테스트는 한 번 더 실행해 트레이스를 기록하며, 재실행에서 통과해도 `Validate`는 실패한다.
 
@@ -127,12 +141,14 @@ iOS Safari의 하단 툴바 색상은 iPhone이나 iOS 시뮬레이터에서 확
 
 ### 번역과 해설 확인
 
-- 목 모드에서 [관계절 샘플](http://localhost:5173/editor/sample/1)을 한국어로 열고 **AI 번역과 해설 보기**를 누른다. 다른 문장이나 언어에서는 번역만 있는 상태를 테스트용 문구로 확인한다.
+- 목 모드에서 [관계절 샘플](http://localhost:5173/editor/sample/1)을 한국어로 열고 **문장 번역**과 **해설**을 각각 펼친다. 목록에서는 해설을 받지 않고 편집기에서 선택한 샘플과 현재 언어만 조회한다. 언어를 바꾸거나 다시 펼쳐도 AI 요청과 잔여 횟수 안내가 없어야 한다.
+- 샘플은 ID·토큰 배열·언어가 일치하는 검수본을 먼저 보여 준다. 조회하지 못하면 같은 조건의 IndexedDB 저장본을 사용한다. 둘 다 없으면 **다시 시도하기**로 조회만 반복한다. `MOCK_API_SCENARIO=error pnpm dev:mock`에서도 목록과 태그 편집은 동작해야 한다.
+- 같은 원문을 내 문장으로 추가하고 태그를 적용한 뒤 **AI 번역과 해설 보기**를 누른다. 목 모드에서 관계절 예문의 한국어 요청은 단어·표현·문법을 포함하고 다른 요청은 테스트용 번역만 반환한다.
 - 해설이 없으면 번역만 표시한다. 단어가 없어도 표현이나 문법이 있으면 첫 번째 탭을 열고 관련 단어를 강조한다.
 - **단어** 탭에서 원문 `proposed`가 강조되고 `propose /prəˈpoʊz/ 동사`가 표시되는지 확인한다. 항목을 접어도 발음은 남는다. 발음이 없는 기존 저장본은 재요청 없이 그대로 표시한다.
 - **표현** 탭에서 `idea`와 `proposed`가 함께 강조되는지 확인한다. **문장 번역**을 접어도 해설과 강조가 유지되고, **해설**을 접으면 강조가 사라진다. 이미 저장된 문장을 다시 열면 **문장 번역**과 **해설**을 각각 따로 펼칠 수 있다.
-- [해설 요청](../apps/web/src/features/syntax-analyzer/api/get-explanation.ts)은 첫 클릭에만 전송한다. 결과는 브라우저의 IndexedDB에 문장 출처, ID, 원문 토큰, 화면 언어별로 저장한다. 태그만 바꾸거나 브라우저를 다시 열어도 잔여 횟수와 관계없이 저장된 결과를 볼 수 있다. 조회 실패 시 **다시 시도하기**는 저장소만 다시 조회한다.
-- 문장 목록에서 현재 언어로 저장한 해설이 있으면 보라색 **Explained**, 번역만 있으면 파란색 **Translated** 배지를 표시한다. 영어 화면에서 쉬운 영어 풀이만 있으면 파란색 **Plain English** 배지를 표시한다.
+- 내 문장의 [해설 요청](../apps/web/src/features/syntax-analyzer/api/get-explanation.ts)은 첫 클릭에만 전송한다. 결과는 브라우저의 IndexedDB에 문장 출처, ID, 원문 토큰, 화면 언어별로 저장한다. 태그만 바꾸거나 브라우저를 다시 열어도 잔여 횟수와 관계없이 저장된 결과를 볼 수 있다. 조회 실패 시 **다시 시도하기**는 저장소만 다시 조회한다.
+- 문장 목록에서 현재 언어로 저장했거나 편집기에서 조회한 해설이 있으면 보라색 **Explained**, 번역만 있으면 파란색 **Translated** 배지를 표시한다. 영어 화면에서 쉬운 영어 풀이만 있으면 파란색 **Plain English** 배지를 표시한다.
 - 추가한 문장을 삭제하면 해당 문장의 모든 언어 결과도 삭제한다. 샘플은 추가한 문장과 별도로 보관하며 원문이 바뀌면 이전 결과를 보여 주지 않는다.
 - `pnpm --filter syntax-analyzer-web test:browser sentence-explanation.spec.ts editor-ai-analysis.spec.ts`로 자동 저장, 실행 취소, 언어 전환, 횟수 소진 후 재열람, 저장소 오류와 삭제를 확인한다.
 

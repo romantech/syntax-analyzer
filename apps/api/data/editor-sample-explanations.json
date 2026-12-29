@@ -1,0 +1,1130 @@
+[
+  {
+    "id": "mLy10VtmbT_JLzCK-G5-I",
+    "sentence": [
+      "Global",
+      "warming",
+      "is",
+      "a",
+      "significant",
+      "issue",
+      "that",
+      "needs",
+      "our",
+      "immediate",
+      "attention",
+      "."
+    ],
+    "language": "ko",
+    "explanation": {
+      "translation": "지구 온난화는 우리가 당장 관심을 기울여야 할 중요한 문제다.",
+      "words": [
+        {
+          "term": "significant",
+          "ipa": "/sɪɡˈnɪfɪkənt/",
+          "partOfSpeech": "형용사",
+          "meaning": "중요한",
+          "detail": "문제의 영향이 커서 가볍게 넘길 수 없다는 뜻이에요.",
+          "example": null,
+          "indices": [4]
+        },
+        {
+          "term": "issue",
+          "ipa": "/ˈɪʃu/",
+          "partOfSpeech": "명사",
+          "meaning": "문제, 쟁점",
+          "detail": "여기서는 사람들이 함께 논의하고 대처해야 할 문제를 가리켜요.",
+          "example": null,
+          "indices": [5]
+        }
+      ],
+      "expressions": [
+        {
+          "term": "need immediate attention",
+          "partOfSpeech": null,
+          "meaning": "즉시 조치가 필요하다",
+          "detail": "attention은 문제에 관심을 갖고 대응하는 것을 뜻해요. our는 그 일을 해야 할 사람이 우리라는 점을 밝혀요.",
+          "example": "The leak needs immediate attention.",
+          "indices": [7, 9, 10]
+        }
+      ],
+      "grammar": [
+        {
+          "term": "주격 관계대명사",
+          "partOfSpeech": null,
+          "meaning": "that이 issue를 가리켜요",
+          "detail": "관계절을 따로 떼면 The issue needs our immediate attention.이 돼요. that이 needs의 주어라서 생략할 수 없어요.",
+          "example": null,
+          "indices": [6, 7, 8, 9, 10]
+        }
+      ]
+    }
+  },
+  {
+    "id": "mLy10VtmbT_JLzCK-G5-I",
+    "sentence": [
+      "Global",
+      "warming",
+      "is",
+      "a",
+      "significant",
+      "issue",
+      "that",
+      "needs",
+      "our",
+      "immediate",
+      "attention",
+      "."
+    ],
+    "language": "en",
+    "explanation": {
+      "translation": "Global warming is a serious problem we need to deal with right away.",
+      "words": [
+        {
+          "term": "significant",
+          "ipa": "/sɪɡˈnɪfɪkənt/",
+          "partOfSpeech": "adjective",
+          "meaning": "important",
+          "detail": "The problem matters because it can have a big effect.",
+          "example": null,
+          "indices": [4]
+        },
+        {
+          "term": "issue",
+          "ipa": "/ˈɪʃu/",
+          "partOfSpeech": "noun",
+          "meaning": "a problem",
+          "detail": "Here it means something people need to discuss and act on.",
+          "example": null,
+          "indices": [5]
+        }
+      ],
+      "expressions": [
+        {
+          "term": "need immediate attention",
+          "partOfSpeech": null,
+          "meaning": "need action right away",
+          "detail": "Attention here means doing something about a problem. Our tells us who should act.",
+          "example": "The leak needs immediate attention.",
+          "indices": [7, 9, 10]
+        }
+      ],
+      "grammar": [
+        {
+          "term": "That as the subject",
+          "partOfSpeech": null,
+          "meaning": "That stands for issue",
+          "detail": "Read the clause as “The issue needs our immediate attention.” Keep that because it is the subject of needs.",
+          "example": null,
+          "indices": [6, 7, 8, 9, 10]
+        }
+      ]
+    }
+  },
+  {
+    "id": "mLy10VtmbT_JLzCK-G5-I",
+    "sentence": [
+      "Global",
+      "warming",
+      "is",
+      "a",
+      "significant",
+      "issue",
+      "that",
+      "needs",
+      "our",
+      "immediate",
+      "attention",
+      "."
+    ],
+    "language": "ja",
+    "explanation": {
+      "translation": "地球温暖化は、私たちがすぐに目を向けるべき重要な問題だ。",
+      "words": [
+        {
+          "term": "significant",
+          "ipa": "/sɪɡˈnɪfɪkənt/",
+          "partOfSpeech": "形容詞",
+          "meaning": "重要な",
+          "detail": "影響が大きく、見過ごせない問題だと伝えています。",
+          "example": null,
+          "indices": [4]
+        },
+        {
+          "term": "issue",
+          "ipa": "/ˈɪʃu/",
+          "partOfSpeech": "名詞",
+          "meaning": "問題、課題",
+          "detail": "ここでは、人々が話し合って対処すべき課題を指します。",
+          "example": null,
+          "indices": [5]
+        }
+      ],
+      "expressions": [
+        {
+          "term": "need immediate attention",
+          "partOfSpeech": null,
+          "meaning": "すぐに対応する必要がある",
+          "detail": "attention は問題に目を向けて対処することです。our は対応するのが私たちだと示しています。",
+          "example": "The leak needs immediate attention.",
+          "indices": [7, 9, 10]
+        }
+      ],
+      "grammar": [
+        {
+          "term": "主格の関係代名詞",
+          "partOfSpeech": null,
+          "meaning": "that は issue を指す",
+          "detail": "この部分を独立させると The issue needs our immediate attention. となります。that は needs の主語なので省略できません。",
+          "example": null,
+          "indices": [6, 7, 8, 9, 10]
+        }
+      ]
+    }
+  },
+  {
+    "id": "mLy10VtmbT_JLzCK-G5-I",
+    "sentence": [
+      "Global",
+      "warming",
+      "is",
+      "a",
+      "significant",
+      "issue",
+      "that",
+      "needs",
+      "our",
+      "immediate",
+      "attention",
+      "."
+    ],
+    "language": "zh-Hans",
+    "explanation": {
+      "translation": "全球变暖是一个需要我们立即关注的重大问题。",
+      "words": [
+        {
+          "term": "significant",
+          "ipa": "/sɪɡˈnɪfɪkənt/",
+          "partOfSpeech": "形容词",
+          "meaning": "重大的",
+          "detail": "这里强调问题影响很大，不能忽视。",
+          "example": null,
+          "indices": [4]
+        },
+        {
+          "term": "issue",
+          "ipa": "/ˈɪʃu/",
+          "partOfSpeech": "名词",
+          "meaning": "问题，议题",
+          "detail": "这里指人们需要共同讨论和处理的问题。",
+          "example": null,
+          "indices": [5]
+        }
+      ],
+      "expressions": [
+        {
+          "term": "need immediate attention",
+          "partOfSpeech": null,
+          "meaning": "需要立即处理",
+          "detail": "attention 在这里包含关注并采取行动的意思。our 表明该行动的是我们。",
+          "example": "The leak needs immediate attention.",
+          "indices": [7, 9, 10]
+        }
+      ],
+      "grammar": [
+        {
+          "term": "作主语的关系代词",
+          "partOfSpeech": null,
+          "meaning": "that 指代 issue",
+          "detail": "把从句单独写成一句话就是 The issue needs our immediate attention. 在从句中，that 是 needs 的主语，不能省略。",
+          "example": null,
+          "indices": [6, 7, 8, 9, 10]
+        }
+      ]
+    }
+  },
+  {
+    "id": "06Y2m64EK_Ti554mgq8An",
+    "sentence": [
+      "The",
+      "idea",
+      "that",
+      "she",
+      "proposed",
+      "was",
+      "innovative",
+      "."
+    ],
+    "language": "ko",
+    "explanation": {
+      "translation": "그녀가 제안한 아이디어는 참신했다.",
+      "words": [
+        {
+          "term": "propose",
+          "ipa": "/prəˈpoʊz/",
+          "partOfSpeech": "동사",
+          "meaning": "제안하다",
+          "detail": "proposed는 propose의 과거형이에요. 다른 사람들이 검토할 수 있도록 의견이나 계획을 내놓을 때 써요.",
+          "example": null,
+          "indices": [4]
+        },
+        {
+          "term": "innovative",
+          "ipa": "/ˈɪnəˌveɪtɪv/",
+          "partOfSpeech": "형용사",
+          "meaning": "참신한, 혁신적인",
+          "detail": "was 뒤에서 주어인 아이디어의 특징을 설명해요. 기존 방식과 다른 새로운 발상이란 뜻이에요.",
+          "example": null,
+          "indices": [6]
+        }
+      ],
+      "expressions": [
+        {
+          "term": "propose an idea",
+          "partOfSpeech": null,
+          "meaning": "아이디어를 제시하다",
+          "detail": "보통 propose 뒤에 제안한 내용을 붙여요. 여기서는 idea가 관계절 앞으로 나와 두 단어가 떨어져 있어요.",
+          "example": "She proposed the idea.",
+          "indices": [1, 4]
+        }
+      ],
+      "grammar": [
+        {
+          "term": "목적격 관계대명사",
+          "partOfSpeech": null,
+          "meaning": "that은 생략할 수 있어요",
+          "detail": "that she proposed가 앞의 idea를 꾸며요. 제안한 사람은 she이고 제안한 대상은 idea예요.",
+          "example": "The idea she proposed was innovative.",
+          "indices": [2, 3, 4]
+        }
+      ]
+    }
+  },
+  {
+    "id": "06Y2m64EK_Ti554mgq8An",
+    "sentence": [
+      "The",
+      "idea",
+      "that",
+      "she",
+      "proposed",
+      "was",
+      "innovative",
+      "."
+    ],
+    "language": "en",
+    "explanation": {
+      "translation": "She suggested a new and original idea.",
+      "words": [
+        {
+          "term": "propose",
+          "ipa": "/prəˈpoʊz/",
+          "partOfSpeech": "verb",
+          "meaning": "suggest",
+          "detail": "Proposed is the past form of propose. You propose something when you want others to consider it.",
+          "example": null,
+          "indices": [4]
+        },
+        {
+          "term": "innovative",
+          "ipa": "/ˈɪnəˌveɪtɪv/",
+          "partOfSpeech": "adjective",
+          "meaning": "new and original",
+          "detail": "After was, this adjective describes the idea. It suggests a new way of thinking.",
+          "example": null,
+          "indices": [6]
+        }
+      ],
+      "expressions": [
+        {
+          "term": "propose an idea",
+          "partOfSpeech": null,
+          "meaning": "put an idea forward",
+          "detail": "The idea usually comes after propose. Here it comes first because the next few words tell us which idea it was.",
+          "example": "She proposed the idea.",
+          "indices": [1, 4]
+        }
+      ],
+      "grammar": [
+        {
+          "term": "That as the object",
+          "partOfSpeech": null,
+          "meaning": "You can leave out that",
+          "detail": "That she proposed tells us which idea. She did the proposing, and the idea is what she proposed.",
+          "example": "The idea she proposed was innovative.",
+          "indices": [2, 3, 4]
+        }
+      ]
+    }
+  },
+  {
+    "id": "06Y2m64EK_Ti554mgq8An",
+    "sentence": [
+      "The",
+      "idea",
+      "that",
+      "she",
+      "proposed",
+      "was",
+      "innovative",
+      "."
+    ],
+    "language": "ja",
+    "explanation": {
+      "translation": "彼女が提案したアイデアは斬新だった。",
+      "words": [
+        {
+          "term": "propose",
+          "ipa": "/prəˈpoʊz/",
+          "partOfSpeech": "動詞",
+          "meaning": "提案する",
+          "detail": "proposed は propose の過去形です。ほかの人に検討してもらうために意見や計画を出すときに使います。",
+          "example": null,
+          "indices": [4]
+        },
+        {
+          "term": "innovative",
+          "ipa": "/ˈɪnəˌveɪtɪv/",
+          "partOfSpeech": "形容詞",
+          "meaning": "斬新な、革新的な",
+          "detail": "was の後で主語のアイデアの特徴を述べています。従来とは違う新しい発想を表します。",
+          "example": null,
+          "indices": [6]
+        }
+      ],
+      "expressions": [
+        {
+          "term": "propose an idea",
+          "partOfSpeech": null,
+          "meaning": "アイデアを出す",
+          "detail": "通常は propose の後に提案の内容を置きます。ここでは idea が関係節の前にあるので、二語が離れています。",
+          "example": "She proposed the idea.",
+          "indices": [1, 4]
+        }
+      ],
+      "grammar": [
+        {
+          "term": "目的格の関係代名詞",
+          "partOfSpeech": null,
+          "meaning": "that は省略できる",
+          "detail": "that she proposed が前の idea を修飾します。提案した人は she で、提案したものは idea です。",
+          "example": "The idea she proposed was innovative.",
+          "indices": [2, 3, 4]
+        }
+      ]
+    }
+  },
+  {
+    "id": "06Y2m64EK_Ti554mgq8An",
+    "sentence": [
+      "The",
+      "idea",
+      "that",
+      "she",
+      "proposed",
+      "was",
+      "innovative",
+      "."
+    ],
+    "language": "zh-Hans",
+    "explanation": {
+      "translation": "她提出的想法很有新意。",
+      "words": [
+        {
+          "term": "propose",
+          "ipa": "/prəˈpoʊz/",
+          "partOfSpeech": "动词",
+          "meaning": "提出，提议",
+          "detail": "proposed 是 propose 的过去式，指提出想法或计划供他人考虑。",
+          "example": null,
+          "indices": [4]
+        },
+        {
+          "term": "innovative",
+          "ipa": "/ˈɪnəˌveɪtɪv/",
+          "partOfSpeech": "形容词",
+          "meaning": "有创意的，创新的",
+          "detail": "这个形容词在 was 后作表语，说明这个想法突破了以往的思路。",
+          "example": null,
+          "indices": [6]
+        }
+      ],
+      "expressions": [
+        {
+          "term": "propose an idea",
+          "partOfSpeech": null,
+          "meaning": "提出想法",
+          "detail": "提议的内容通常放在 propose 后面。这里 idea 位于关系从句前面，所以两个词分开了。",
+          "example": "She proposed the idea.",
+          "indices": [1, 4]
+        }
+      ],
+      "grammar": [
+        {
+          "term": "作宾语的关系代词",
+          "partOfSpeech": null,
+          "meaning": "that 可以省略",
+          "detail": "that she proposed 修饰前面的 idea。提出想法的人是 she，提出的内容是 idea，所以指代 idea 的 that 在从句中作宾语。",
+          "example": "The idea she proposed was innovative.",
+          "indices": [2, 3, 4]
+        }
+      ]
+    }
+  },
+  {
+    "id": "N2PyhdWfx9JcJJxG-Yvqs",
+    "sentence": [
+      "While",
+      "eating",
+      ",",
+      "I",
+      "noticed",
+      "a",
+      "bird",
+      "flying",
+      "by",
+      "the",
+      "window",
+      "."
+    ],
+    "language": "ko",
+    "explanation": {
+      "translation": "식사하다가 창가를 날아가는 새 한 마리를 발견했다.",
+      "words": [
+        {
+          "term": "notice",
+          "ipa": "/ˈnoʊtɪs/",
+          "partOfSpeech": "동사",
+          "meaning": "알아차리다, 눈에 띄다",
+          "detail": "무언가가 주의를 끌어 그 존재나 움직임을 인식한 순간에 초점을 둬요.",
+          "example": null,
+          "indices": [4]
+        }
+      ],
+      "expressions": [],
+      "grammar": [
+        {
+          "term": "부사절의 생략",
+          "partOfSpeech": null,
+          "meaning": "While eating은 ‘내가 먹고 있을 때’예요",
+          "detail": "먹는 사람과 새를 본 사람이 모두 I예요. 그래서 While I was eating에서 I was를 생략할 수 있어요.",
+          "example": "While I was eating, I noticed a bird.",
+          "indices": [0, 1]
+        },
+        {
+          "term": "현재분사구",
+          "partOfSpeech": null,
+          "meaning": "날고 있는 건 새예요",
+          "detail": "flying by the window가 앞의 a bird가 무엇을 하고 있었는지 보여 줘요. by the window는 창문 가까이에서 움직이는 모습을 떠올리게 해요.",
+          "example": null,
+          "indices": [7, 8, 9, 10]
+        }
+      ]
+    }
+  },
+  {
+    "id": "N2PyhdWfx9JcJJxG-Yvqs",
+    "sentence": [
+      "While",
+      "eating",
+      ",",
+      "I",
+      "noticed",
+      "a",
+      "bird",
+      "flying",
+      "by",
+      "the",
+      "window",
+      "."
+    ],
+    "language": "en",
+    "explanation": {
+      "translation": "As I was eating, I saw a bird flying by the window.",
+      "words": [
+        {
+          "term": "notice",
+          "ipa": "/ˈnoʊtɪs/",
+          "partOfSpeech": "verb",
+          "meaning": "become aware of",
+          "detail": "Notice focuses on the moment something catches your attention. Here the moving bird caught the speaker’s eye.",
+          "example": null,
+          "indices": [4]
+        }
+      ],
+      "expressions": [],
+      "grammar": [
+        {
+          "term": "Shortening a while clause",
+          "partOfSpeech": null,
+          "meaning": "While eating means while I was eating",
+          "detail": "The same person was eating and saw the bird. That lets us leave out I was after while.",
+          "example": "While I was eating, I noticed a bird.",
+          "indices": [0, 1]
+        },
+        {
+          "term": "An -ing phrase after a noun",
+          "partOfSpeech": null,
+          "meaning": "The bird was flying",
+          "detail": "Flying by the window tells us what the bird was doing when the speaker noticed it. By the window places the bird near the window.",
+          "example": null,
+          "indices": [7, 8, 9, 10]
+        }
+      ]
+    }
+  },
+  {
+    "id": "N2PyhdWfx9JcJJxG-Yvqs",
+    "sentence": [
+      "While",
+      "eating",
+      ",",
+      "I",
+      "noticed",
+      "a",
+      "bird",
+      "flying",
+      "by",
+      "the",
+      "window",
+      "."
+    ],
+    "language": "ja",
+    "explanation": {
+      "translation": "食事をしていると、窓辺を飛ぶ鳥に気づいた。",
+      "words": [
+        {
+          "term": "notice",
+          "ipa": "/ˈnoʊtɪs/",
+          "partOfSpeech": "動詞",
+          "meaning": "気づく",
+          "detail": "何かに注意が向いて、その存在や動きに気づいた瞬間を表します。",
+          "example": null,
+          "indices": [4]
+        }
+      ],
+      "expressions": [],
+      "grammar": [
+        {
+          "term": "while 節の省略",
+          "partOfSpeech": null,
+          "meaning": "While eating は「私が食事をしていたとき」",
+          "detail": "食べていた人も鳥に気づいた人も I です。主語が同じなので While I was eating の I was を省略できます。",
+          "example": "While I was eating, I noticed a bird.",
+          "indices": [0, 1]
+        },
+        {
+          "term": "現在分詞による修飾",
+          "partOfSpeech": null,
+          "meaning": "飛んでいるのは鳥",
+          "detail": "flying by the window は、気づいたときに a bird が何をしていたかを表します。by the window は窓のそばという位置を示します。",
+          "example": null,
+          "indices": [7, 8, 9, 10]
+        }
+      ]
+    }
+  },
+  {
+    "id": "N2PyhdWfx9JcJJxG-Yvqs",
+    "sentence": [
+      "While",
+      "eating",
+      ",",
+      "I",
+      "noticed",
+      "a",
+      "bird",
+      "flying",
+      "by",
+      "the",
+      "window",
+      "."
+    ],
+    "language": "zh-Hans",
+    "explanation": {
+      "translation": "我吃饭时，注意到一只鸟从窗边飞过。",
+      "words": [
+        {
+          "term": "notice",
+          "ipa": "/ˈnoʊtɪs/",
+          "partOfSpeech": "动词",
+          "meaning": "注意到，察觉",
+          "detail": "这个词强调某事物引起注意的那一刻。这里是飞鸟吸引了说话人的目光。",
+          "example": null,
+          "indices": [4]
+        }
+      ],
+      "expressions": [],
+      "grammar": [
+        {
+          "term": "时间状语从句的省略",
+          "partOfSpeech": null,
+          "meaning": "While eating 表示“我吃饭时”",
+          "detail": "吃饭和注意到鸟的都是 I。两个动作的主语相同，所以可以省去 While I was eating 中的 I was。",
+          "example": "While I was eating, I noticed a bird.",
+          "indices": [0, 1]
+        },
+        {
+          "term": "现在分词短语",
+          "partOfSpeech": null,
+          "meaning": "飞的是鸟",
+          "detail": "flying by the window 说明说话人注意到那只鸟时，它正在做什么。by the window 表示在窗边。",
+          "example": null,
+          "indices": [7, 8, 9, 10]
+        }
+      ]
+    }
+  },
+  {
+    "id": "iQhJqQHMDx_ASZEsxZu8L",
+    "sentence": [
+      "The",
+      "dog",
+      ",",
+      "which",
+      "is",
+      "brown",
+      ",",
+      "loves",
+      "to",
+      "fetch",
+      "the",
+      "ball",
+      "."
+    ],
+    "language": "ko",
+    "explanation": {
+      "translation": "그 개는 털이 갈색인데, 공을 물어 오는 걸 무척 좋아한다.",
+      "words": [
+        {
+          "term": "fetch",
+          "ipa": "/fɛtʃ/",
+          "partOfSpeech": "동사",
+          "meaning": "가서 가져오다",
+          "detail": "어딘가로 가서 물건을 가지고 돌아오는 동작까지 포함해요. 여기서는 개가 공을 물고 돌아오는 모습이에요.",
+          "example": "Could you fetch my coat?",
+          "indices": [9]
+        }
+      ],
+      "expressions": [],
+      "grammar": [
+        {
+          "term": "삽입된 관계절",
+          "partOfSpeech": null,
+          "meaning": "두 쉼표 사이에 털 색깔을 덧붙여요",
+          "detail": "which는 The dog를 가리켜요. 쉼표 사이를 빼고 읽으면 주어 The dog와 동사 loves가 바로 이어져요.",
+          "example": "The dog loves to fetch the ball.",
+          "indices": [3, 4, 5]
+        },
+        {
+          "term": "love 뒤의 to부정사",
+          "partOfSpeech": null,
+          "meaning": "개가 좋아하는 행동을 나타내요",
+          "detail": "to fetch the ball 전체가 무엇을 좋아하는지 알려 줘요. 여기서는 fetching the ball로 바꿔도 뜻이 비슷해요.",
+          "example": "The dog loves fetching the ball.",
+          "indices": [8, 9, 10, 11]
+        }
+      ]
+    }
+  },
+  {
+    "id": "iQhJqQHMDx_ASZEsxZu8L",
+    "sentence": [
+      "The",
+      "dog",
+      ",",
+      "which",
+      "is",
+      "brown",
+      ",",
+      "loves",
+      "to",
+      "fetch",
+      "the",
+      "ball",
+      "."
+    ],
+    "language": "en",
+    "explanation": {
+      "translation": "The dog is brown and loves to run after the ball and bring it back.",
+      "words": [
+        {
+          "term": "fetch",
+          "ipa": "/fɛtʃ/",
+          "partOfSpeech": "verb",
+          "meaning": "go and get something",
+          "detail": "Fetch includes bringing the thing back. The dog runs to the ball and returns with it.",
+          "example": "Could you fetch my coat?",
+          "indices": [9]
+        }
+      ],
+      "expressions": [],
+      "grammar": [
+        {
+          "term": "Extra information with which",
+          "partOfSpeech": null,
+          "meaning": "The commas mark extra information",
+          "detail": "Which refers to the dog. Skip the words between the commas to see the main point about what the dog loves.",
+          "example": "The dog loves to fetch the ball.",
+          "indices": [3, 4, 5]
+        },
+        {
+          "term": "Love followed by to and a verb",
+          "partOfSpeech": null,
+          "meaning": "What does the dog love to do?",
+          "detail": "To fetch the ball answers that question. You can also say loves fetching the ball here.",
+          "example": "The dog loves fetching the ball.",
+          "indices": [8, 9, 10, 11]
+        }
+      ]
+    }
+  },
+  {
+    "id": "iQhJqQHMDx_ASZEsxZu8L",
+    "sentence": [
+      "The",
+      "dog",
+      ",",
+      "which",
+      "is",
+      "brown",
+      ",",
+      "loves",
+      "to",
+      "fetch",
+      "the",
+      "ball",
+      "."
+    ],
+    "language": "ja",
+    "explanation": {
+      "translation": "その犬は茶色い毛をしていて、ボールを取ってくるのが大好きだ。",
+      "words": [
+        {
+          "term": "fetch",
+          "ipa": "/fɛtʃ/",
+          "partOfSpeech": "動詞",
+          "meaning": "取ってくる",
+          "detail": "取りに行って、持って戻るところまで含みます。ここでは犬がボールをくわえて戻る様子です。",
+          "example": "Could you fetch my coat?",
+          "indices": [9]
+        }
+      ],
+      "expressions": [],
+      "grammar": [
+        {
+          "term": "補足説明の which",
+          "partOfSpeech": null,
+          "meaning": "コンマの間で毛色を補足する",
+          "detail": "which は The dog を指します。コンマで挟まれた部分を外すと、主語の The dog と動詞の loves がつながります。",
+          "example": "The dog loves to fetch the ball.",
+          "indices": [3, 4, 5]
+        },
+        {
+          "term": "love に続く不定詞",
+          "partOfSpeech": null,
+          "meaning": "犬が好きな行動を表す",
+          "detail": "to fetch the ball 全体が、何をするのが好きかを示します。ここでは fetching the ball と言い換えてもほぼ同じ意味です。",
+          "example": "The dog loves fetching the ball.",
+          "indices": [8, 9, 10, 11]
+        }
+      ]
+    }
+  },
+  {
+    "id": "iQhJqQHMDx_ASZEsxZu8L",
+    "sentence": [
+      "The",
+      "dog",
+      ",",
+      "which",
+      "is",
+      "brown",
+      ",",
+      "loves",
+      "to",
+      "fetch",
+      "the",
+      "ball",
+      "."
+    ],
+    "language": "zh-Hans",
+    "explanation": {
+      "translation": "那只狗毛色棕褐，特别喜欢把球叼回来。",
+      "words": [
+        {
+          "term": "fetch",
+          "ipa": "/fɛtʃ/",
+          "partOfSpeech": "动词",
+          "meaning": "去取来",
+          "detail": "fetch 既包括去拿，也包括带回来。这里指狗跑去捡球，再把球叼回来。",
+          "example": "Could you fetch my coat?",
+          "indices": [9]
+        }
+      ],
+      "expressions": [],
+      "grammar": [
+        {
+          "term": "非限制性关系从句",
+          "partOfSpeech": null,
+          "meaning": "两个逗号之间补充说明毛色",
+          "detail": "which 指代 The dog。去掉两个逗号之间的部分，主语 The dog 和动词 loves 就连起来了。",
+          "example": "The dog loves to fetch the ball.",
+          "indices": [3, 4, 5]
+        },
+        {
+          "term": "love 后接不定式",
+          "partOfSpeech": null,
+          "meaning": "说明狗喜欢做什么",
+          "detail": "to fetch the ball 整体说明狗喜欢的活动。这里换成 fetching the ball，意思也差不多。",
+          "example": "The dog loves fetching the ball.",
+          "indices": [8, 9, 10, 11]
+        }
+      ]
+    }
+  },
+  {
+    "id": "nCczMprOAbZ4O9HAFGDPL",
+    "sentence": [
+      "I",
+      "am",
+      "a",
+      "boy",
+      "who",
+      "likes",
+      "to",
+      "play",
+      "tennis",
+      "which",
+      "is",
+      "fun",
+      "."
+    ],
+    "language": "ko",
+    "explanation": {
+      "translation": "나는 테니스 치기를 좋아하는 소년이다. 테니스는 재미있다.",
+      "words": [
+        {
+          "term": "fun",
+          "ipa": "/fʌn/",
+          "partOfSpeech": "형용사",
+          "meaning": "재미있는, 즐거운",
+          "detail": "테니스를 하며 즐거움을 느낀다는 뜻이에요. 웃음을 자아낸다는 뜻으로는 보통 funny를 써요.",
+          "example": null,
+          "indices": [11]
+        }
+      ],
+      "expressions": [
+        {
+          "term": "play tennis",
+          "partOfSpeech": null,
+          "meaning": "테니스를 치다",
+          "detail": "play 뒤에 운동 종목을 붙일 때는 보통 관사를 쓰지 않아요. play soccer, play basketball도 마찬가지예요.",
+          "example": "We play tennis on Sundays.",
+          "indices": [7, 8]
+        }
+      ],
+      "grammar": [
+        {
+          "term": "who와 동사의 수 일치",
+          "partOfSpeech": null,
+          "meaning": "who는 a boy를 가리켜요",
+          "detail": "주절은 I am으로 시작하지만 관계절의 주어 who는 단수인 a boy를 받아요. 그래서 like에 -s를 붙여요.",
+          "example": null,
+          "indices": [4, 5, 6, 7, 8]
+        },
+        {
+          "term": "which가 가리키는 말",
+          "partOfSpeech": null,
+          "meaning": "which는 테니스가 재미있다는 뜻을 덧붙여요",
+          "detail": "바로 앞의 tennis를 가리키는 것으로 읽을 수 있어요. 테니스 치는 일 자체에 대한 소감을 덧붙일 때는 보통 which 앞에 쉼표를 써요.",
+          "example": "I like to play tennis, which is fun.",
+          "indices": [9, 10, 11]
+        }
+      ]
+    }
+  },
+  {
+    "id": "nCczMprOAbZ4O9HAFGDPL",
+    "sentence": [
+      "I",
+      "am",
+      "a",
+      "boy",
+      "who",
+      "likes",
+      "to",
+      "play",
+      "tennis",
+      "which",
+      "is",
+      "fun",
+      "."
+    ],
+    "language": "en",
+    "explanation": {
+      "translation": "I’m a boy who enjoys playing tennis. I think it’s fun.",
+      "words": [
+        {
+          "term": "fun",
+          "ipa": "/fʌn/",
+          "partOfSpeech": "adjective",
+          "meaning": "enjoyable",
+          "detail": "Fun describes something you enjoy. Funny often describes something that makes you laugh.",
+          "example": null,
+          "indices": [11]
+        }
+      ],
+      "expressions": [
+        {
+          "term": "play tennis",
+          "partOfSpeech": null,
+          "meaning": "take part in a game of tennis",
+          "detail": "Use the sport’s name directly after play. You can also say play soccer or play basketball.",
+          "example": "We play tennis on Sundays.",
+          "indices": [7, 8]
+        }
+      ],
+      "grammar": [
+        {
+          "term": "Why who takes likes",
+          "partOfSpeech": null,
+          "meaning": "Who refers to a boy",
+          "detail": "The sentence starts with I am, but who points back to one boy. Think “the boy likes” to see why likes ends in -s.",
+          "example": null,
+          "indices": [4, 5, 6, 7, 8]
+        },
+        {
+          "term": "What which refers to",
+          "partOfSpeech": null,
+          "meaning": "Which can point back to tennis",
+          "detail": "The writer seems to mean that tennis is fun. To add a comment about playing tennis as a whole, you would usually put a comma before which.",
+          "example": "I like to play tennis, which is fun.",
+          "indices": [9, 10, 11]
+        }
+      ]
+    }
+  },
+  {
+    "id": "nCczMprOAbZ4O9HAFGDPL",
+    "sentence": [
+      "I",
+      "am",
+      "a",
+      "boy",
+      "who",
+      "likes",
+      "to",
+      "play",
+      "tennis",
+      "which",
+      "is",
+      "fun",
+      "."
+    ],
+    "language": "ja",
+    "explanation": {
+      "translation": "僕はテニスをするのが好きな男の子だ。テニスは楽しい。",
+      "words": [
+        {
+          "term": "fun",
+          "ipa": "/fʌn/",
+          "partOfSpeech": "形容詞",
+          "meaning": "楽しい",
+          "detail": "テニスをして楽しいという意味です。笑いを誘うおもしろさには、よく funny を使います。",
+          "example": null,
+          "indices": [11]
+        }
+      ],
+      "expressions": [
+        {
+          "term": "play tennis",
+          "partOfSpeech": null,
+          "meaning": "テニスをする",
+          "detail": "play の後にスポーツ名を置くときは、通常は冠詞をつけません。play soccer や play basketball も同じです。",
+          "example": "We play tennis on Sundays.",
+          "indices": [7, 8]
+        }
+      ],
+      "grammar": [
+        {
+          "term": "who と動詞の一致",
+          "partOfSpeech": null,
+          "meaning": "who は a boy を指す",
+          "detail": "文は I am で始まりますが、関係節の主語 who が指すのは単数の a boy です。そのため like に -s がつきます。",
+          "example": null,
+          "indices": [4, 5, 6, 7, 8]
+        },
+        {
+          "term": "which が指すもの",
+          "partOfSpeech": null,
+          "meaning": "which はテニスを指すと読める",
+          "detail": "テニスが楽しいという意味に読めます。テニスをすること全体への感想を付け加えるときは、通常 which の前にコンマを置きます。",
+          "example": "I like to play tennis, which is fun.",
+          "indices": [9, 10, 11]
+        }
+      ]
+    }
+  },
+  {
+    "id": "nCczMprOAbZ4O9HAFGDPL",
+    "sentence": [
+      "I",
+      "am",
+      "a",
+      "boy",
+      "who",
+      "likes",
+      "to",
+      "play",
+      "tennis",
+      "which",
+      "is",
+      "fun",
+      "."
+    ],
+    "language": "zh-Hans",
+    "explanation": {
+      "translation": "我是个喜欢打网球的男孩。网球很有趣。",
+      "words": [
+        {
+          "term": "fun",
+          "ipa": "/fʌn/",
+          "partOfSpeech": "形容词",
+          "meaning": "有趣的，令人愉快的",
+          "detail": "这里说打网球让人感到快乐。如果想说某件事让人发笑，通常用 funny。",
+          "example": null,
+          "indices": [11]
+        }
+      ],
+      "expressions": [
+        {
+          "term": "play tennis",
+          "partOfSpeech": null,
+          "meaning": "打网球",
+          "detail": "play 后接球类运动名称时通常不加冠词。play soccer 和 play basketball 也是如此。",
+          "example": "We play tennis on Sundays.",
+          "indices": [7, 8]
+        }
+      ],
+      "grammar": [
+        {
+          "term": "who 与动词的数",
+          "partOfSpeech": null,
+          "meaning": "who 指代 a boy",
+          "detail": "虽然主句以 I am 开头，但关系从句的主语 who 指的是单数的 a boy，所以 like 要加 -s。",
+          "example": null,
+          "indices": [4, 5, 6, 7, 8]
+        },
+        {
+          "term": "which 的指代",
+          "partOfSpeech": null,
+          "meaning": "which 可以指前面的 tennis",
+          "detail": "这句话可以理解为网球这项运动很有趣。如果是对打网球这件事补充一句感想，通常会在 which 前加逗号。",
+          "example": "I like to play tennis, which is fun.",
+          "indices": [9, 10, 11]
+        }
+      ]
+    }
+  }
+]

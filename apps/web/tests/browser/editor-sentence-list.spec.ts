@@ -335,10 +335,16 @@ test('saved sample tags only follow the original token sequence', async ({ page,
   const secondLink = list.getByRole('link', { name: /^The idea that she proposed/ });
   const subjects = structure.locator('[data-constituent-label="subject"]');
   await expect(structure.getByText('Global', { exact: true })).toBeVisible();
+  await structure.getByRole('button', { name: 'Plain English', exact: true }).click();
+  const translation = structure.getByText(
+    'Global warming is a serious problem we need to deal with right away.',
+  );
+  await expect(translation).toBeVisible();
   await addSubjectTag(page, isMobile);
   await save.click();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(save).toBeDisabled();
+  await expect(translation).toBeVisible();
 
   if (isMobile) await openList.tap();
   await secondLink.click();

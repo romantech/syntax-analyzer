@@ -6,6 +6,9 @@ import {
 } from 'syntax-analyzer-shared/analysis-limits.js';
 import type { Plugin, PreviewServer, ViteDevServer } from 'vite';
 import analyticsPolicy from '../../../api/analytics-policy.js';
+import sampleExplanations from '../../api/data/editor-sample-explanations.json' with {
+  type: 'json',
+};
 import editorSamples from '../../api/data/editor-samples.json' with { type: 'json' };
 
 import { generateNumberID } from '../src/base/utils/identifier.ts';
@@ -24,50 +27,6 @@ import { isLanguage } from '../src/i18n/languages.ts';
 const relativeClauseSample = editorSamples.find(
   ({ id }) => id === '06Y2m64EK_Ti554mgq8An',
 ) as TAnalysis;
-
-const sampleExplanation: Explanation = {
-  translation: '그녀가 제안한 아이디어는 참신했다.',
-  words: [
-    {
-      term: 'propose',
-      ipa: '/prəˈpoʊz/',
-      partOfSpeech: '동사',
-      meaning: '제안하다',
-      detail: 'proposed는 propose의 과거형이에요. 제안한 대상은 앞에 나온 the idea예요.',
-      indices: [4],
-      example: null,
-    },
-    {
-      term: 'innovative',
-      ipa: '/ˈɪnəˌveɪtɪv/',
-      partOfSpeech: '형용사',
-      meaning: '참신한, 혁신적인',
-      detail: 'was 뒤에서 아이디어가 기존 방식과 달리 새롭다는 점을 설명해요.',
-      indices: [6],
-      example: null,
-    },
-  ],
-  expressions: [
-    {
-      term: 'propose an idea',
-      partOfSpeech: '표현',
-      meaning: '아이디어를 제시하다',
-      detail: '관계절을 쓰면서 idea와 proposed가 떨어져 있어요.',
-      example: 'She proposed the idea.',
-      indices: [1, 4],
-    },
-  ],
-  grammar: [
-    {
-      term: '목적격 관계대명사',
-      partOfSpeech: null,
-      meaning: 'that은 생략할 수 있어요',
-      detail: 'that she proposed는 앞의 the idea를 꾸며요. that은 proposed의 목적어예요.',
-      example: 'The idea she proposed was innovative.',
-      indices: [2, 3, 4],
-    },
-  ],
-};
 
 const sampleSentences = [
   tokenJoiner(relativeClauseSample.sentence).trim(),
@@ -116,6 +75,7 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => {
           'GET /api/analyzer/remaining-counts',
           'GET /api/analyzer/random-sentences',
           'GET /api/editor/samples',
+          'GET /api/editor/sample-explanation',
           'POST /api/analyzer/explanation',
           'POST /api/analyzer',
         ].includes(route)
@@ -147,6 +107,20 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => {
       }
       if (route === 'GET /api/editor/samples') return send(200, editorSamples);
       if (scenario === 'error') return fail(500, 'Mock API error.');
+
+      if (route === 'GET /api/editor/sample-explanation') {
+        const id = url.searchParams.get('id');
+        const language = url.searchParams.get('language');
+        if (!id || !/^[\w-]{21}$/.test(id) || !language || !isLanguage(language))
+          return fail(400, 'Invalid sample explanation request.');
+        const sample = editorSamples.find((entry) => entry.id === id);
+        const record = sampleExplanations.find(
+          (entry) => entry.id === id && entry.language === language,
+        );
+        if (!record || JSON.stringify(record.sentence) !== JSON.stringify(sample?.sentence))
+          return fail(404, 'Sample explanation not found.');
+        return send(200, record);
+      }
 
       if (route === 'GET /api/analyzer/random-sentences') {
         const count = Number(url.searchParams.get('sent_count') ?? DEFAULT_PICKER_COUNT);
@@ -199,7 +173,12 @@ export const mockAnalyzer = (scenario = 'success'): Plugin => {
           return fail(400, 'Invalid language.');
         if (!counts.explanation) return fail(400, 'No remaining request count available.');
         balances.explanation--;
-        if (matchesSample && language === 'ko') return send(200, sampleExplanation);
+        if (matchesSample && language === 'ko') {
+          const record = sampleExplanations.find(
+            (entry) => entry.id === relativeClauseSample.id && entry.language === language,
+          );
+          if (record) return send(200, record.explanation);
+        }
         return send(200, {
           translation: `[Mock · ${language}] ${tokenJoiner(sentence)}`,
           words: [],

@@ -1180,21 +1180,26 @@ test('scroll depth tracks home main container, analyzer window, and mobile edito
   await page.route('**/api/analyzer/remaining-counts', (route) =>
     route.fulfill({ json: { analysis: 10, random_sentence: 10, explanation: 10 } }),
   );
-  await page.route('**/api/analyzer/explanation', (route) =>
+  await page.route('**/api/editor/sample-explanation?*', (route) =>
     route.fulfill({
       json: {
-        translation: 'The idea she proposed was innovative.',
-        words: Array.from({ length: 12 }, (_, index) => ({
-          term: `word${index + 1}`,
-          ipa: '/wɜːrd/',
-          partOfSpeech: 'noun',
-          meaning: `meaning ${index + 1}`,
-          detail: `Detailed explanation line ${index + 1} to make the explanation region taller.`,
-          indices: [0],
-          example: `Example sentence number ${index + 1}.`,
-        })),
-        expressions: [],
-        grammar: [],
+        id: editorSamples[0].id,
+        sentence: editorSamples[0].sentence,
+        language: 'en',
+        explanation: {
+          translation: 'Global warming needs our attention.',
+          words: Array.from({ length: 12 }, (_, index) => ({
+            term: `word${index + 1}`,
+            ipa: '/wɜːrd/',
+            partOfSpeech: 'noun',
+            meaning: `meaning ${index + 1}`,
+            detail: `Detailed explanation line ${index + 1} to make the explanation region taller.`,
+            indices: [0],
+            example: `Example sentence number ${index + 1}.`,
+          })),
+          expressions: [],
+          grammar: [],
+        },
       },
     }),
   );
@@ -1272,7 +1277,7 @@ test('scroll depth tracks home main container, analyzer window, and mobile edito
   await page.setViewportSize({ width: 375, height: 667 });
   const sentenceRegion = page.getByRole('region', { name: 'Sentence structure' });
   await expect(sentenceRegion).toContainText('Global');
-  await page.getByRole('button', { name: 'Explain with AI' }).click();
+  await page.getByRole('button', { name: 'Notes', exact: true }).click();
   await expect(page.getByText('word12')).toBeVisible();
   const regionMetrics = await sentenceRegion.evaluate((el) => ({
     scrollTop: el.scrollTop,
