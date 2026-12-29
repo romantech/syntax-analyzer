@@ -1,16 +1,18 @@
 # 文の構成要素
 
+[한국어](syntax-tags.md) · [English](syntax-tags.en.md) · [简体中文](syntax-tags.zh-Hans.md) · [日本語](syntax-tags.ja.md)
+
 AI分析と構文エディターでは、次のタグを使って英文の構造を示します。
 
 ## タグの表示方法
 
 - **タグの説明：** タグの選択リストと文中に各タグの説明を表示します。
 - **略称：** タグ名を略称で表示し、説明には正式名称も表示します。
-- **詳細タグ：** タグの横にある矢印で、下位のタグを展開したり折りたたんだりできます。
+- **詳細タグ：** タグの横にある矢印で下位のタグを展開したり折りたたんだりでき、**すべてのタグを展開** で文中の下位タグをまとめて表示することもできます。
 
 ## タグ一覧
 
-表の「種類」は各タグの基本タイプです。主語など、基本タイプが `token` のタグが複数の単語にまたがる場合、分析結果では `token-group` と表示されます。
+表の「種類」はエディターの分類（`一般`→`token`、`句`→`phrase`、`節`→`clause`）に対応する基本タイプです。主語など、基本タイプが `token` のタグが複数の単語にまたがる場合、分析結果では `token-group` と表示されます。
 
 | ラベル         | 略称       | 種類     | 説明                                                   |
 | :------------- | :--------- | :------- | :----------------------------------------------------- |
@@ -84,6 +86,16 @@ AI分析と構文エディターでは、次のタグを使って英文の構造
 ### 主語と名詞句
 
 `The volunteers will pack lunches together tomorrow.` では、`The volunteers` 全体が主語です。主語タグを展開すると、`The volunteers` に `名詞句`、`The` に `限定詞` のタグが表示されます。
+
+### 連続する文の主語と目的語
+
+> Money played a part in their decision to get divorced. It had an influence on their decision to split up.
+
+- `Money` と `It` はそれぞれ1語の主語なので、`主語` のみを表示し `名詞句` は省略します。
+- 慣用表現 `play a part in` では `a part` が `目的語` になり、`in their decision to get divorced` は別の `前置詞句` として表示します。
+- `influence on` の `on` 以下は影響の対象を表すため名詞句に含め、`an influence on their decision to split up` 全体を `目的語` とします。
+- ここでの `get divorced` は状態の変化とみなし、`divorced` に `形容詞` と `主格補語` を付けます。`get arrested by police` のように動作が明確な受動態では、`arrested` に `動詞` と `過去分詞` を付けます。
+- `to split up` は `不定詞句` です。句動詞 `split up` を一つの `動詞` としてまとめ、`up` に個別のタグは付けません。
 
 ### 動詞句と主格補語
 

@@ -9,6 +9,7 @@ Syntax Analyzer is a web app that automatically analyzes English sentence struct
 - [Open the app](https://syntax-analyzer.romantech.net/)
 - [API reference](apps/api/README.md)
 - [Local development and API change guide](docs/api-integration.md)
+- [Product analytics (PostHog) operations guide](docs/product-analytics.md)
 
 ## Contents
 

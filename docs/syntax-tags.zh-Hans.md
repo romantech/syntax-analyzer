@@ -1,16 +1,18 @@
 # 句子成分列表
 
+[한국어](syntax-tags.md) · [English](syntax-tags.en.md) · [简体中文](syntax-tags.zh-Hans.md) · [日本語](syntax-tags.ja.md)
+
 AI 分析和句法编辑器使用以下标签来展示英语句子的结构。
 
 ## 标签显示方式
 
 - **标签说明：** 在标签选择列表和句子中显示各个标签的说明。
 - **缩写：** 以缩写形式显示标签名称，说明中也会显示全称。
-- **详细标签：** 点击标签旁的箭头可展开或收起下级标签。
+- **详细标签：** 点击标签旁的箭头可展开或收起下级标签，也可以选择 **展开所有标签** 一次展开句中的全部下级标签。
 
 ## 标签列表
 
-表中的“类型”是各标签的基本类型。主语等基本类型为 `token` 的标签跨越多个单词时，分析结果中的类型显示为 `token-group`。
+表中的“类型”对应编辑器中的分类（`常用`→`token`、`短语`→`phrase`、`从句和分句`→`clause`）。主语等基本类型为 `token` 的标签跨越多个单词时，分析结果中的类型显示为 `token-group`。
 
 | 标签           | 缩写       | 类型     | 说明                                             |
 | :------------- | :--------- | :------- | :----------------------------------------------- |
@@ -84,6 +86,16 @@ AI 分析和句法编辑器使用以下标签来展示英语句子的结构。
 ### 主语和名词短语
 
 在 `The volunteers will pack lunches together tomorrow.` 中，整个 `The volunteers` 是主语。展开主语标签后，可以看到 `The volunteers` 上的 `名词短语` 标签和 `The` 上的 `限定词` 标签。
+
+### 连续句子中的主语和宾语
+
+> Money played a part in their decision to get divorced. It had an influence on their decision to split up.
+
+- `Money` 和 `It` 都是单词主语，因此只标注 `主语`，省略 `名词短语`。
+- 在固定搭配 `play a part in` 中，`a part` 是 `宾语`，`in their decision to get divorced` 单独标为 `介词短语`。
+- 在 `influence on` 中，`on` 引导的短语说明影响的对象，因此归入名词短语内部，将 `an influence on their decision to split up` 整体标为 `宾语`。
+- 这里的 `get divorced` 视为状态变化，给 `divorced` 标注 `形容词` 和 `主语补足语`。在 `get arrested by police` 这类动作明确的被动语态中，给 `arrested` 标注 `动词` 和 `过去分词`。
+- `to split up` 是 `不定式短语`。短语动词 `split up` 合并标为一个 `动词`，不为 `up` 单独添加标签。
 
 ### 动词短语和主语补足语
 

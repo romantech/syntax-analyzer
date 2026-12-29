@@ -1,16 +1,18 @@
 # Sentence Constituents
 
+[한국어](syntax-tags.md) · [English](syntax-tags.en.md) · [简体中文](syntax-tags.zh-Hans.md) · [日本語](syntax-tags.ja.md)
+
 AI analysis and the syntax editor use the following tags to show how English sentences are structured.
 
 ## Tag display
 
 - **Tag descriptions:** Show what each tag means in the tag picker and in the sentence.
 - **Abbreviations:** Show shortened tag names and include the full names in the descriptions.
-- **Detailed tags:** Use the arrow next to a tag to expand or collapse its nested tags.
+- **Detailed tags:** Use the arrow next to a tag to expand or collapse its nested tags, or select **Expand all tags** to show every nested tag in the sentence.
 
 ## Tag list
 
-The table shows each tag’s base type. When a tag with the base type `token`, such as a subject, spans multiple words, the analysis shows its type as `token-group`.
+The table shows each tag’s base type corresponding to the editor tag groups (`General` → `token`, `Phrases` → `phrase`, `Clauses` → `clause`). When a tag with the base type `token`, such as a subject, spans multiple words, the analysis shows its type as `token-group`.
 
 | Label                 | Abbreviation | Type     | Description                                                                                      |
 | :-------------------- | :----------- | :------- | :----------------------------------------------------------------------------------------------- |
@@ -84,6 +86,16 @@ In `Leo has noticed a sign that points to the station.`, select **Expand all tag
 ### Subjects and noun phrases
 
 In `The volunteers will pack lunches together tomorrow.`, the entire phrase `The volunteers` is the subject. Expand the subject tag to see `Noun phrase` on `The volunteers` and `Determiner` on `The`.
+
+### Subjects and objects across consecutive sentences
+
+> Money played a part in their decision to get divorced. It had an influence on their decision to split up.
+
+- `Money` and `It` are single-word subjects, so each receives only the `Subject` tag without `Noun phrase`.
+- In the idiom `play a part in`, `a part` is the `Object`, and `in their decision to get divorced` is a separate `Prepositional phrase`.
+- In `influence on`, the `on` phrase specifies what is influenced, so it stays inside the noun phrase and `an influence on their decision to split up` is tagged as a single `Object`.
+- `get divorced` is treated as a change of state, so `divorced` takes `Adjective` and `Subject complement`. In a clear event passive such as `get arrested by police`, `arrested` takes `Verb` and `Past participle`.
+- `to split up` is an `Infinitive phrase`. The phrasal verb `split up` is grouped as a single `Verb`, without a separate tag on `up`.
 
 ### Verb phrases and subject complements
 

@@ -9,6 +9,7 @@ Syntax Analyzer 是一款可自动分析英语句子结构并编辑分析结果�
 - [打开应用](https://syntax-analyzer.romantech.net/)
 - [API 文档](apps/api/README.md)
 - [本地开发与 API 变更指南](docs/api-integration.md)
+- [产品分析（PostHog）运营指南](docs/product-analytics.md)
 
 ## 目录
 
