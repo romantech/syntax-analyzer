@@ -6,19 +6,21 @@ import { robotsRouter } from '@/routes/robots';
 import { throwCustomError } from '@/utils/customError';
 import { getTrustedClientIp } from '@/utils/getTrustedClientIp';
 import { analyzerRouter } from './analyzer';
-import { createEditorSamplesHandler } from './editorSamples';
+import {
+  createEditorSamplesHandler,
+  createSampleExplanationHandler,
+} from './editorSamples';
 import { createReadinessHandler, healthRouter } from './health';
 
 export const setupRoutes = (
   app: Application,
-  redis: Pick<Redis, 'hgetall' | 'ping' | 'status'>,
+  redis: Pick<Redis, 'hget' | 'hgetall' | 'ping' | 'status'>,
 ) => {
   app.use(ignoreFavicon);
   app.use(robotsRouter);
   app.use('/', healthRouter);
   app.get('/ready', createReadinessHandler(redis));
-  app.get(
-    '/editor/samples',
+  const sampleLimit = () =>
     rateLimit({
       windowMs: 60_000,
       limit: 60,
@@ -29,8 +31,12 @@ export const setupRoutes = (
         res.set('Cache-Control', 'no-store');
         throwCustomError('Too many sample requests.', 429);
       },
-    }),
-    createEditorSamplesHandler(redis),
+    });
+  app.get('/editor/samples', sampleLimit(), createEditorSamplesHandler(redis));
+  app.get(
+    '/editor/sample-explanation',
+    sampleLimit(),
+    createSampleExplanationHandler(redis),
   );
   app.use('/analyzer', analyzerRouter);
 };

@@ -161,7 +161,7 @@ test('explanation underline follows the selected tab in both motion modes', asyn
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/editor/sample/1');
   const region = page.getByRole('region', { name: '구문 문장' });
-  await region.getByRole('button', { name: 'AI 번역과 해설 보기' }).click();
+  await region.getByRole('button', { name: '해설', exact: true }).click();
   const words = region.getByRole('tab', { name: /단어/ });
   const phrases = region.getByRole('tab', { name: /표현/ });
   const grammar = region.getByRole('tab', { name: /문법/ });

@@ -10,6 +10,7 @@ const loggedPaths = new Set([
   '/analyzer/random-sentences',
   '/analyzer/remaining-counts',
   '/editor/samples',
+  '/editor/sample-explanation',
   '/favicon.ico',
   '/health',
   '/ready',

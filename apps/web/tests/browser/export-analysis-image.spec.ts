@@ -3,8 +3,6 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 import { SYNTAX_CONSTITUENTS } from 'syntax-analyzer-shared/syntax-constituents.js';
 import type { TAnalysis, TSegment } from '../../src/features/syntax-editor/types/analysis';
 
-const explanationEndpoint = '**/api/analyzer/explanation';
-
 let nextId = 0;
 
 function segment(
@@ -150,18 +148,7 @@ test('exports analysis image with theme, wrapping, and translation options', asy
   isMobile,
 }) => {
   if (!isMobile) await page.setViewportSize({ width: 1280, height: 850 });
-  const translation = '지구 온난화는 즉각적인 관심이 필요한 중요한 문제입니다.';
-  await page.route(explanationEndpoint, (route) =>
-    route.fulfill({
-      json: {
-        translation,
-        words: [],
-        expressions: [],
-        grammar: [],
-      },
-    }),
-  );
-
+  const translation = '지구 온난화는 우리가 당장 관심을 기울여야 할 중요한 문제다.';
   // Sample 0 is a longer sentence that wraps in wrap mode and stretches in single-line mode.
   await page.goto('/editor/sample/0');
   const region = page.getByRole('region', { name: '구문 문장' });
@@ -169,7 +156,7 @@ test('exports analysis image with theme, wrapping, and translation options', asy
   expect(await region.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
 
   // Open translation so it defaults to included in the export overlay.
-  await region.getByRole('button', { name: 'AI 번역과 해설 보기' }).click();
+  await region.getByRole('button', { name: '문장 번역', exact: true }).click();
   await expect(region.getByText(translation)).toBeVisible();
 
   const { dialog, canvas } = await openExportOverlay(page);

@@ -166,6 +166,7 @@ export default interface Resources {
       "open": "AI 번역과 해설 보기",
       "readError": "저장된 번역과 해설을 불러오지 못했어요.",
       "remaining": "남은 해설 횟수 {{remaining}}회",
+      "sampleReadError": "샘플 문장의 번역과 해설을 불러오지 못했어요.",
       "saveError": "이 브라우저에 번역과 해설을 저장하지 못했어요.",
       "translation": "문장 번역",
       "translationBadge": "Translated",

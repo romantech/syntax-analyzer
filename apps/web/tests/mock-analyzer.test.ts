@@ -29,6 +29,21 @@ test('목 API는 요청한 문장과 분석 토큰을 반환하고 성공한 요
 
   const remaining = async () => (await fetch(`${base}api/analyzer/remaining-counts`)).json();
   const before = await remaining();
+  const catalog = await fetch(`${base}api/editor/samples`);
+  assert.deepEqual(await catalog.json(), editorSamples);
+  for (const { id, sentence } of editorSamples) {
+    for (const language of ['ko', 'en', 'ja', 'zh-Hans']) {
+      const response = await fetch(
+        `${base}api/editor/sample-explanation?id=${id}&language=${language}`,
+      );
+      assert.equal(response.status, 200);
+      const record = await response.json();
+      assert.deepEqual(record.sentence, sentence);
+      assert.equal(record.language, language);
+      assert.ok(record.explanation.translation);
+    }
+  }
+  assert.deepEqual(await remaining(), before);
   const invalid = await fetch(`${base}api/analyzer/random-sentences?sent_count=6`);
   assert.equal(invalid.status, 400);
   assert.deepEqual(await remaining(), before);

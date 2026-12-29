@@ -164,6 +164,7 @@
     "open": "Explain with AI",
     "readError": "Couldn't load saved explanations.",
     "remaining": "Explanations left: {{remaining}}",
+    "sampleReadError": "Couldn’t load the notes and plain English version for this sample.",
     "saveError": "Couldn't save this explanation in your browser.",
     "translation": "Plain English",
     "translationBadge": "Plain English",

@@ -42,14 +42,15 @@ export default function SentenceExplanation({
   const [showTranslation, setShowTranslation] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const { data, saved, request } = useExplanation(analysis, getActiveLanguage(i18n));
-  const maskContent = analysis.source === 'user';
+  const isSample = analysis.source === 'sample';
+  const maskContent = !isSample;
   const hasDetails = !!data && hasExplanationDetails(data);
   const notesOpen = hasDetails && showNotes;
   const anyOpen = !!data && (showTranslation || notesOpen);
   const counts = useRemainingCountQuery({
     enabled: canRequest && saved.isSuccess && (!data || request.isSuccess),
   });
-  const remaining = counts.data?.explanation;
+  const remaining = isSample ? undefined : counts.data?.explanation;
   const isFetching = saved.isFetching || request.isFetching;
   const exhausted = !data && !saved.isError && remaining === 0;
   const failed = !data && (saved.isError || request.isError || counts.isError);
@@ -68,14 +69,15 @@ export default function SentenceExplanation({
     [onTranslationStateChange],
   );
 
-  const showExplanation = Boolean(
+  const showActions = Boolean(
     data ||
       (canRequest &&
         !saved.isPending &&
         // Older API deployments do not yet support explanations.
         (saved.isError || !counts.data || remaining !== undefined)),
   );
-  if (!showExplanation && !exportAction) return null;
+  const showError = failed && !isFetching && (showActions || isSample);
+  if (!showActions && !showError && !exportAction) return null;
 
   const fetchExplanation = async () => {
     // Check for results saved in another tab before spending a credit.
@@ -106,7 +108,7 @@ export default function SentenceExplanation({
       overflowWrap="anywhere"
     >
       <Flex align="center" justify="space-between" flexWrap="wrap" gapX={4}>
-        {showExplanation && (
+        {showActions && (
           <Flex align="center" flexWrap="wrap" gapX={4} order={1}>
             <Button
               variant="plain"
@@ -155,7 +157,7 @@ export default function SentenceExplanation({
             )}
           </Flex>
         )}
-        {showExplanation &&
+        {showActions &&
           (!data || request.isSuccess) &&
           !saved.isError &&
           remaining !== undefined && (
@@ -176,35 +178,35 @@ export default function SentenceExplanation({
           </Flex>
         )}
       </Flex>
-      {showExplanation &&
-        (exhausted ? (
-          <UsageLimitMessage feature="explanation" />
-        ) : (
-          failed &&
-          !isFetching && (
-            <Flex align="center" gap={2} flexWrap="wrap">
-              <Text role="alert" fontSize="sm" color="fg.error">
-                {saved.isError
+      {showActions && exhausted ? (
+        <UsageLimitMessage feature="explanation" />
+      ) : (
+        showError && (
+          <Flex align="center" gap={2} flexWrap="wrap">
+            <Text role="alert" fontSize="sm" color="fg.error">
+              {isSample
+                ? t('explanation.sampleReadError')
+                : saved.isError
                   ? t('explanation.readError')
                   : counts.isError
                     ? t('analyzer.quotaError')
                     : t('common.requestError')}
-              </Text>
-              <Button
-                size="sm"
-                minH={11}
-                variant="ghost"
-                onClick={() => {
-                  if (saved.isError) void saved.refetch();
-                  else if (counts.isError) void counts.refetch();
-                  else void fetchExplanation();
-                }}
-              >
-                {t('common.tryAgain')}
-              </Button>
-            </Flex>
-          )
-        ))}
+            </Text>
+            <Button
+              size="sm"
+              minH={11}
+              variant="ghost"
+              onClick={() => {
+                if (saved.isError) void saved.refetch();
+                else if (counts.isError) void counts.refetch();
+                else void fetchExplanation();
+              }}
+            >
+              {t('common.tryAgain')}
+            </Button>
+          </Flex>
+        )
+      )}
       {data && request.isSuccess && remaining === 0 && (
         <UsageLimitMessage feature="explanation" result />
       )}

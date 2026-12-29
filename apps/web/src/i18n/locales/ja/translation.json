@@ -164,6 +164,7 @@
     "open": "AI翻訳と解説を見る",
     "readError": "保存済みの翻訳と解説を読み込めませんでした。",
     "remaining": "解説の残り回数 {{remaining}}回",
+    "sampleReadError": "サンプル文の翻訳と解説を読み込めませんでした。",
     "saveError": "このブラウザーに翻訳と解説を保存できませんでした。",
     "translation": "文の翻訳",
     "translationBadge": "Translated",

@@ -15,7 +15,16 @@ Readiness responses are served with `Cache-Control: no-store`.
 
 `GET /editor/samples` is a public read-only endpoint. HTTP 200 returns [`TAnalysis` objects](#analysis-response-format) in display order, with ties broken by ID. Each sample has `source: "sample"` and a stable ID. An empty catalog returns `[]`. If the catalog is unavailable or contains an invalid sample, the endpoint returns HTTP 503 with `{"status":"error","message":"Editor samples are unavailable."}`. Responses use `Cache-Control: no-store`.
 
-The endpoint allows 60 requests per minute per client IP per API instance, grouping IPv6 clients by /56. Requests over the limit return HTTP 429 with `Retry-After`.
+The list and detail endpoints each allow 60 requests per minute per client IP per API instance, grouping IPv6 clients by /56. Requests over the limit return HTTP 429 with `Retry-After`.
+
+### Read a sample explanation
+
+`GET /editor/sample-explanation?id=06Y2m64EK_Ti554mgq8An&language=ko` reads a single reviewed entry. It is public, uses `Cache-Control: no-store` and never invokes a model or consumes analyzer quota. The list omits explanation bodies.
+
+- HTTP 200 returns `{ id, sentence, language, explanation }`. The token array matches the current sample. The nested [explanation](#explain-a-sentence) has the same format and token validation as the generated result. Check the ID, language and exact tokens against the open editor before displaying it.
+- HTTP 400 indicates an invalid 21-character sample ID or an unsupported language. Supported languages are `ko`, `en`, `ja` and `zh-Hans`.
+- HTTP 404 indicates a missing sample, missing explanation or a mismatch between the stored entry and the requested sample or language.
+- HTTP 503 indicates a Redis read failure, malformed data or invalid explanation indices.
 
 ### Configure analyzer models
 
