@@ -12,7 +12,17 @@ import {
   Switch,
   Text,
 } from '@chakra-ui/react';
-import { Download, ImageDown, Moon, MoveHorizontal, Share2, Sun, WrapText, X } from 'lucide-react';
+import {
+  Download,
+  ImageDown,
+  type LucideIcon,
+  Moon,
+  MoveHorizontal,
+  Share2,
+  Sun,
+  WrapText,
+  X,
+} from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,14 +43,22 @@ import {
   type ExportImageLayoutMode,
   type ExportImageTheme,
 } from '@/features/syntax-editor/helpers/export-image-layout';
-import type { getOverviewDetails } from '@/features/syntax-editor/helpers/overview-details';
+import {
+  areAllOverviewTagsVisible,
+  getOverviewDetails,
+} from '@/features/syntax-editor/helpers/overview-details';
 import type { TAnalysis, TSegment } from '@/features/syntax-editor/types/analysis';
 import { showToast } from '@/lib/toast';
+
+type TagMode = 'current' | 'collapsed' | 'expanded';
+type OverviewDetails = ReturnType<typeof getOverviewDetails>;
 
 interface ExportImageControlProps {
   analysis: TAnalysis;
   segment: TSegment;
-  overviewDetails: ReturnType<typeof getOverviewDetails> | undefined;
+  overviewDetails?: OverviewDetails;
+  overviewBaseline?: OverviewDetails;
+  allTagsVisible: boolean;
   showFullTagNames: boolean;
   disabled: boolean;
   isTapMode: boolean;
@@ -70,7 +88,6 @@ const SEGMENT_GROUP_STYLES = {
 } as const;
 
 const SEGMENT_ITEM_STYLES = {
-  px: 3,
   gap: 1.5,
   fontWeight: 'medium',
   color: 'fg.muted',
@@ -94,10 +111,60 @@ const PRIMARY_TEAL_BUTTON_STYLES = {
   _dark: { bg: 'teal.accent', color: 'teal.950', _hover: { bg: 'teal.400' } },
 };
 
+function ExportOptionGroup<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  isTapMode,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string; icon?: LucideIcon }[];
+  onChange: (value: T) => void;
+  isTapMode: boolean;
+}) {
+  const labelId = useId();
+  return (
+    <Stack gap={1.5}>
+      <Text id={labelId} fontSize="xs" fontWeight="semibold" color="fg.muted">
+        {label}
+      </Text>
+      <SegmentGroup.Root
+        size="sm"
+        aria-labelledby={labelId}
+        value={value}
+        onValueChange={({ value }) => {
+          const option = options.find((option) => option.value === value);
+          if (option) onChange(option.value);
+        }}
+        {...SEGMENT_GROUP_STYLES}
+      >
+        <SegmentGroup.Indicator />
+        {options.map(({ value, label, icon }) => (
+          <SegmentGroup.Item
+            key={value}
+            value={value}
+            h={isTapMode ? 9 : 8}
+            {...SEGMENT_ITEM_STYLES}
+            px={options.length === 3 ? 2 : 3}
+          >
+            {icon && <Icon as={icon} boxSize={3.5} aria-hidden />}
+            <SegmentGroup.ItemText>{label}</SegmentGroup.ItemText>
+            <SegmentGroup.ItemHiddenInput />
+          </SegmentGroup.Item>
+        ))}
+      </SegmentGroup.Root>
+    </Stack>
+  );
+}
+
 export default function ExportImageControl({
   analysis,
   segment,
   overviewDetails,
+  overviewBaseline,
+  allTagsVisible,
   showFullTagNames,
   disabled,
   isTapMode,
@@ -114,19 +181,41 @@ export default function ExportImageControl({
   const [includeTranslation, setIncludeTranslation] = useState(false);
   const [dimensions, setDimensions] = useState<RenderedImageDimensions | null>(null);
   const [activeAction, setActiveAction] = useState<'download' | 'share' | null>(null);
-  const themeLabelId = useId();
-  const layoutLabelId = useId();
+  const [tagMode, setTagMode] = useState<TagMode>('current');
 
   const hasTranslation = Boolean(translation?.trim());
   const canShare = isTapMode && canShareImageFile();
   const isUserSentence = analysis.source === 'user';
 
+  const initialTagMode = useMemo(() => {
+    if (
+      !overviewBaseline ||
+      !overviewDetails ||
+      areAllOverviewTagsVisible(segment, overviewBaseline)
+    ) {
+      return undefined;
+    }
+    if (allTagsVisible) return 'expanded';
+    // A collapsed parent can hide a child whose toggle is still active.
+    for (const [id, { tags }] of overviewDetails) {
+      if (tags.length > (overviewBaseline.get(id)?.tags.length ?? 0)) return 'current';
+    }
+    return 'collapsed';
+  }, [segment, overviewBaseline, overviewDetails, allTagsVisible]);
+
+  const exportDetails = useMemo(() => {
+    if (!initialTagMode || tagMode === initialTagMode) return overviewDetails;
+    if (tagMode === 'collapsed') return overviewBaseline;
+    if (tagMode === 'expanded') return getOverviewDetails(segment, new Set(), true);
+    return overviewDetails;
+  }, [segment, overviewDetails, overviewBaseline, initialTagMode, tagMode]);
+
   const visibleSegments = useMemo(
     () =>
-      collectVisibleExportSegments(segment, overviewDetails, (tag) =>
+      collectVisibleExportSegments(segment, exportDetails, (tag) =>
         showFullTagNames ? getConstituentTranslation(t, tag).name : tag.abbreviation,
       ),
-    [segment, overviewDetails, showFullTagNames, t],
+    [segment, exportDetails, showFullTagNames, t],
   );
 
   const renderOptions = useMemo<RenderAnalysisImageOptions>(
@@ -154,6 +243,7 @@ export default function ExportImageControl({
   const handleOpen = () => {
     setExportTheme(resolvedTheme === 'light' ? 'light' : 'dark');
     setLayoutMode('wrap');
+    setTagMode(initialTagMode ?? 'current');
     setIncludeTranslation(hasTranslation && defaultIncludeTranslation);
     setOpen(true);
   };
@@ -254,78 +344,48 @@ export default function ExportImageControl({
       </Stack>
 
       <Flex align="end" justify="space-between" wrap="wrap" gapX={5} gapY={3}>
-        <Flex align="end" wrap="wrap" gapX={5} gapY={3}>
-          <Stack gap={1.5}>
-            <Text id={themeLabelId} fontSize="xs" fontWeight="semibold" color="fg.muted">
-              {t('editor.exportImageTheme')}
-            </Text>
-            <SegmentGroup.Root
-              size="sm"
-              aria-labelledby={themeLabelId}
-              value={exportTheme}
-              onValueChange={({ value }) => {
-                if (value === 'dark' || value === 'light') setExportTheme(value);
-              }}
-              {...SEGMENT_GROUP_STYLES}
-            >
-              <SegmentGroup.Indicator />
-              {(
-                [
-                  { value: 'dark', label: t('editor.exportImageThemeDark'), icon: Moon },
-                  { value: 'light', label: t('editor.exportImageThemeLight'), icon: Sun },
-                ] as const
-              ).map(({ value, label, icon }) => (
-                <SegmentGroup.Item
-                  key={value}
-                  value={value}
-                  h={isTapMode ? 9 : 8}
-                  {...SEGMENT_ITEM_STYLES}
-                >
-                  <Icon as={icon} boxSize={3.5} aria-hidden />
-                  <SegmentGroup.ItemText>{label}</SegmentGroup.ItemText>
-                  <SegmentGroup.ItemHiddenInput />
-                </SegmentGroup.Item>
-              ))}
-            </SegmentGroup.Root>
-          </Stack>
-
-          <Stack gap={1.5}>
-            <Text id={layoutLabelId} fontSize="xs" fontWeight="semibold" color="fg.muted">
-              {t('editor.exportImageLayout')}
-            </Text>
-            <SegmentGroup.Root
-              size="sm"
-              aria-labelledby={layoutLabelId}
-              value={layoutMode}
-              onValueChange={({ value }) => {
-                if (value === 'wrap' || value === 'single') setLayoutMode(value);
-              }}
-              {...SEGMENT_GROUP_STYLES}
-            >
-              <SegmentGroup.Indicator />
-              {(
-                [
-                  { value: 'wrap', label: t('editor.exportImageLayoutWrap'), icon: WrapText },
-                  {
-                    value: 'single',
-                    label: t('editor.exportImageLayoutSingle'),
-                    icon: MoveHorizontal,
-                  },
-                ] as const
-              ).map(({ value, label, icon }) => (
-                <SegmentGroup.Item
-                  key={value}
-                  value={value}
-                  h={isTapMode ? 9 : 8}
-                  {...SEGMENT_ITEM_STYLES}
-                >
-                  <Icon as={icon} boxSize={3.5} aria-hidden />
-                  <SegmentGroup.ItemText>{label}</SegmentGroup.ItemText>
-                  <SegmentGroup.ItemHiddenInput />
-                </SegmentGroup.Item>
-              ))}
-            </SegmentGroup.Root>
-          </Stack>
+        <Flex
+          display={isTapMode && initialTagMode ? 'contents' : 'flex'}
+          align="end"
+          wrap="wrap"
+          gapX={5}
+          gapY={3}
+        >
+          <ExportOptionGroup<ExportImageTheme>
+            label={t('editor.exportImageTheme')}
+            value={exportTheme}
+            onChange={setExportTheme}
+            isTapMode={isTapMode}
+            options={[
+              { value: 'dark', label: t('editor.exportImageThemeDark'), icon: Moon },
+              { value: 'light', label: t('editor.exportImageThemeLight'), icon: Sun },
+            ]}
+          />
+          <ExportOptionGroup<ExportImageLayoutMode>
+            label={t('editor.exportImageLayout')}
+            value={layoutMode}
+            onChange={setLayoutMode}
+            isTapMode={isTapMode}
+            options={[
+              { value: 'wrap', label: t('editor.exportImageLayoutWrap'), icon: WrapText },
+              { value: 'single', label: t('editor.exportImageLayoutSingle'), icon: MoveHorizontal },
+            ]}
+          />
+          {initialTagMode && (
+            <ExportOptionGroup<TagMode>
+              label={t('editor.exportImageTags')}
+              value={tagMode}
+              onChange={setTagMode}
+              isTapMode={isTapMode}
+              options={[
+                ...(initialTagMode === 'current'
+                  ? [{ value: 'current' as const, label: t('editor.exportImageTagsCurrent') }]
+                  : []),
+                { value: 'collapsed', label: t('editor.exportImageTagsCollapsed') },
+                { value: 'expanded', label: t('editor.exportImageTagsExpanded') },
+              ]}
+            />
+          )}
         </Flex>
 
         {hasTranslation && (
