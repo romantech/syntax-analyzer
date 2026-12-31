@@ -1,5 +1,5 @@
 import { Box, Flex, Grid, ScrollArea, Stack } from '@chakra-ui/react';
-import { useAtomValue } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchPath, Navigate, useBlocker, useLocation, useOutletContext } from 'react-router';
@@ -8,11 +8,13 @@ import { ConfirmModal, Notice, TextPlaceholder, useBeforeUnload } from '@/base';
 import {
   ControlPanel,
   isSegmentTouchedAtom,
+  pointerInstructionsDismissedAtom,
   SyntaxParser,
   selectedAnalysisAtom,
   TagDisplayControls,
   TagListAccordion,
   TapSelectionControls,
+  tapInstructionsDismissedAtom,
   useAnalysisDataLoader,
 } from '@/features/syntax-editor';
 import { scheduleSharingBanner } from '@/lib/product-analytics';
@@ -31,7 +33,31 @@ export default function SyntaxEditor() {
   const isTouched = useAtomValue(isSegmentTouchedAtom);
   const selectedAnalysis = useAtomValue(selectedAnalysisAtom);
   const isTapMode = useOutletContext<boolean>();
+  const editorGridRef = useRef<HTMLDivElement>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
   const sentenceRegionRef = useRef<HTMLDivElement>(null);
+  const [isInstructionsDismissed, setInstructionsDismissed] = useAtom(
+    isTapMode ? tapInstructionsDismissedAtom : pointerInstructionsDismissedAtom,
+  );
+  const showNotice = isInstructionsDismissed !== true;
+
+  const dismissInstructions = () => {
+    const notice = noticeRef.current;
+    if (notice?.contains(document.activeElement)) {
+      const candidates = editorGridRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]):not([type="hidden"]), a[href], [tabindex]:not([tabindex="-1"])',
+      );
+      const nextFocusable = candidates
+        ? Array.from(candidates).find((element) => !notice.contains(element))
+        : undefined;
+      (nextFocusable ?? sentenceRegionRef.current)?.focus({ preventScroll: true });
+    }
+    try {
+      setInstructionsDismissed(true);
+    } catch {
+      // Keep the banner hidden for this session even if storage writes are blocked.
+    }
+  };
 
   const { source, sample, samples, loadingSamples, editorEntry, userAnalysisMissing } =
     useAnalysisDataLoader();
@@ -94,6 +120,8 @@ export default function SyntaxEditor() {
       </>
     ));
   const listSource = source ?? editorEntry?.source;
+  const lastRow = isTapMode ? SENTENCE_ROW : '1fr';
+  const templateRows = showNotice ? `auto auto ${lastRow}` : `auto ${lastRow}`;
 
   return (
     <Flex direction="column" flex={1} minH={isTapMode ? 0 : undefined}>
@@ -101,8 +129,9 @@ export default function SyntaxEditor() {
         <Navigate to={getSyntaxEditorPath(editorEntry.source, editorEntry.id)} replace />
       )}
       <Grid
+        ref={editorGridRef}
         templateColumns={isTapMode ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 25rem'}
-        templateRows={isTapMode ? `auto auto ${SENTENCE_ROW}` : 'auto auto 1fr'}
+        templateRows={templateRows}
         flex={1}
         alignContent="start"
         alignItems="start"
@@ -127,11 +156,16 @@ export default function SyntaxEditor() {
             : undefined
         }
       >
-        <Notice
-          gridColumn="1 / -1"
-          css={isTapMode ? { [SHORT_VIEWPORT]: { display: 'none' } } : undefined}
-          text={isTapMode ? t('editor.tapInstructions') : t('editor.pointerInstructions')}
-        />
+        {showNotice && (
+          <Notice
+            ref={noticeRef}
+            gridColumn="1 / -1"
+            css={isTapMode ? { [SHORT_VIEWPORT]: { display: 'none' } } : undefined}
+            text={isTapMode ? t('editor.tapInstructions') : t('editor.pointerInstructions')}
+            onClose={dismissInstructions}
+            closeLabel={t('editor.closeInstructions')}
+          />
+        )}
         {isTapMode ? (
           <TagDisplayControls isTapMode>
             <EditorSentenceList source={listSource} isTapMode />
@@ -139,7 +173,12 @@ export default function SyntaxEditor() {
         ) : (
           <>
             <TagListAccordion minW={0} />
-            <Stack gridColumn={2} gridRow="2 / span 2" gap={3} minW={0}>
+            <Stack
+              gridColumn={2}
+              gridRow={showNotice ? '2 / span 2' : '1 / span 2'}
+              gap={3}
+              minW={0}
+            >
               <ControlPanel />
               <EditorSentenceList source={listSource} />
             </Stack>

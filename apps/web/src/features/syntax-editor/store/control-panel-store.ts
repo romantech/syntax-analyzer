@@ -27,6 +27,18 @@ export const tagInfoModeAtom = atomWithStorage('tagInfoMode', DEFAULT_TAG_INFO_M
 export const showFullTagNamesAtom = atomWithStorage('showFullTagNames', true, undefined, {
   getOnInit: true,
 });
+export const pointerInstructionsDismissedAtom = atomWithStorage(
+  'pointerInstructionsDismissed',
+  false,
+  undefined,
+  { getOnInit: true },
+);
+export const tapInstructionsDismissedAtom = atomWithStorage(
+  'tapInstructionsDismissed',
+  false,
+  undefined,
+  { getOnInit: true },
+);
 
 export const resetControlPanelAtom = atom(null, (_get, set) => {
   set(selectedTagAtom, RESET);
