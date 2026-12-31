@@ -78,6 +78,7 @@
     "clauseTags": "Clauses",
     "clauseTagsHelp": "Independent and dependent clauses, and more",
     "clearSelection": "Clear selection",
+    "closeInstructions": "Close tagging instructions",
     "closeTagPicker": "Close tag picker",
     "collapseAllTags": "Collapse all tags",
     "constituentDetails": "{{label}} details (words {{begin}}–{{end}})",

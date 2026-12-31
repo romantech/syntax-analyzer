@@ -78,6 +78,7 @@
     "clauseTags": "从句和分句",
     "clauseTagsHelp": "独立分句、从属分句等",
     "clearSelection": "取消选择",
+    "closeInstructions": "关闭标注说明",
     "closeTagPicker": "关闭标签选择",
     "collapseAllTags": "折叠所有标签",
     "constituentDetails": "{{label}}详情（第 {{begin}}–{{end}} 个词）",

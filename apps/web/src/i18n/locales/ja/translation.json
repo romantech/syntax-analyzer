@@ -78,6 +78,7 @@
     "clauseTags": "節",
     "clauseTagsHelp": "独立節・従属節など",
     "clearSelection": "選択を解除",
+    "closeInstructions": "タグ付けの案内を閉じる",
     "closeTagPicker": "タグ選択を閉じる",
     "collapseAllTags": "すべてのタグを折りたたむ",
     "constituentDetails": "{{label}}の詳細（{{begin}}〜{{end}}語目）",
