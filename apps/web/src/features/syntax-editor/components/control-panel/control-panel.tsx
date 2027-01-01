@@ -11,10 +11,13 @@ import {
 
 import TagDisplayControls from './tag-display-controls';
 
-export function EditorActions({ isTapMode = false }: { isTapMode?: boolean }) {
+export function EditorActions({ id, isTapMode = false }: { id?: string; isTapMode?: boolean }) {
   return (
     <HStack
+      id={id}
       justify="start"
+      minW={isTapMode ? 0 : undefined}
+      gap={isTapMode ? 'var(--editor-action-gap, var(--chakra-spacing-2))' : undefined}
       flexWrap={isTapMode ? 'wrap' : undefined}
       overflow={isTapMode ? undefined : 'auto hidden'}
       p={isTapMode ? undefined : '4px'}
