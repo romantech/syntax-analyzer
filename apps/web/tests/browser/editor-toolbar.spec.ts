@@ -20,7 +20,7 @@ async function setLanguage(page: Page, language: 'ko' | 'en' | 'ja' | 'zh-Hans')
   );
 }
 
-test('mobile toolbar starts expanded, collapses to a slim bar at the same horizontal position, and resets on reload or re-entry', async ({
+test('mobile toolbar starts expanded, collapses to a full-width slim bar keeping the chevron aligned, and resets on reload or re-entry', async ({
   page,
   isMobile,
 }) => {
@@ -32,47 +32,64 @@ test('mobile toolbar starts expanded, collapses to a slim bar at the same horizo
   const scrollViewport = page.locator('[data-sentence-scroll]');
   const picker = toolbar.getByRole('button', { name: /^태그 선택/ });
   const collapseButton = toolbar.getByRole('button', { name: '태깅 도구막대 접기', exact: true });
-  const expandButton = toolbar.getByRole('button', { name: '태깅 도구막대 펼치기', exact: true });
+  const expandButton = toolbar.getByRole('button', { name: /태깅 도구막대 펼치기/ });
 
   await expect(picker).toBeVisible();
   await expect(collapseButton).toBeVisible();
   await expect(collapseButton).toHaveAttribute('aria-expanded', 'true');
 
-  const [expandedToolbarBox, expandedButtonBox, expandedScrollBox] = await Promise.all([
-    toolbar.boundingBox(),
-    collapseButton.boundingBox(),
-    scrollViewport.boundingBox(),
-  ]);
-  assert(expandedToolbarBox && expandedButtonBox && expandedScrollBox);
+  const [expandedToolbarBox, expandedButtonBox, expandedChevronBox, expandedScrollBox] =
+    await Promise.all([
+      toolbar.boundingBox(),
+      collapseButton.boundingBox(),
+      collapseButton.locator('svg').boundingBox(),
+      scrollViewport.boundingBox(),
+    ]);
+  assert(expandedToolbarBox && expandedButtonBox && expandedChevronBox && expandedScrollBox);
   expect(expandedButtonBox.width).toBeGreaterThanOrEqual(44);
   expect(expandedButtonBox.height).toBeGreaterThanOrEqual(44);
 
   await collapseButton.tap();
 
   await expect(picker).toBeHidden();
-  await expect(toolbar.getByText('태깅 도구', { exact: true })).toBeVisible();
+  const summaryLabel = toolbar.getByText('태깅 도구', { exact: true });
+  await expect(summaryLabel).toBeVisible();
   await expect(expandButton).toBeVisible();
   await expect(expandButton).toHaveAttribute('aria-expanded', 'false');
 
-  const [collapsedToolbarBox, collapsedButtonBox, collapsedScrollBox] = await Promise.all([
-    toolbar.boundingBox(),
-    expandButton.boundingBox(),
-    scrollViewport.boundingBox(),
-  ]);
-  assert(collapsedToolbarBox && collapsedButtonBox && collapsedScrollBox);
-  expect(collapsedButtonBox.width).toBeGreaterThanOrEqual(44);
+  const [collapsedToolbarBox, collapsedButtonBox, collapsedChevronBox, collapsedScrollBox] =
+    await Promise.all([
+      toolbar.boundingBox(),
+      expandButton.boundingBox(),
+      expandButton.locator('svg').last().boundingBox(),
+      scrollViewport.boundingBox(),
+    ]);
+  assert(collapsedToolbarBox && collapsedButtonBox && collapsedChevronBox && collapsedScrollBox);
+  expect(collapsedButtonBox.width).toBeGreaterThanOrEqual(collapsedToolbarBox.width - 1);
   expect(collapsedButtonBox.height).toBeGreaterThanOrEqual(44);
-  expect(Math.abs(collapsedButtonBox.x - expandedButtonBox.x)).toBeLessThan(1);
-  expect(Math.abs(collapsedButtonBox.width - expandedButtonBox.width)).toBeLessThan(1);
+  expect(
+    Math.abs(
+      collapsedChevronBox.x +
+        collapsedChevronBox.width / 2 -
+        (expandedChevronBox.x + expandedChevronBox.width / 2),
+    ),
+  ).toBeLessThan(1.5);
   expect(collapsedToolbarBox.height).toBeLessThan(expandedToolbarBox.height);
   expect(collapsedScrollBox.height).toBeGreaterThan(expandedScrollBox.height);
 
-  await expandButton.tap();
+  // Tapping the summary text on the left side of the collapsed bar expands it.
+  await summaryLabel.tap();
   await expect(picker).toBeVisible();
   await expect(collapseButton).toHaveAttribute('aria-expanded', 'true');
-  const reopenedButtonBox = await collapseButton.boundingBox();
-  assert(reopenedButtonBox);
-  expect(Math.abs(reopenedButtonBox.x - expandedButtonBox.x)).toBeLessThan(1);
+  const reopenedChevronBox = await collapseButton.locator('svg').boundingBox();
+  assert(reopenedChevronBox);
+  expect(
+    Math.abs(
+      reopenedChevronBox.x +
+        reopenedChevronBox.width / 2 -
+        (expandedChevronBox.x + expandedChevronBox.width / 2),
+    ),
+  ).toBeLessThan(1.5);
 
   await collapseButton.tap();
   await expect(expandButton).toBeVisible();
@@ -91,7 +108,7 @@ test('mobile toolbar starts expanded, collapses to a slim bar at the same horizo
   await expect(collapseButton).toHaveAttribute('aria-expanded', 'true');
 });
 
-test('collapsed slim bar summarizes selected tag, delete mode, and unsaved changes', async ({
+test('collapsed slim bar summarizes selected tag, pending range, delete mode, and unsaved changes', async ({
   page,
   isMobile,
 }) => {
@@ -106,7 +123,7 @@ test('collapsed slim bar summarizes selected tag, delete mode, and unsaved chang
   const deleteButton = toolbar.getByRole('button', { name: '태그 삭제', exact: true });
   const undoButton = toolbar.getByRole('button', { name: '실행 취소', exact: true });
   const collapseButton = toolbar.getByRole('button', { name: '태깅 도구막대 접기', exact: true });
-  const expandButton = toolbar.getByRole('button', { name: '태깅 도구막대 펼치기', exact: true });
+  const expandButton = toolbar.getByRole('button', { name: /태깅 도구막대 펼치기/ });
 
   await picker.tap();
   await page.getByRole('dialog').getByRole('button', { name: '동사', exact: true }).tap();
@@ -114,6 +131,15 @@ test('collapsed slim bar summarizes selected tag, delete mode, and unsaved chang
   await expect(toolbar.getByText('v', { exact: true })).toBeVisible();
   await expect(toolbar.getByText('동사', { exact: true })).toBeVisible();
   await expect(toolbar.getByText('미저장', { exact: true })).toBeHidden();
+
+  // Selecting a word before collapsing shows the pending range and lets Escape cancel it.
+  await expandButton.tap();
+  await region.getByRole('button', { name: '1번째 단어: Global' }).tap();
+  await collapseButton.tap();
+  await expect(toolbar.getByText('1번째 단어', { exact: true })).toBeVisible();
+  await expandButton.focus();
+  await page.keyboard.press('Escape');
+  await expect(toolbar.getByText('1번째 단어', { exact: true })).toBeHidden();
 
   await expandButton.tap();
   await region.getByRole('button', { name: '1번째 단어: Global' }).tap();
@@ -144,7 +170,7 @@ test('collapsed slim bar summarizes selected tag, delete mode, and unsaved chang
   await expect(toolbar.getByText('미저장', { exact: true })).toBeHidden();
 });
 
-test('320px viewport keeps all six action-row buttons on one row and truncates long summaries cleanly', async ({
+test('320px viewport keeps all six action-row buttons on one row, truncates long summaries cleanly, and avoids clipping at 200% text scaling', async ({
   page,
   isMobile,
 }) => {
@@ -154,6 +180,22 @@ test('320px viewport keeps all six action-row buttons on one row and truncates l
 
   const region = page.getByRole('region', { name: 'Sentence structure' });
   const toolbar = page.getByRole('region', { name: 'Tagging toolbar' });
+  const pickerRowButtons = [
+    toolbar.getByRole('button', { name: /^Choose a tag/ }),
+    toolbar.getByRole('button', { name: 'Apply', exact: true }),
+    toolbar.getByRole('button', { name: 'Clear selection', exact: true }),
+  ];
+  const pickerRowBoxes = (
+    await Promise.all(pickerRowButtons.map((button) => button.boundingBox()))
+  ).map((box) => {
+    assert(box);
+    return box;
+  });
+  for (const box of pickerRowBoxes) {
+    expect(Math.abs(box.y - pickerRowBoxes[0].y)).toBeLessThan(2);
+    expect(box.x + box.width).toBeLessThanOrEqual(320.5);
+  }
+
   const rowButtons = [
     toolbar.getByRole('button', { name: 'Delete tag', exact: true }),
     toolbar.getByRole('button', { name: 'Reset to saved state', exact: true }),
@@ -189,7 +231,7 @@ test('320px viewport keeps all six action-row buttons on one row and truncates l
   ).toBe(false);
 
   const collapseButton = rowButtons[rowButtons.length - 1];
-  const expandButton = toolbar.getByRole('button', { name: 'Expand tagging toolbar', exact: true });
+  const expandButton = toolbar.getByRole('button', { name: /Expand tagging toolbar/ });
   await collapseButton.tap();
   const idleHeight = (await toolbar.boundingBox())?.height;
   assert(idleHeight);
@@ -205,18 +247,38 @@ test('320px viewport keeps all six action-row buttons on one row and truncates l
 
   await expect(toolbar.getByText('prp.phr', { exact: true })).toBeVisible();
   await expect(toolbar.getByText('Unsaved', { exact: true })).toBeVisible();
-  const [summaryToolbarBox, unsavedBox, expandBox, hasOverflow] = await Promise.all([
+  const [summaryToolbarBox, unsavedBox, chevronBox, hasOverflow] = await Promise.all([
     toolbar.boundingBox(),
     toolbar.getByText('Unsaved', { exact: true }).boundingBox(),
-    expandButton.boundingBox(),
+    expandButton.locator('svg').last().boundingBox(),
     page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     ),
   ]);
-  assert(summaryToolbarBox && unsavedBox && expandBox);
+  assert(summaryToolbarBox && unsavedBox && chevronBox);
   expect(hasOverflow).toBe(false);
   expect(Math.abs(summaryToolbarBox.height - idleHeight)).toBeLessThan(2);
-  expect(unsavedBox.x + unsavedBox.width).toBeLessThanOrEqual(expandBox.x);
+  expect(unsavedBox.x + unsavedBox.width).toBeLessThanOrEqual(chevronBox.x);
+
+  // At 200% text scaling on 375px, the tag picker wraps cleanly instead of hiding its label
+  // and icon buttons keep balanced square proportions.
+  await expandButton.tap();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+  const pickerButton = toolbar.getByRole('button', { name: /^Choose a tag/ });
+  const [pickerBox, pickerIconBox, scaledCollapseBox, scaledOverflow] = await Promise.all([
+    pickerButton.boundingBox(),
+    pickerButton.locator('svg').boundingBox(),
+    collapseButton.boundingBox(),
+    page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    ),
+  ]);
+  assert(pickerBox && pickerIconBox && scaledCollapseBox);
+  expect(scaledOverflow).toBe(false);
+  expect(pickerBox.width).toBeGreaterThanOrEqual(200);
+  expect(pickerIconBox.x + pickerIconBox.width).toBeLessThanOrEqual(pickerBox.x + pickerBox.width);
+  expect(Math.abs(scaledCollapseBox.width - scaledCollapseBox.height)).toBeLessThanOrEqual(2);
 });
 
 test('collapsing preserves sentence scrolling, vertical scrollbar, and short-viewport layout', async ({
@@ -234,6 +296,7 @@ test('collapsing preserves sentence scrolling, vertical scrollbar, and short-vie
     .locator('> [data-part="scrollbar"][data-orientation="vertical"]');
   const thumb = scrollbar.locator('[data-part="thumb"]');
   const collapseButton = toolbar.getByRole('button', { name: '태깅 도구막대 접기', exact: true });
+  const expandButton = toolbar.getByRole('button', { name: /태깅 도구막대 펼치기/ });
 
   await page.getByRole('button', { name: '해설', exact: true }).tap();
   await expect
@@ -258,10 +321,10 @@ test('collapsing preserves sentence scrolling, vertical scrollbar, and short-vie
   await expect.poll(() => scrollViewport.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await expect.poll(async () => (await thumb.boundingBox())?.y ?? 0).toBeGreaterThan(thumbBefore.y);
 
-  const paddingBottom = await toolbar.evaluate((el) =>
+  const buttonPaddingBottom = await expandButton.evaluate((el) =>
     Number.parseFloat(getComputedStyle(el).paddingBottom),
   );
-  expect(paddingBottom).toBeGreaterThanOrEqual(8);
+  expect(buttonPaddingBottom).toBeGreaterThanOrEqual(8);
 
   await page.setViewportSize({ width: 667, height: 320 });
   const [shortScrollBox, shortToolbarBox, hasOverflow] = await Promise.all([
@@ -292,8 +355,7 @@ for (const key of ['Enter', 'Space'] as const) {
       exact: true,
     });
     const expandButton = toolbar.getByRole('button', {
-      name: '태깅 도구막대 펼치기',
-      exact: true,
+      name: /태깅 도구막대 펼치기/,
     });
 
     await collapseButton.focus();
@@ -327,7 +389,10 @@ test('toolbar toggle labels and default summary are localized in all supported l
     await page.reload();
 
     const collapseButton = page.getByRole('button', { name: collapseLabel, exact: true });
-    const expandButton = page.getByRole('button', { name: expandLabel, exact: true });
+    const expandButton = page.getByRole('button', {
+      name: `${defaultSummary} ${expandLabel}`,
+      exact: true,
+    });
     await expect(collapseButton).toBeVisible();
     await collapseButton.tap();
     await expect(expandButton).toBeVisible();

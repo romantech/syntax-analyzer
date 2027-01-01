@@ -24,8 +24,8 @@ export function EditorActions({ id, isTapMode = false }: { id?: string; isTapMod
       m={isTapMode ? undefined : '-4px'}
       css={{
         '& button': {
-          minW: isTapMode ? '44px' : 10,
-          minH: isTapMode ? '44px' : 10,
+          minW: isTapMode ? 'max(44px, 2.5rem)' : 10,
+          minH: isTapMode ? 'max(44px, 2.5rem)' : 10,
           _icon: { fontSize: 'inherit', boxSize: '1em' },
         },
       }}

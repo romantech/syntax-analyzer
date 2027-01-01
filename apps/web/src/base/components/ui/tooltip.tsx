@@ -1,7 +1,8 @@
 import { Tooltip as ChakraTooltip, Portal } from '@chakra-ui/react';
 import type { ReactElement, ReactNode } from 'react';
 
-interface TooltipProps extends Pick<ChakraTooltip.RootProps, 'open' | 'openDelay' | 'positioning'> {
+interface TooltipProps
+  extends Pick<ChakraTooltip.RootProps, 'disabled' | 'open' | 'openDelay' | 'positioning'> {
   label: ReactNode;
   children: ReactElement;
   contentProps?: ChakraTooltip.ContentProps;
