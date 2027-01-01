@@ -3,14 +3,46 @@
   <head>
     <meta content="text/html; charset=UTF-8" http-equiv="Content-Type" />
     <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport" />
+    <meta name="color-scheme" content="dark light" />
     <script>
-      try {
-        if (localStorage.getItem('chakra-ui-color-mode') === 'light') {
-          document.documentElement.classList.replace('dark', 'light');
+      (() => {
+        const root = document.documentElement;
+        try {
+          if (localStorage.getItem('chakra-ui-color-mode') === 'light') {
+            root.classList.replace('dark', 'light');
+          }
+        } catch {
+          // Keep the default dark theme if storage is unavailable.
         }
-      } catch {
-        // Keep the default dark theme if storage is unavailable.
-      }
+        const homePath = root.dataset.seoHome;
+        const currentPath = location.pathname.replace(/\/+$/, '') || '/';
+        if (!homePath || currentPath !== homePath) {
+          root.classList.add('app-booting');
+          let timer = 0;
+          const onError = (event) => {
+            const target = event.target;
+            if (
+              (target instanceof HTMLScriptElement && target.type === 'module') ||
+              (event instanceof ErrorEvent &&
+                location.origin &&
+                location.origin !== 'null' &&
+                typeof event.filename === 'string' &&
+                event.filename.startsWith(location.origin))
+            ) {
+              clear();
+            }
+          };
+          const clear = () => {
+            root.classList.remove('app-booting');
+            clearTimeout(timer);
+            window.removeEventListener('error', onError, true);
+            delete window.__clearAppBootGuard;
+          };
+          window.__clearAppBootGuard = clear;
+          timer = setTimeout(clear, 10000);
+          window.addEventListener('error', onError, true);
+        }
+      })();
     </script>
     <style>
       html.dark {
@@ -19,9 +51,17 @@
         color-scheme: dark;
       }
       html.light {
-        background: var(--chakra-colors-bg, #fff);
-        color: #18181b;
+        background: var(--chakra-colors-bg, #ffffff);
+        color: #09090b;
         color-scheme: light;
+      }
+      body {
+        margin: 0;
+        padding-left: env(safe-area-inset-left, 0px);
+        padding-right: env(safe-area-inset-right, 0px);
+      }
+      html.app-booting .seo-shell {
+        display: none;
       }
     </style>
     <meta content="Romantech" name="author" />
@@ -79,6 +119,7 @@
     <link href="/favicon-48.png" rel="icon" sizes="48x48" type="image/png" />
     <!-- iOS 에서 웹앱을 홈화면에 추가할 때 사용하는 아이콘 -->
     <link href="/icon-512.png" rel="apple-touch-icon" sizes="512x512" type="image/png" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link
       crossorigin="anonymous"
       href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
@@ -86,6 +127,13 @@
       onload="this.media='all'"
       rel="stylesheet"
     />
+    <noscript>
+      <link
+        crossorigin="anonymous"
+        href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+        rel="stylesheet"
+      />
+    </noscript>
   </head>
   <body>
     <div id="root"><!-- seo:body:start --><!-- seo:body:end --></div>

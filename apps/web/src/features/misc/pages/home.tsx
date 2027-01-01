@@ -1,8 +1,8 @@
 import { Stack } from '@chakra-ui/react';
-import { useLayoutEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ErrorBoundary } from 'react-error-boundary';
 
 import { Layout, usePrefersReducedMotion } from '@/base';
-import LinkParticles from '@/base/components/ui/link-particles';
 import {
   AnalyzerShowcase,
   EditorShowcase,
@@ -11,6 +11,8 @@ import {
   HeroShowcase,
 } from '@/features/misc/components';
 import { registerScrollRoot } from '@/lib/scroll-depth';
+
+const LinkParticles = lazy(() => import('@/base/components/ui/link-particles'));
 
 enum ShowCaseID {
   HERO = 'hero-showcase',
@@ -30,7 +32,18 @@ const showCases = [
 
 export default function Home() {
   const prefersReducedMotion = usePrefersReducedMotion();
+  const [particlesReady, setParticlesReady] = useState(false);
   const scrollRootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(() => setParticlesReady(true), { timeout: 1500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = globalThis.setTimeout(() => setParticlesReady(true), 0);
+    return () => globalThis.clearTimeout(id);
+  }, [prefersReducedMotion]);
 
   useLayoutEffect(() => {
     if (!scrollRootRef.current) return;
@@ -50,7 +63,13 @@ export default function Home() {
         scrollbarWidth: 'none',
       }}
     >
-      <LinkParticles />
+      {!prefersReducedMotion && particlesReady && (
+        <ErrorBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <LinkParticles />
+          </Suspense>
+        </ErrorBoundary>
+      )}
       <Stack h="full" maxW="8xl" mx="auto" gap={0}>
         {showCases.map(({ id, Component }, i) => {
           const nextId = showCases[i + 1]?.id;

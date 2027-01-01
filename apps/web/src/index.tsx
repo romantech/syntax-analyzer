@@ -4,7 +4,7 @@ import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { LucideProvider } from 'lucide-react';
 import { ThemeProvider } from 'next-themes';
-import { StrictMode } from 'react';
+import { StrictMode, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 
@@ -75,12 +75,29 @@ if ('serviceWorker' in navigator) {
   else window.addEventListener('load', registerServiceWorker, { once: true });
 }
 
+declare global {
+  interface Window {
+    __clearAppBootGuard?: () => void;
+  }
+}
+
+function BootGuardCleanup() {
+  useLayoutEffect(() => {
+    window.__clearAppBootGuard?.();
+    document.documentElement.classList.remove('app-booting');
+    delete document.documentElement.dataset.seoHome;
+  }, []);
+
+  return null;
+}
+
 createRoot(rootElement, {
   onCaughtError: analyticsEnabled
     ? (error) => trackException(error, true, { mechanism: 'react' })
     : undefined,
 }).render(
   <StrictMode>
+    <BootGuardCleanup />
     <Analytics beforeSend={redactPageUrl} />
     <SpeedInsights beforeSend={redactPageUrl} />
     <ChakraProvider value={system}>

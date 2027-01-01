@@ -72,34 +72,34 @@ test('navigation keeps focus and hover when the initial page finishes loading', 
   page,
   isMobile,
 }) => {
-  const home = Promise.withResolvers<void>();
-  await page.route('**/{src/features/misc/pages/home.tsx*,assets/home-*.js}', async (route) => {
-    await home.promise;
-    await route.continue();
-  });
-  await page.goto('/en', { waitUntil: 'commit' });
-  const sentences = page.getByRole('navigation').getByRole('link', { name: 'Sentences' });
-  await sentences.focus();
+  const analyzer = Promise.withResolvers<void>();
+  await page.route(
+    '**/{src/features/syntax-analyzer/pages/syntax-analyzer.tsx*,assets/syntax-analyzer-*.js}',
+    async (route) => {
+      await analyzer.promise;
+      await route.continue();
+    },
+  );
+  await page.goto('/en/analyzer', { waitUntil: 'commit' });
+  const editor = page.getByRole('navigation').getByRole('link', { name: 'Editor' });
+  await editor.focus();
   await expect(page.getByRole('heading', { level: 1 })).toBeHidden();
-  const initialColor = await sentences.evaluate((tab) => getComputedStyle(tab).color);
+  const initialColor = await editor.evaluate((tab) => getComputedStyle(tab).color);
   if (!isMobile) {
-    await sentences.hover();
-    await expect(sentences).not.toHaveCSS('color', initialColor);
-    await waitForAnimations(sentences);
+    await editor.hover();
+    await expect(editor).not.toHaveCSS('color', initialColor);
+    await waitForAnimations(editor);
   }
-  const color = await sentences.evaluate((tab) => getComputedStyle(tab).color);
+  const color = await editor.evaluate((tab) => getComputedStyle(tab).color);
 
-  home.resolve();
+  analyzer.resolve();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(sentences).toBeFocused();
+  await expect(editor).toBeFocused();
   if (!isMobile) {
     expect(color).not.toBe(initialColor);
-    await expect(sentences).toHaveCSS('color', color);
-    await expect(sentences).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await expect(sentences.getByText('Sentences')).toHaveCSS(
-      'background-color',
-      'rgba(0, 0, 0, 0)',
-    );
+    await expect(editor).toHaveCSS('color', color);
+    await expect(editor).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(editor.getByText('Editor')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   }
 });
 
