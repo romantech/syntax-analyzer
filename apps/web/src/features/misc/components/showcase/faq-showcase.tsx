@@ -1,4 +1,14 @@
-import { Box, Flex, type FlexProps, Heading, HStack, Link, Stack, Text } from '@chakra-ui/react';
+import {
+  Accordion,
+  Box,
+  Flex,
+  type FlexProps,
+  Heading,
+  HStack,
+  Link,
+  Stack,
+  Text,
+} from '@chakra-ui/react';
 import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, useLocation } from 'react-router';
@@ -16,10 +26,10 @@ export default function FaqShowcase({ onScrollDown, ...flexProps }: FaqShowcaseP
   const { pathname } = useLocation();
   const activeLanguage = getActiveLanguage(i18n);
   const faqItems = [
-    { question: t('home.faqQ1'), answer: t('home.faqA1') },
-    { question: t('home.faqQ2'), answer: t('home.faqA2') },
-    { question: t('home.faqQ3'), answer: t('home.faqA3') },
-    { question: t('home.faqQ4'), answer: t('home.faqA4') },
+    { id: 'faq-1', question: t('home.faqQ1'), answer: t('home.faqA1') },
+    { id: 'faq-2', question: t('home.faqQ2'), answer: t('home.faqA2') },
+    { id: 'faq-3', question: t('home.faqQ3'), answer: t('home.faqA3') },
+    { id: 'faq-4', question: t('home.faqQ4'), answer: t('home.faqA4') },
   ];
 
   return (
@@ -28,68 +38,105 @@ export default function FaqShowcase({ onScrollDown, ...flexProps }: FaqShowcaseP
       aria-labelledby="home-faq-heading"
       direction="column"
       align="center"
-      justify="center"
+      justify="flex-start"
       scrollSnapAlign="start"
       {...flexProps}
     >
-      <Stack w="full" maxW="3xl" gap={{ base: 5, lg: 8 }}>
+      <Stack
+        w="full"
+        maxW="3xl"
+        gap={{ base: 5, lg: 7 }}
+        pt={{ base: 6, lg: 'min(15vh, 136px)' }}
+        pb={{ base: 6, lg: 12 }}
+      >
         <Heading
           as="h2"
           id="home-faq-heading"
           fontSize={{ base: '1.75rem', lg: '4xl' }}
           lineHeight={{ base: 1.33, md: 1.2 }}
           textStyle="showcaseGradient"
-          w="fit-content"
+          w="full"
+          maxW={{ base: 540, lg: 400 }}
+          wordBreak="keep-all"
         >
           {t('home.faqHeading')}
         </Heading>
-        <Stack gap={0} borderTopWidth={1} borderColor="border">
-          {faqItems.map(({ question, answer }) => (
-            <Box
-              key={question}
-              asChild
-              borderBottomWidth={1}
+
+        <Accordion.Root
+          collapsible
+          variant="plain"
+          bg="color-mix(in srgb, var(--chakra-colors-bg) 88%, transparent)"
+          _dark={{
+            bg: 'color-mix(in srgb, var(--chakra-colors-bg-panel) 84%, transparent)',
+          }}
+          backdropFilter="blur(8px)"
+          borderWidth="1px"
+          borderColor="border"
+          borderRadius="xl"
+          overflow="hidden"
+        >
+          {faqItems.map(({ id, question, answer }) => (
+            <Accordion.Item
+              key={id}
+              value={id}
+              borderBottomWidth="1px"
               borderColor="border"
-              css={{
-                '& > summary': {
-                  listStyle: 'none',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 'var(--chakra-spacing-4)',
-                  paddingBlock: 'var(--chakra-spacing-4)',
-                  fontWeight: 'var(--chakra-font-weights-semibold)',
-                },
-                '& > summary::-webkit-details-marker': { display: 'none' },
-                '& > summary svg': {
-                  flexShrink: 0,
-                  transition: 'transform 0.2s ease',
-                },
-                '&[open] > summary svg': {
-                  transform: 'rotate(180deg)',
-                },
+              _last={{ borderBottomWidth: 0 }}
+              transitionProperty="background-color"
+              transitionDuration="180ms"
+              transitionTimingFunction="ease"
+              _open={{
+                bg: 'color-mix(in srgb, var(--chakra-colors-teal-accent) 6%, transparent)',
               }}
+              _motionReduce={{ transition: 'none' }}
             >
-              <details name="home-faq">
-                <Box as="summary" fontSize={{ base: 'md', lg: 'lg' }} lineHeight="base">
-                  <span>{question}</span>
-                  <ChevronDown size={18} aria-hidden />
+              <Accordion.ItemTrigger
+                px={{ base: 4, md: 6 }}
+                py={{ base: 4, md: 5 }}
+                gap={4}
+                justifyContent="space-between"
+                fontWeight="semibold"
+                fontSize={{ base: 'md', lg: 'lg' }}
+                lineHeight="base"
+                wordBreak="keep-all"
+                overflowWrap="break-word"
+                _active={{
+                  bg: 'blackAlpha.100',
+                  _dark: { bg: 'whiteAlpha.100' },
+                }}
+              >
+                <Box as="span" flex="1">
+                  {question}
                 </Box>
-                <Text
-                  pb={4}
+                <Accordion.ItemIndicator
+                  flexShrink={0}
                   color="fg.muted"
-                  fontSize={{ base: 'sm', lg: 'md' }}
-                  lineHeight={{ base: '1.6', lg: 'tall' }}
+                  _open={{ color: 'teal.accent' }}
                 >
-                  {answer}
-                </Text>
-              </details>
-            </Box>
+                  <ChevronDown size={18} aria-hidden />
+                </Accordion.ItemIndicator>
+              </Accordion.ItemTrigger>
+
+              <Accordion.ItemContent>
+                <Accordion.ItemBody px={{ base: 4, md: 6 }} pt={0} pb={{ base: 5, md: 6 }}>
+                  <Text
+                    maxW="65ch"
+                    color="fg.muted"
+                    fontSize={{ base: 'sm', lg: 'md' }}
+                    lineHeight={{ base: '1.65', lg: '1.7' }}
+                    wordBreak="keep-all"
+                    overflowWrap="break-word"
+                  >
+                    {answer}
+                  </Text>
+                </Accordion.ItemBody>
+              </Accordion.ItemContent>
+            </Accordion.Item>
           ))}
-        </Stack>
-        <Box as="nav" aria-label={t('nav.languages')}>
-          <HStack as="ul" listStyleType="none" p={0} m={0} gap={4} flexWrap="wrap">
+        </Accordion.Root>
+
+        <Box as="nav" aria-label={t('nav.languages')} pt={1}>
+          <HStack as="ul" listStyleType="none" p={0} m={0} gap={1.5} flexWrap="wrap">
             {ALL_LANGUAGES.map((code) => {
               const isCurrent = activeLanguage === code;
               const targetPath = localizePath('/', code);
@@ -97,10 +144,25 @@ export default function FaqShowcase({ onScrollDown, ...flexProps }: FaqShowcaseP
                 <Box as="li" key={code}>
                   <Link
                     asChild
+                    display="inline-flex"
+                    alignItems="center"
+                    minH={{ base: '44px', lg: '32px' }}
+                    px={3}
+                    borderRadius="full"
+                    fontSize="sm"
                     color={isCurrent ? 'fg' : 'fg.muted'}
                     fontWeight={isCurrent ? 'semibold' : 'normal'}
-                    fontSize="sm"
-                    _hover={{ color: 'fg', textDecoration: 'underline' }}
+                    bg={isCurrent ? 'bg.muted' : 'transparent'}
+                    transitionProperty="background-color, color"
+                    transitionDuration="150ms"
+                    transitionTimingFunction="ease"
+                    _hover={{
+                      color: 'fg',
+                      bg: isCurrent ? 'bg.muted' : 'blackAlpha.50',
+                      textDecoration: 'none',
+                      _dark: { bg: isCurrent ? 'bg.muted' : 'whiteAlpha.50' },
+                    }}
+                    _motionReduce={{ transition: 'none' }}
                   >
                     <NavLink
                       to={targetPath}
