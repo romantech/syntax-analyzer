@@ -37,5 +37,6 @@ stats.*
 .agents/
 .codex/
 .qodo/
+.unslop-anything/
 .vercel/
 test-results/
