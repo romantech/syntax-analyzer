@@ -444,18 +444,19 @@ test('React reports a caught render failure once even when the same error reache
   page,
 }) => {
   const exceptions = await collectExceptions(page, 'stats');
-  // The home page has a standalone default export in both dev and the preview build.
-  await page.route('**/{src/features/misc/pages/home.tsx*,assets/home-*.js}', (route) =>
+  // The editor pages module keeps named exports in both dev and the preview build.
+  await page.route('**/{src/features/syntax-editor/pages/index.ts*,assets/pages-*.js}', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
       body: `
         const error = new RangeError('CanaryRender');
-        export default function Broken() { throw error; }
+        export function SyntaxEditorRoot() { throw error; }
+        export function SyntaxEditor() { return null; }
         window.reportAgain = () => window.dispatchEvent(new ErrorEvent('error', { error }));
       `,
     }),
   );
-  await page.goto('/');
+  await page.goto('/editor');
   await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
   await expect.poll(() => exceptions.length).toBe(1);
   await page.evaluate(() => Reflect.get(window, 'reportAgain')());

@@ -7,8 +7,10 @@ import {
   useLocation,
 } from 'react-router';
 
-import { AppLayout, lazyImport } from '@/base';
+import { App } from '@/app';
+import { AppLayout } from '@/base';
 import ErrorComponent from '@/features/misc/pages/error-component';
+import Home from '@/features/misc/pages/home';
 import {
   isPrefixedLanguage,
   type Language,
@@ -17,10 +19,6 @@ import {
 } from '@/i18n/languages';
 
 import { SITE_URLS } from './paths';
-
-const { App } = lazyImport(() => import('@/app'));
-
-const Home = lazy(() => import('@/features/misc/pages/home'));
 
 const SyntaxAnalyzer = lazy(() => import('@/features/syntax-analyzer/pages/syntax-analyzer'));
 

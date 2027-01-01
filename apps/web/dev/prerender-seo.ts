@@ -37,6 +37,47 @@ const LOCALE_FONT_LINKS: Partial<Record<Language, { id: string; href: string }>>
   },
 };
 
+const SEO_SHELL_STYLES = [
+  '.seo-shell,.seo-shell *,.seo-shell *::before,.seo-shell *::after{box-sizing:border-box}',
+  '.seo-shell{--seo-font:"Pretendard Variable",system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;min-height:100vh;color:var(--seo-fg,inherit);font-family:var(--seo-font)}',
+  'html[lang="ja"] .seo-shell{--seo-font:"Pretendard JP Variable","Hiragino Sans","Yu Gothic","Noto Sans CJK JP",system-ui,sans-serif}',
+  'html[lang="zh-Hans"] .seo-shell{--seo-font:"Noto Sans SC","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif}',
+  'html.dark .seo-shell{--seo-bg:#111111;--seo-header-bg-lg:rgb(17 17 17 / 80%);--seo-fg:#fafafa;--seo-fg-muted:#a1a1aa;--seo-tab-bg:#27272a;--seo-border:#363739;--seo-accent:#5eead4;--seo-shadow:0 2px 4px rgb(9 9 11 / 64%),0 0 1px inset rgb(212 212 216 / 30%);--seo-gradient-hero:linear-gradient(to right,#5eead4,#facc15 60%);--seo-gradient:linear-gradient(to right,#5eead4,#facc15 70%)}',
+  'html.light .seo-shell{--seo-bg:#ffffff;--seo-header-bg-lg:rgb(255 255 255 / 80%);--seo-fg:#09090b;--seo-fg-muted:#52525b;--seo-tab-bg:#e4e4e7;--seo-border:#e4e4e7;--seo-accent:#0d9488;--seo-shadow:0 2px 4px rgb(24 24 27 / 10%),0 0 1px rgb(24 24 27 / 30%);--seo-gradient-hero:linear-gradient(to right,#0d9488,#16a34a 45%,#949219 90%);--seo-gradient:linear-gradient(to right,#0d9488,#16a34a 35%,#949219 70%)}',
+  '.seo-shell--home{display:flex;flex-direction:column;height:100vh}',
+  '@supports (height:100dvh){.seo-shell--home{min-height:100dvh;height:100dvh}}',
+  '.seo-header{position:sticky;top:0;width:100%;flex-shrink:0;z-index:10;padding:0.5rem;padding-top:calc(0.5rem + env(safe-area-inset-top,0px));background:var(--seo-bg);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:var(--seo-shadow)}',
+  '.seo-header nav{max-width:90rem;margin:0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:clamp(0px,calc(8vw - 26px),4px)}',
+  '.seo-header a{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:0.75rem;font-weight:600;font-size:0.875rem;line-height:1.25rem;color:var(--seo-fg-muted);text-decoration:none}',
+  '.seo-header a[aria-current="page"]{color:var(--seo-fg)}',
+  '.seo-header a span{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:40px;padding:4px clamp(4px,calc(8vw - 22px),12px);border-radius:0.75rem}',
+  '.seo-header a[aria-current="page"] span{background:var(--seo-tab-bg)}',
+  '.seo-shell--home .seo-main{width:100%;flex:1 1 0%;min-height:0;padding-inline:1rem;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}',
+  '.seo-shell--home .seo-main::-webkit-scrollbar{display:none}',
+  '.seo-sections{height:100%;max-width:90rem;margin:0 auto;display:flex;flex-direction:column}',
+  '.seo-hero{position:relative;min-height:100%;flex-shrink:0;display:flex;flex-direction:column;justify-content:center;gap:0.5rem;scroll-snap-align:start;padding-top:1rem;padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}',
+  '.seo-hero h1{margin:0;display:flex;flex-direction:column;gap:0.5rem}',
+  '.seo-hero h1>span:first-child{font-size:1.25rem;line-height:1.2;font-weight:700;background-image:var(--seo-gradient-hero);-webkit-background-clip:text;background-clip:text;color:transparent}',
+  'html.light .seo-hero h1>span:first-child{width:fit-content}',
+  '.seo-hero h1>span:last-child{font-family:"Pretendard Variable",system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:2.25rem;line-height:1.2;font-weight:800;text-transform:uppercase;white-space:pre-line}',
+  '.seo-hero p{margin:0;max-width:48rem;font-weight:500;font-size:1.0625rem;line-height:1.6875rem}',
+  '.seo-section{min-height:100%;flex-shrink:0;display:flex;flex-direction:column;justify-content:center;gap:1rem;padding-block:3rem;scroll-snap-align:start}',
+  '.seo-section h2{margin:0;width:fit-content;font-size:1.75rem;line-height:1.33;font-weight:700;background-image:var(--seo-gradient);-webkit-background-clip:text;background-clip:text;color:transparent}',
+  '.seo-section p,.seo-shell--page p{margin:0;max-width:48rem;line-height:1.65}',
+  '.seo-section a,.seo-shell--page .seo-main a{color:var(--seo-accent);text-decoration:none;font-weight:500;width:fit-content}',
+  '.seo-section details{max-width:48rem;border-bottom:1px solid var(--seo-border);padding-block:0.75rem}',
+  '.seo-section summary{cursor:pointer;font-weight:600;line-height:1.5}',
+  '.seo-section details p{margin-top:0.5rem;color:var(--seo-fg-muted)}',
+  '.seo-shell--page .seo-main{max-width:90rem;margin:0 auto;padding:2rem 1rem;display:grid;gap:2rem}',
+  '.seo-shell--page h1,.seo-shell--page h2{margin:0 0 0.75rem;line-height:1.3}',
+  '.seo-lang-list{list-style:none;padding:0;margin:0.5rem 0 0;display:flex;flex-wrap:wrap;gap:1rem}',
+  '.seo-lang-list a{color:var(--seo-fg-muted);text-decoration:none;font-size:0.875rem;font-weight:400}',
+  '.seo-lang-list a[aria-current="page"]{color:var(--seo-fg);font-weight:600}',
+  '@media (min-width:480px){.seo-header nav{gap:0.5rem}.seo-header a{font-size:0.9375rem}.seo-header a span{padding-inline:1rem}.seo-hero h1>span:last-child{font-size:3rem;line-height:1}}',
+  '@media (min-width:768px){.seo-hero h1>span:last-child{font-size:3.75rem}}',
+  '@media (min-width:62em){.seo-header{padding:1rem;padding-top:calc(1rem + env(safe-area-inset-top,0px));background:var(--seo-header-bg-lg)}.seo-shell--home .seo-header{position:fixed}.seo-header a{min-width:auto;min-height:2.5rem;font-size:1rem;line-height:1.5}.seo-header a span{min-width:auto;min-height:2.5rem;padding-block:0.5rem}.seo-hero{padding-top:0;padding-bottom:0}.seo-hero h1>span:first-child{font-size:1.875rem}.seo-hero h1>span:last-child{font-size:4.5rem}.seo-hero p{font-size:1.25rem;line-height:1.5}.seo-section h2{font-size:2.25rem;line-height:1.2}}',
+].join('');
+
 function escapeHtml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
@@ -85,6 +126,7 @@ function renderHeadTags(pathname: string, language: Language): string {
   if (font) {
     lines.push(
       `    <link id="${escapeHtml(font.id)}" crossorigin="anonymous" href="${escapeHtml(font.href)}" media="print" onload="this.media='all'" rel="stylesheet" />`,
+      `    <noscript><link crossorigin="anonymous" href="${escapeHtml(font.href)}" rel="stylesheet" /></noscript>`,
     );
   }
 
@@ -105,15 +147,18 @@ function renderLanguageLinks(basePath: string, activeLanguage: Language, label: 
   return `<nav aria-label="${escapeHtml(label)}"><ul class="seo-lang-list">${items}</ul></nav>`;
 }
 
-function renderPrimaryNav(language: Language): string {
+function renderPrimaryNav(page: SeoPageKey | 'notFound', language: Language): string {
   const { nav } = TRANSLATIONS[language];
-  const links = [
-    { href: localizePath('/', language), label: nav.home },
-    { href: localizePath('/analyzer', language), label: nav.analyzer },
-    { href: localizePath('/editor', language), label: nav.editor },
+  const links: Array<{ key: SeoPageKey; href: string; label: string }> = [
+    { key: 'home', href: localizePath('/', language), label: nav.home },
+    { key: 'analyzer', href: localizePath('/analyzer', language), label: nav.analyzer },
+    { key: 'editor', href: localizePath('/editor', language), label: nav.editor },
   ];
   return `<header class="seo-header"><nav aria-label="${escapeHtml(nav.main)}">${links
-    .map(({ href, label }) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`)
+    .map(({ key, href, label }) => {
+      const current = key === page ? ' aria-current="page"' : '';
+      return `<a href="${escapeHtml(href)}"${current}><span>${escapeHtml(label)}</span></a>`;
+    })
     .join('')}</nav></header>`;
 }
 
@@ -129,13 +174,13 @@ function renderMainContent(page: SeoPageKey | 'notFound', language: Language): s
       )
       .join('');
     return [
-      '<main class="seo-main">',
-      `<section><h1><span>${escapeHtml(t.home.heroLead)}</span> <span lang="en">Syntax Analyzer</span></h1><p>${escapeHtml(t.home.heroDescription)}</p></section>`,
-      `<section><h2>${escapeHtml(t.home.analyzerTitle.replaceAll('\n', ' '))}</h2><p>${escapeHtml(t.home.analyzerDescription)}</p><a href="${escapeHtml(localizePath('/analyzer', language))}">${escapeHtml(t.home.analyzerLink)}</a></section>`,
-      `<section><h2>${escapeHtml(t.home.editorTitle.replaceAll('\n', ' '))}</h2><p>${escapeHtml(t.home.editorDescription)}</p><a href="${escapeHtml(localizePath('/editor', language))}">${escapeHtml(t.home.editorLink)}</a></section>`,
-      `<section><h2>${escapeHtml(t.home.generatorTitle.replaceAll('\n', ' '))}</h2><p>${escapeHtml(t.home.generatorDescription)}</p><a href="${escapeHtml(localizePath('/analyzer?generate=1', language))}">${escapeHtml(t.home.generatorLink)}</a></section>`,
-      `<section aria-labelledby="home-faq-heading"><h2 id="home-faq-heading">${escapeHtml(t.home.faqHeading)}</h2>${faqItems}${renderLanguageLinks('/', language, t.nav.languages)}</section>`,
-      '</main>',
+      '<main class="seo-main"><div class="seo-sections">',
+      `<section class="seo-hero"><h1><span>${escapeHtml(t.home.heroLead)}</span> <span lang="en">Syntax\nAnalyzer</span></h1><p>${escapeHtml(t.home.heroDescription)}</p></section>`,
+      `<section class="seo-section"><h2>${escapeHtml(t.home.analyzerTitle.replaceAll('\n', ' '))}</h2><p>${escapeHtml(t.home.analyzerDescription)}</p><a href="${escapeHtml(localizePath('/analyzer', language))}">${escapeHtml(t.home.analyzerLink)}</a></section>`,
+      `<section class="seo-section"><h2>${escapeHtml(t.home.editorTitle.replaceAll('\n', ' '))}</h2><p>${escapeHtml(t.home.editorDescription)}</p><a href="${escapeHtml(localizePath('/editor', language))}">${escapeHtml(t.home.editorLink)}</a></section>`,
+      `<section class="seo-section"><h2>${escapeHtml(t.home.generatorTitle.replaceAll('\n', ' '))}</h2><p>${escapeHtml(t.home.generatorDescription)}</p><a href="${escapeHtml(localizePath('/analyzer?generate=1', language))}">${escapeHtml(t.home.generatorLink)}</a></section>`,
+      `<section class="seo-section" aria-labelledby="home-faq-heading"><h2 id="home-faq-heading">${escapeHtml(t.home.faqHeading)}</h2>${faqItems}${renderLanguageLinks('/', language, t.nav.languages)}</section>`,
+      '</div></main>',
     ].join('');
   }
 
@@ -167,9 +212,8 @@ function renderMainContent(page: SeoPageKey | 'notFound', language: Language): s
 
 function renderPrerenderedBody(pathname: string, language: Language): string {
   const seo = getPageSeoMetadata(pathname, language);
-  const style =
-    '<style>.seo-shell{min-height:100vh;color:inherit;font-family:"Pretendard Variable",system-ui,sans-serif}.seo-header{border-bottom:1px solid rgba(128,128,128,.2);padding:1rem}.seo-header nav,.seo-main{max-width:80rem;margin:0 auto}.seo-header nav{display:flex;gap:1.25rem}.seo-main{padding:2rem 1rem;display:grid;gap:2rem}.seo-shell a{color:inherit}.seo-lang-list{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:1rem}</style>';
-  return `${style}<div class="seo-shell">${renderPrimaryNav(language)}${renderMainContent(seo.page, language)}</div>`;
+  const shellVariant = seo.page === 'home' ? 'seo-shell--home' : 'seo-shell--page';
+  return `<style>${SEO_SHELL_STYLES}</style><div class="seo-shell ${shellVariant}">${renderPrimaryNav(seo.page, language)}${renderMainContent(seo.page, language)}</div>`;
 }
 
 function replaceSection(html: string, start: string, end: string, replacement: string): string {
@@ -187,13 +231,17 @@ export function renderPrerenderedHtml(
   language: Language,
 ): string {
   const seo = getPageSeoMetadata(pathname, language);
-  const withLang = templateHtml.replace(/<html\b[^>]*>/i, (tag) =>
-    /lang="[^"]*"/i.test(tag)
-      ? tag.replace(/lang="[^"]*"/i, `lang="${seo.lang}"`)
-      : tag.replace(/<html/i, `<html lang="${seo.lang}"`),
-  );
+  const homeAttr =
+    seo.page === 'home' ? ` data-seo-home="${escapeHtml(localizePath('/', language))}"` : '';
+  const withHtmlAttrs = templateHtml.replace(/<html\b[^>]*>/i, (tag) => {
+    const withoutHome = tag.replace(/\s+data-seo-home="[^"]*"/gi, '');
+    const withLang = /lang="[^"]*"/i.test(withoutHome)
+      ? withoutHome.replace(/lang="[^"]*"/i, `lang="${seo.lang}"`)
+      : withoutHome.replace(/<html/i, `<html lang="${seo.lang}"`);
+    return homeAttr ? withLang.replace(/>$/, `${homeAttr}>`) : withLang;
+  });
   const withHead = replaceSection(
-    withLang,
+    withHtmlAttrs,
     HEAD_START,
     HEAD_END,
     renderHeadTags(pathname, language),

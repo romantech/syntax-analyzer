@@ -1,5 +1,5 @@
 import { getImageKitPlaceholder } from '@/base';
-import { SITE_URLS } from '@/routes';
+import { SITE_URLS } from '@/routes/paths';
 import { ShowcaseTemplate } from './showcase-template';
 import { withShowcase } from './with-showcase';
 
