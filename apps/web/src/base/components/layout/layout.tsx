@@ -5,6 +5,7 @@ import { analyticsEnabled, readSharing, type Sharing, setSharing } from '@/lib/p
 import { showToast } from '@/lib/toast';
 
 import { Header } from './header';
+import { LanguageSuggestionBanner } from './language-suggestion-banner';
 import { SharingBanner } from './sharing-banner';
 import { SharingDialog } from './sharing-dialog';
 
@@ -39,6 +40,7 @@ export function AppLayout({ children, fitViewport }: PropsWithChildren<{ fitView
     >
       <Header onSettings={openSharing} />
       {children}
+      <LanguageSuggestionBanner hidden={!!choice} />
       {analyticsEnabled && (
         <>
           <SharingBanner

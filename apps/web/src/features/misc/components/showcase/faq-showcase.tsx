@@ -1,7 +1,7 @@
 import { Box, Flex, type FlexProps, Heading, HStack, Link, Stack, Text } from '@chakra-ui/react';
 import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { NavLink } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 
 import { changeLanguage, getActiveLanguage } from '@/i18n';
 import { ALL_LANGUAGES, LANGUAGES, localizePath } from '@/i18n/languages';
@@ -13,6 +13,7 @@ interface FaqShowcaseProps extends FlexProps {
 
 export default function FaqShowcase({ onScrollDown, ...flexProps }: FaqShowcaseProps) {
   const { t, i18n } = useTranslation();
+  const { pathname } = useLocation();
   const activeLanguage = getActiveLanguage(i18n);
   const faqItems = [
     { question: t('home.faqQ1'), answer: t('home.faqA1') },
@@ -91,6 +92,7 @@ export default function FaqShowcase({ onScrollDown, ...flexProps }: FaqShowcaseP
           <HStack as="ul" listStyleType="none" p={0} m={0} gap={4} flexWrap="wrap">
             {ALL_LANGUAGES.map((code) => {
               const isCurrent = activeLanguage === code;
+              const targetPath = localizePath('/', code);
               return (
                 <Box as="li" key={code}>
                   <Link
@@ -101,11 +103,12 @@ export default function FaqShowcase({ onScrollDown, ...flexProps }: FaqShowcaseP
                     _hover={{ color: 'fg', textDecoration: 'underline' }}
                   >
                     <NavLink
-                      to={localizePath('/', code)}
+                      to={targetPath}
+                      state={{ persistLanguage: true }}
                       lang={code}
                       hrefLang={code}
                       aria-current={isCurrent ? 'page' : undefined}
-                      onClick={() => changeLanguage(code)}
+                      onClick={targetPath === pathname ? () => changeLanguage(code) : undefined}
                     >
                       {LANGUAGES[code]}
                     </NavLink>

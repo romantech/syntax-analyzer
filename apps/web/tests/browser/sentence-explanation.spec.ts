@@ -645,7 +645,7 @@ for (const bulk of [false, true]) {
       { ...user, rootSegment: { ...user.rootSegment, children: [], constituents: [] } },
     );
     const translationButton = page.getByRole('button', { name: '문장 번역', exact: true });
-    await page.reload();
+    await page.goto(userPath);
     await translationButton.click();
     await expect(page.getByText(explanation.translation)).toBeVisible();
     await page.goto('/analyzer');

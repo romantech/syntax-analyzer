@@ -225,6 +225,10 @@
     "home": "Home",
     "language": "Change language (current: {{language}})",
     "languages": "Languages",
+    "languageSuggestionDismiss": "Dismiss language suggestion",
+    "languageSuggestionLabel": "Language suggestion",
+    "languageSuggestionMessage": "This page is available in English.",
+    "languageSuggestionSwitch": "View in English",
     "main": "Main navigation",
     "moreLinks": "More options",
     "toggleTheme": "Toggle color mode"

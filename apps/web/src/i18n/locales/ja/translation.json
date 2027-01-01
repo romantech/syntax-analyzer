@@ -224,6 +224,10 @@
     "home": "ホーム",
     "language": "言語を変更（現在：{{language}}）",
     "languages": "言語",
+    "languageSuggestionDismiss": "言語の提案を閉じる",
+    "languageSuggestionLabel": "言語の提案",
+    "languageSuggestionMessage": "日本語で表示できます。",
+    "languageSuggestionSwitch": "日本語で見る",
     "main": "メインナビゲーション",
     "moreLinks": "その他のオプション",
     "toggleTheme": "配色モードを切り替え"

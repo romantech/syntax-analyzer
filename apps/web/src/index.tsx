@@ -31,12 +31,22 @@ if (!rootElement) {
 
 let previousPathLanguage = getLanguageFromPathname(router.state.location.pathname);
 
+function shouldPersistNavigationLanguage(state: unknown): boolean {
+  return (
+    typeof state === 'object' &&
+    state !== null &&
+    'persistLanguage' in state &&
+    state.persistLanguage === true
+  );
+}
+
 router.subscribe(({ location, navigation }) => {
   const pathLanguage = getLanguageFromPathname(location.pathname);
-  if (pathLanguage && pathLanguage !== getActiveLanguage(i18n)) {
-    changeLanguage(pathLanguage, { persist: false });
-  } else if (!pathLanguage && previousPathLanguage !== null) {
-    changeLanguage(DEFAULT_LANGUAGE, { persist: false });
+  const persist = shouldPersistNavigationLanguage(location.state);
+  if (pathLanguage && (pathLanguage !== getActiveLanguage(i18n) || persist)) {
+    changeLanguage(pathLanguage, { persist });
+  } else if (!pathLanguage && (previousPathLanguage !== null || persist)) {
+    changeLanguage(DEFAULT_LANGUAGE, { persist });
   }
   previousPathLanguage = pathLanguage;
 

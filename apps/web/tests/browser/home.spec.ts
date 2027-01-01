@@ -71,3 +71,51 @@ test('root route stays Korean even in an English browser and switches URL on lan
 
   await context.close();
 });
+
+test('language suggestion banner offers switching to the browser language and persists dismissal', async ({
+  browser,
+}) => {
+  const switchContext = await browser.newContext({ locale: 'en-US' });
+  const switchPage = await switchContext.newPage();
+
+  await switchPage.goto('/analyzer');
+  await expect(switchPage.locator('html')).toHaveAttribute('lang', 'ko');
+  const banner = switchPage.getByRole('complementary', { name: 'Language suggestion' });
+  await expect(banner).toBeVisible();
+  await expect(banner).toHaveAttribute('lang', 'en');
+  const switchLink = banner.getByRole('link', { name: 'View in English' });
+  await expect(switchLink).toHaveAttribute('href', '/en/analyzer');
+  await switchLink.click();
+
+  await expect(switchPage).toHaveURL('/en/analyzer');
+  await expect(switchPage.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(banner).toBeHidden();
+  await switchContext.close();
+
+  const dismissContext = await browser.newContext({ locale: 'ja-JP' });
+  const dismissPage = await dismissContext.newPage();
+
+  await dismissPage.goto('/');
+  const jaBanner = dismissPage.getByRole('complementary', { name: '言語の提案' });
+  await expect(jaBanner).toBeVisible();
+  await expect(jaBanner.getByRole('link', { name: '日本語で見る' })).toHaveAttribute('href', '/ja');
+  await jaBanner.getByRole('button', { name: '言語の提案を閉じる' }).click();
+  await expect(jaBanner).toBeHidden();
+
+  await dismissPage.reload();
+  await expect(dismissPage.locator('html')).toHaveAttribute('lang', 'ko');
+  await expect(jaBanner).toBeHidden();
+  await dismissContext.close();
+});
+
+test('unknown localized routes render the 404 screen instead of redirecting to themselves', async ({
+  page,
+}) => {
+  await page.goto('/zh-Hans/does-not-exist');
+  await expect(page).toHaveURL('/zh-Hans/does-not-exist');
+  await expect(page.getByText('404 | Not Found')).toBeVisible();
+
+  await page.goto('/zh-hans/does-not-exist');
+  await expect(page).toHaveURL('/zh-Hans/does-not-exist');
+  await expect(page.getByText('404 | Not Found')).toBeVisible();
+});

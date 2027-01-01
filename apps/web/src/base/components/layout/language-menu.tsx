@@ -15,11 +15,12 @@ export function LanguageMenu() {
 
   const handleLanguageChange = (value: string) => {
     if (!isLanguage(value)) return;
-    changeLanguage(value);
     const targetPath = localizePath(pathname, value);
     if (targetPath !== pathname) {
-      void navigate(`${targetPath}${search}${hash}`);
+      void navigate(`${targetPath}${search}${hash}`, { state: { persistLanguage: true } });
+      return;
     }
+    changeLanguage(value);
   };
 
   return (

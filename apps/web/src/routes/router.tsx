@@ -1,12 +1,18 @@
 import { lazy } from 'react';
-import { createBrowserRouter, Navigate, type RouteObject, useLocation } from 'react-router';
+import {
+  createBrowserRouter,
+  type LoaderFunctionArgs,
+  Navigate,
+  redirect,
+  useLocation,
+} from 'react-router';
 
 import { AppLayout, lazyImport } from '@/base';
 import ErrorComponent from '@/features/misc/pages/error-component';
 import {
+  isPrefixedLanguage,
   type Language,
   localizePath,
-  PREFIXED_LANGUAGES,
   stripLanguagePrefix,
 } from '@/i18n/languages';
 
@@ -27,32 +33,20 @@ function CanonicalLocaleRedirect({ language }: { language: Language }) {
   return <Navigate to={target} replace />;
 }
 
-function createLocaleChildren(): RouteObject[] {
-  return [
-    {
-      index: true,
-      element: <Home />,
-    },
-    {
-      path: 'analyzer',
-      element: <SyntaxAnalyzer />,
-    },
-    {
-      path: 'editor',
-      // Track the editor chunk in the router's pending state so the current page can show feedback.
-      lazy: async () => ({ Component: (await loadEditorPages()).SyntaxEditorRoot }),
-      children: [
-        {
-          index: true,
-          lazy: loadEditor,
-        },
-        {
-          path: ':source/:entry',
-          lazy: loadEditor,
-        },
-      ],
-    },
-  ];
+function validateLocaleParam({ params, request }: LoaderFunctionArgs) {
+  const { locale } = params;
+  if (!locale || isPrefixedLanguage(locale)) return null;
+
+  const lower = locale.toLowerCase();
+  if (lower === 'ko' || lower === 'zh-hans') {
+    const url = new URL(request.url);
+    const canonicalLanguage: Language = lower === 'ko' ? 'ko' : 'zh-Hans';
+    return redirect(
+      `${localizePath(stripLanguagePrefix(url.pathname), canonicalLanguage)}${url.search}${url.hash}`,
+    );
+  }
+
+  throw new Response('Not Found', { status: 404, statusText: 'Not Found' });
 }
 
 export const router = createBrowserRouter([
@@ -66,26 +60,43 @@ export const router = createBrowserRouter([
       </AppLayout>
     ),
     children: [
-      ...createLocaleChildren(),
-      ...PREFIXED_LANGUAGES.map((language) => ({
-        path: language,
-        children: createLocaleChildren(),
-      })),
-      {
-        path: 'ko',
-        element: <CanonicalLocaleRedirect language="ko" />,
-      },
       {
         path: 'ko/*',
         element: <CanonicalLocaleRedirect language="ko" />,
       },
       {
-        path: 'zh-hans',
+        path: 'zh-hans/*',
+        caseSensitive: true,
         element: <CanonicalLocaleRedirect language="zh-Hans" />,
       },
       {
-        path: 'zh-hans/*',
-        element: <CanonicalLocaleRedirect language="zh-Hans" />,
+        path: ':locale?',
+        loader: validateLocaleParam,
+        children: [
+          {
+            index: true,
+            element: <Home />,
+          },
+          {
+            path: 'analyzer',
+            element: <SyntaxAnalyzer />,
+          },
+          {
+            path: 'editor',
+            // Track the editor chunk in the router's pending state so the current page can show feedback.
+            lazy: async () => ({ Component: (await loadEditorPages()).SyntaxEditorRoot }),
+            children: [
+              {
+                index: true,
+                lazy: loadEditor,
+              },
+              {
+                path: ':source/:entry',
+                lazy: loadEditor,
+              },
+            ],
+          },
+        ],
       },
     ],
   },

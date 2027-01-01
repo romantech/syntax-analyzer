@@ -224,6 +224,10 @@
     "home": "홈",
     "language": "언어 변경 (현재 {{language}})",
     "languages": "언어",
+    "languageSuggestionDismiss": "언어 제안 닫기",
+    "languageSuggestionLabel": "언어 제안",
+    "languageSuggestionMessage": "한국어로 볼 수 있어요.",
+    "languageSuggestionSwitch": "한국어로 보기",
     "main": "주 메뉴",
     "moreLinks": "더 보기",
     "toggleTheme": "테마 전환"

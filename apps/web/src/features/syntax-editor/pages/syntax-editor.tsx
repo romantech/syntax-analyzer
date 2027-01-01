@@ -65,7 +65,8 @@ export default function SyntaxEditor() {
   useBeforeUnload(isTouched);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      isTouched && currentLocation.pathname !== nextLocation.pathname,
+      isTouched &&
+      stripLanguagePrefix(currentLocation.pathname) !== stripLanguagePrefix(nextLocation.pathname),
   );
   const destination = blocker.location?.pathname;
   const destinationBase = destination ? stripLanguagePrefix(destination) : undefined;

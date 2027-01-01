@@ -702,14 +702,15 @@ test('sharing settings show recipient and keyboard-accessible email link in all 
       locale.lang,
     );
     await page.reload();
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-
     const more = page.getByRole('button', { name: locale.more });
+    const settingsButton = page.getByRole('button', { name: locale.settings });
+    await expect(more.or(settingsButton)).toBeVisible();
+
     if (await more.isVisible()) {
       await more.click();
       await page.getByRole('menuitem', { name: locale.settings }).click();
     } else {
-      await page.getByRole('button', { name: locale.settings }).click();
+      await settingsButton.click();
     }
 
     const dialog = page.getByRole('dialog', { name: locale.settings });
