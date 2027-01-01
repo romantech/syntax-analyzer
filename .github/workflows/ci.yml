@@ -80,7 +80,7 @@ jobs:
       - run: pnpm build
 
   browser:
-    name: Playwright (${{ matrix.project }}, ${{ matrix.shard }}/4)
+    name: Playwright (${{ matrix.project }}, ${{ matrix.shard }}/6)
     needs: changes
     if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-24.04
@@ -90,7 +90,7 @@ jobs:
       fail-fast: false
       matrix:
         project: [chrome, mobile-webkit]
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
         include:
           # Chrome runs on the host. Keep this image in sync with @playwright/test.
           - project: mobile-webkit
@@ -102,7 +102,7 @@ jobs:
       - run: pnpm --filter syntax-analyzer-web... install --frozen-lockfile
       - run: >-
           pnpm --filter syntax-analyzer-web test:browser
-          --project=${{ matrix.project }} --shard=${{ matrix.shard }}/4
+          --project=${{ matrix.project }} --shard=${{ matrix.shard }}/6
           --fully-parallel --workers=3 --timeout=60000 --forbid-only
           --retries=1 --fail-on-flaky-tests --trace=on-first-retry --reporter=dot,html
         env:
