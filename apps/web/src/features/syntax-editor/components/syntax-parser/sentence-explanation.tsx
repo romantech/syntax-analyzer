@@ -373,7 +373,13 @@ function ExplanationDetails({
               <Accordion.Item
                 key={`${item.term}-${item.indices.join(',')}`}
                 value={String(index)}
-                _open={{ bg: 'teal.subtle' }}
+                css={{ '--explanation-accent': 'colors.teal.accent' }}
+                _open={{
+                  bg: {
+                    base: 'teal.subtle',
+                    _dark: 'color-mix(in srgb, var(--explanation-accent) 6%, transparent)',
+                  },
+                }}
                 _first={{ borderTopWidth: 0 }}
               >
                 <Flex align={{ base: 'start', lg: 'center' }}>
@@ -437,7 +443,7 @@ function ExplanationDetails({
                             py={0.5}
                             borderRadius="sm"
                             fontSize="xs"
-                            bg="bg.muted"
+                            bg={{ base: 'blackAlpha.100', _dark: 'bg.muted' }}
                             color="fg.muted"
                           >
                             {item.partOfSpeech}

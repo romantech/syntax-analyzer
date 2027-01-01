@@ -1,4 +1,4 @@
-import { Button, IconButton } from '@chakra-ui/react';
+import { Box, Button, Icon, IconButton } from '@chakra-ui/react';
 import { Square, Volume2 } from 'lucide-react';
 import {
   createContext,
@@ -148,6 +148,13 @@ export function PronunciationProvider({ children }: { children: ReactNode }) {
   return <Playback value={{ active, toggle }}>{children}</Playback>;
 }
 
+const ACCENT = 'var(--pronunciation-accent)';
+const TINT_HOVER = `color-mix(in srgb, ${ACCENT} 10%, transparent)`;
+const TINT_PLAYING = `color-mix(in srgb, ${ACCENT} 14%, transparent)`;
+const TINT_PLAYING_HOVER = `color-mix(in srgb, ${ACCENT} 22%, transparent)`;
+const TINT_ACTIVE = `color-mix(in srgb, ${ACCENT} 24%, transparent)`;
+const RING_PLAYING = `inset 0 0 0 1px color-mix(in srgb, ${ACCENT} 34%, transparent)`;
+
 export function PronunciationButton({ text, word = false }: { text: string; word?: boolean }) {
   const { t } = useTranslation();
   const playback = use(Playback);
@@ -155,30 +162,104 @@ export function PronunciationButton({ text, word = false }: { text: string; word
   if (!playback) return null;
 
   const playing = playback.active === id;
-  const icon = playing ? <Square fill="currentColor" aria-hidden /> : <Volume2 aria-hidden />;
-  const props = {
-    type: 'button',
-    variant: playing ? 'subtle' : 'ghost',
-    colorPalette: 'teal',
-    color: 'teal.fg',
-    flexShrink: 0,
-    onClick: () => playback.toggle(id, text),
-  } as const;
 
   if (word) {
     const label = playing
       ? t('speech.stopWord', { word: text })
       : t('speech.playWord', { word: text });
     return (
-      <IconButton {...props} boxSize={11} aria-label={label} title={label}>
-        {icon}
+      <IconButton
+        type="button"
+        variant="plain"
+        colorPalette="teal"
+        color="teal.fg"
+        boxSize={11}
+        flexShrink={0}
+        focusRingOffset="-2px"
+        aria-label={label}
+        title={label}
+        data-playing={playing ? '' : undefined}
+        onClick={() => playback.toggle(id, text)}
+        css={{
+          '--pronunciation-accent': 'colors.teal.accent',
+          '@media (hover: hover) and (pointer: fine)': {
+            '&:hover [data-pronunciation-indicator]': {
+              bg: playing ? TINT_PLAYING_HOVER : TINT_HOVER,
+            },
+          },
+          '&:active [data-pronunciation-indicator]': {
+            bg: TINT_ACTIVE,
+            transform: 'scale(0.94)',
+          },
+          '@media (prefers-reduced-motion: reduce)': {
+            '&:active [data-pronunciation-indicator]': {
+              transform: 'none',
+            },
+          },
+        }}
+      >
+        <Box
+          as="span"
+          data-pronunciation-indicator=""
+          display="inline-flex"
+          alignItems="center"
+          justifyContent="center"
+          boxSize={7}
+          borderRadius="full"
+          bg={playing ? TINT_PLAYING : 'transparent'}
+          boxShadow={playing ? RING_PLAYING : 'none'}
+          transition="background-color 160ms ease-out, box-shadow 160ms ease-out, transform 160ms ease-out"
+          _motionReduce={{ transition: 'none' }}
+        >
+          {playing ? (
+            <Icon as={Square} boxSize={2.5} fill="currentColor" strokeWidth={1.75} aria-hidden />
+          ) : (
+            <Icon as={Volume2} boxSize={4.5} aria-hidden />
+          )}
+        </Box>
       </IconButton>
     );
   }
 
   return (
-    <Button {...props} size="sm" px={{ base: 2, lg: 3 }} minH={{ base: 11, lg: 9 }}>
-      {icon}
+    <Button
+      type="button"
+      variant="plain"
+      colorPalette="teal"
+      color="teal.fg"
+      size="sm"
+      px={{ base: 2, lg: 3 }}
+      minH={{ base: 11, lg: 9 }}
+      gap={2}
+      flexShrink={0}
+      bg={playing ? TINT_PLAYING : 'transparent'}
+      boxShadow={playing ? RING_PLAYING : 'none'}
+      transition="background-color 160ms ease-out, box-shadow 160ms ease-out"
+      _motionReduce={{ transition: 'none' }}
+      data-playing={playing ? '' : undefined}
+      onClick={() => playback.toggle(id, text)}
+      css={{
+        '--pronunciation-accent': 'colors.teal.accent',
+        '@media (hover: hover) and (pointer: fine)': {
+          '&:hover': { bg: playing ? TINT_PLAYING_HOVER : TINT_HOVER },
+        },
+        '&:active': { bg: TINT_ACTIVE },
+      }}
+    >
+      <Box
+        as="span"
+        display="inline-flex"
+        alignItems="center"
+        justifyContent="center"
+        boxSize={4}
+        flexShrink={0}
+      >
+        {playing ? (
+          <Icon as={Square} boxSize={2.5} fill="currentColor" strokeWidth={1.75} aria-hidden />
+        ) : (
+          <Icon as={Volume2} boxSize={4} aria-hidden />
+        )}
+      </Box>
       <ToggleLabel
         active={playing}
         label={t('speech.playSentence')}
