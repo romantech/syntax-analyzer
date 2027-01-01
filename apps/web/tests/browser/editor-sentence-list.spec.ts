@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import samples from '../../../api/data/editor-samples.json' with { type: 'json' };
 
 async function addSubjectTag(page: Page, isMobile: boolean) {
@@ -318,6 +318,8 @@ test('an open draft survives the removal of its sample from the list', async ({
 });
 
 test('saved sample tags only follow the original token sequence', async ({ page, isMobile }) => {
+  // A mouse click can leave the pointer hovering a tag when the mobile drawer closes.
+  const activate = (target: Locator) => (isMobile ? target.tap() : target.click());
   await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
   const [first, second] = samples;
   let current = [first, second];
@@ -335,36 +337,36 @@ test('saved sample tags only follow the original token sequence', async ({ page,
   const secondLink = list.getByRole('link', { name: /^The idea that she proposed/ });
   const subjects = structure.locator('[data-constituent-label="subject"]');
   await expect(structure.getByText('Global', { exact: true })).toBeVisible();
-  await structure.getByRole('button', { name: 'Plain English', exact: true }).click();
+  await activate(structure.getByRole('button', { name: 'Plain English', exact: true }));
   const translation = structure.getByText(
     'Global warming is a serious problem we need to deal with right away.',
   );
   await expect(translation).toBeVisible();
   await addSubjectTag(page, isMobile);
-  await save.click();
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await activate(save);
+  await activate(page.getByRole('button', { name: 'Save', exact: true }));
   await expect(save).toBeDisabled();
   await expect(translation).toBeVisible();
 
   if (isMobile) await openList.tap();
-  await secondLink.click();
+  await activate(secondLink);
   await expect(page).toHaveURL(`/editor/sample/${second.id}`);
   await expect(sheet).toBeHidden();
   await expect(structure.getByText('innovative', { exact: true })).toBeVisible();
   if (isMobile) await openList.tap();
-  await original.click();
+  await activate(original);
   await expect(page).toHaveURL(`/editor/sample/${first.id}`);
   await expect(sheet).toBeHidden();
   await expect(structure.getByText('Global', { exact: true })).toBeVisible();
   await expect(subjects).toHaveCount(2);
 
   if (isMobile) await openList.tap();
-  await secondLink.click();
+  await activate(secondLink);
   await expect(page).toHaveURL(`/editor/sample/${second.id}`);
   await expect(sheet).toBeHidden();
   await expect(structure.getByText('innovative', { exact: true })).toBeVisible();
   if (isMobile) await openList.tap();
-  await userTab.click();
+  await activate(userTab);
   await expect(userTab).toHaveAttribute('aria-selected', 'true');
   current = [
     {
@@ -374,9 +376,9 @@ test('saved sample tags only follow the original token sequence', async ({ page,
     },
     second,
   ];
-  await sampleTab.click();
+  await activate(sampleTab);
   await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
-  await list.getByRole('link', { name: /^Coastal warming/ }).click();
+  await activate(list.getByRole('link', { name: /^Coastal warming/ }));
   await expect(structure.getByText('Coastal', { exact: true })).toBeVisible();
   await expect(subjects).toHaveCount(0);
 });

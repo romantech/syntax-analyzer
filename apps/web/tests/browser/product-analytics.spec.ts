@@ -1276,7 +1276,8 @@ test('scroll depth tracks home main container, analyzer window, and mobile edito
   expect(analyzerLeave?.$prev_pageview_max_scroll_percentage).toBeLessThan(0.8);
 
   // 4. Mobile editor: internal sentence scroll region updates when explanation expands and scrolls.
-  await page.setViewportSize({ width: 375, height: 667 });
+  // Keep the first word in view so opening Notes doesn't auto-scroll the unscrolled visit.
+  await page.setViewportSize({ width: 375, height: 844 });
   const sentenceRegion = page.getByRole('region', { name: 'Sentence structure' });
   await expect(sentenceRegion).toContainText('Global');
   await page.getByRole('button', { name: 'Notes', exact: true }).click();
