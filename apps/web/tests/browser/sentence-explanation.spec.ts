@@ -631,6 +631,22 @@ for (const bulk of [false, true]) {
       .getByRole('button', { name: bulk ? '전체 삭제' : '삭제', exact: true })
       .click();
     await expect(list.getByRole('link')).toHaveCount(0);
+    // The list updates synchronously. A full navigation can abort the pending IndexedDB deletion.
+    await page.waitForFunction(
+      () =>
+        new Promise<boolean>((resolve, reject) => {
+          const open = indexedDB.open('syntax-analyzer');
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const db = open.result;
+            const keys = db.transaction('explanations').objectStore('explanations').getAllKeys();
+            keys.onerror = () => reject(keys.error);
+            keys.onsuccess = () =>
+              resolve(!keys.result.some((key) => Array.isArray(key) && key[0] === 'user'));
+            db.close();
+          };
+        }),
+    );
     await page.route(sampleEndpoint, (route) => route.fulfill({ status: 404, json: {} }));
     await page.goto(path);
     await translationButton.click();

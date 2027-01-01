@@ -1,8 +1,8 @@
-import { Box, Button, Icon } from '@chakra-ui/react';
+import { Button, Icon } from '@chakra-ui/react';
 import { ChevronsDown } from 'lucide-react';
 import type { MouseEventHandler } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLabelWidth } from './use-label-width';
+import ToggleLabel from './toggle-label';
 
 interface AllTagsButtonProps {
   expanded: boolean;
@@ -20,11 +20,11 @@ export default function AllTagsButton({
   onClick,
 }: AllTagsButtonProps) {
   const { t } = useTranslation();
-  const { labelRef, width } = useLabelWidth();
 
   return (
     <Button
       size="sm"
+      px={{ base: 2, lg: 3 }}
       minH={isTapMode ? 11 : 9}
       variant="outline"
       colorPalette="teal"
@@ -52,19 +52,11 @@ export default function AllTagsButton({
         transition="transform 160ms ease-out"
         _motionReduce={{ transition: 'none' }}
       />
-      <Box
-        as="span"
-        display="inline-flex"
-        overflow="hidden"
-        flexShrink={0}
-        style={{ width }}
-        transition="width 160ms ease-out"
-        _motionReduce={{ transition: 'none' }}
-      >
-        <Box as="span" ref={labelRef} flexShrink={0}>
-          {expanded ? t('editor.collapseAllTags') : t('editor.expandAllTags')}
-        </Box>
-      </Box>
+      <ToggleLabel
+        active={expanded}
+        label={t('editor.expandAllTags')}
+        activeLabel={t('editor.collapseAllTags')}
+      />
     </Button>
   );
 }

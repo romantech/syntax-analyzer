@@ -510,8 +510,11 @@ for (const language of ['ko', 'en'] as const) {
       await expect(details).toHaveAttribute('aria-expanded', 'false');
       expect(await wordLayout(region)).toEqual(baseline);
 
+      const listen = region.getByRole('button', { name: /문장 듣기|Play sentence/ });
+      const beforeExpand = await listen.boundingBox();
       await expandAll.press('Enter');
       await expect(collapseAll).toBeVisible();
+      expect(await listen.boundingBox()).toEqual(beforeExpand);
       if (!isMobile) {
         await expect(collapseAll).toHaveCSS('outline-style', 'solid');
         const ringTop = await collapseAll.evaluate((button) => {

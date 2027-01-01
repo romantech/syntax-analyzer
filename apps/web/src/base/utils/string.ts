@@ -20,17 +20,22 @@ export const tokenizer = (text: string) => {
   return text.replace(NON_WORD_CHAR_PATTERN, ' $1 ').split(/\s+/).filter(Boolean);
 };
 
-/**
- * Joins an array of tokens into a single string, separating them with spaces.
- *
- * @param {ReturnType<typeof tokenizer>} tokens - The array of tokens to be joined.
- * @return {string} - The joined string.
- */
-export const tokenJoiner = (tokens: ReturnType<typeof tokenizer>): string => {
-  return tokens.reduce((prev, cur) => {
-    if (cur.match(NON_WORD_CHAR_PATTERN)) return prev + cur;
-    else return `${prev} ${cur}`;
-  }, '');
+/** Restore spacing around punctuation without changing the stored words. */
+export const tokenJoiner = (tokens: string[]): string => {
+  let sentence = '';
+  let inQuotes = false;
+  let attachNext = false;
+  for (const [index, token] of tokens.entries()) {
+    const quote = token === '"';
+    const opening = quote ? !inQuotes : /^[([{“‘«$]$/.test(token);
+    const closing = quote ? inQuotes : /^[.,!?:;%)\]}”’»]$/.test(token);
+    const apostrophe = token === '’' && /^(?:s|t|d|ll|m|re|ve)$/i.test(tokens[index + 1]);
+    if (sentence && !attachNext && !closing && token !== '-') sentence += ' ';
+    sentence += token;
+    attachNext = opening || apostrophe || token === '-';
+    if (quote) inQuotes = !inQuotes;
+  }
+  return sentence;
 };
 
 /**

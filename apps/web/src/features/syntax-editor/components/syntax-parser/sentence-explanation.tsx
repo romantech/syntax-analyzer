@@ -13,6 +13,7 @@ import {
 import { useQuotaPrompt } from '@/features/syntax-analyzer/components/quota-sharing';
 import type { TAnalysis } from '@/features/syntax-editor/types/analysis';
 import { getActiveLanguage } from '@/i18n';
+import { PronunciationButton } from './pronunciation';
 
 type Highlight = (indices: number[]) => void;
 
@@ -40,12 +41,12 @@ export default function SentenceExplanation({
   const translationId = `${contentId}-translation`;
   const notesId = `${contentId}-notes`;
   const [showTranslation, setShowTranslation] = useState(false);
-  const [showNotes, setShowNotes] = useState(false);
+  const [showNotes, setShowNotes] = useState<'manual' | 'auto' | null>(null);
   const { data, saved, request } = useExplanation(analysis, getActiveLanguage(i18n));
   const isSample = analysis.source === 'sample';
   const maskContent = !isSample;
   const hasDetails = !!data && hasExplanationDetails(data);
-  const notesOpen = hasDetails && showNotes;
+  const notesOpen = hasDetails && showNotes !== null;
   const anyOpen = !!data && (showTranslation || notesOpen);
   const counts = useRemainingCountQuery({
     enabled: canRequest && saved.isSuccess && (!data || request.isSuccess),
@@ -85,14 +86,14 @@ export default function SentenceExplanation({
     if (latest.isError) return;
     if (latest.data) {
       setShowTranslation(true);
-      setShowNotes(hasExplanationDetails(latest.data));
+      setShowNotes(hasExplanationDetails(latest.data) ? 'auto' : null);
       return;
     }
     if (!remaining) return;
     const result = await request.refetch();
     if (result.isSuccess) {
       setShowTranslation(true);
-      setShowNotes(hasExplanationDetails(result.data));
+      setShowNotes(hasExplanationDetails(result.data) ? 'auto' : null);
       prompt('explanation');
     } else if (result.isError) void counts.refetch();
   };
@@ -102,14 +103,20 @@ export default function SentenceExplanation({
   return (
     <Box
       data-sentence-explanation=""
-      pt={2}
+      pt={{ base: 1, lg: 2 }}
       borderTopWidth={1}
       whiteSpace="normal"
       overflowWrap="anywhere"
     >
-      <Flex align="center" justify="space-between" flexWrap="wrap" gapX={4}>
+      <Flex
+        align="center"
+        justify="space-between"
+        flexWrap="wrap"
+        gapX={{ base: 2, lg: 4 }}
+        css={{ '@media (max-width: 22rem)': { '& button': { gap: 1, fontSize: 'sm' } } }}
+      >
         {showActions && (
-          <Flex align="center" flexWrap="wrap" gapX={4} order={1}>
+          <Flex align="center" flexWrap="wrap" gapX={{ base: 2, lg: 4 }} order={1}>
             <Button
               variant="plain"
               minH={11}
@@ -141,7 +148,7 @@ export default function SentenceExplanation({
                 _hover={{ color: 'teal.fg' }}
                 aria-controls={notesId}
                 aria-expanded={notesOpen}
-                onClick={() => setShowNotes(!showNotes)}
+                onClick={() => setShowNotes(notesOpen ? null : 'manual')}
               >
                 <Icon as={BookOpen} boxSize={5} aria-hidden />
                 {t('explanation.notes')}
@@ -231,6 +238,7 @@ export default function SentenceExplanation({
                     data={data}
                     maskContent={maskContent}
                     hasTranslation={showTranslation}
+                    revealWord={showNotes === 'manual'}
                     onHighlight={onHighlight}
                   />
                 )}
@@ -243,15 +251,24 @@ export default function SentenceExplanation({
   );
 }
 
+function revealFirstWord(word: HTMLDivElement | null) {
+  const region = word?.closest<HTMLElement>('[data-sentence-scroll]');
+  if (!word || !region) return;
+  const overflow = word.getBoundingClientRect().bottom - region.getBoundingClientRect().bottom;
+  if (overflow > 0) region.scrollTop += overflow + 4;
+}
+
 function ExplanationDetails({
   data,
   maskContent,
   hasTranslation,
+  revealWord,
   onHighlight,
 }: {
   data: Explanation;
   maskContent: boolean;
   hasTranslation: boolean;
+  revealWord: boolean;
   onHighlight: Highlight;
 }) {
   const { t } = useTranslation();
@@ -359,60 +376,86 @@ function ExplanationDetails({
                 _open={{ bg: 'teal.subtle' }}
                 _first={{ borderTopWidth: 0 }}
               >
-                <Accordion.ItemTrigger py={3} px={3} gap={3}>
-                  <Flex
-                    as="span"
-                    flex={1}
+                <Flex align={{ base: 'start', lg: 'center' }}>
+                  {key === 'words' && (
+                    <Box
+                      ref={revealWord && index === 0 ? revealFirstWord : undefined}
+                      mt={{ base: 1, lg: 0 }}
+                      flexShrink={0}
+                    >
+                      <PronunciationButton word text={item.term} />
+                    </Box>
+                  )}
+                  <Accordion.ItemTrigger
+                    py={3}
+                    ps={key === 'words' ? 1 : 3}
+                    pe={3}
+                    gap={3}
                     minW={0}
-                    direction={{ base: 'column', lg: 'row' }}
-                    align={{ lg: 'center' }}
-                    gap={{ base: 1, lg: 4 }}
+                    flex={1}
                   >
-                    <Flex as="span" align="center" minW="30%" gap={2} flexWrap="wrap">
-                      <Text
+                    <Flex
+                      as="span"
+                      flex={1}
+                      minW={0}
+                      direction={{ base: 'column', lg: 'row' }}
+                      align={{ lg: 'center' }}
+                      gap={{ base: 1, lg: 4 }}
+                    >
+                      <Flex
                         as="span"
-                        fontSize="lg"
-                        fontWeight="semibold"
-                        color={active === item ? 'teal.fg' : undefined}
-                        lang={key === 'grammar' ? undefined : 'en'}
+                        align="center"
+                        minW={key === 'words' ? 0 : '30%'}
+                        flex={key === 'words' ? { lg: '0 0 max(14rem, 30%)' } : undefined}
+                        gap={2}
+                        flexWrap="wrap"
                       >
-                        {item.term}
-                      </Text>
-                      {key === 'words' && item.ipa && (
                         <Text
                           as="span"
-                          lang="en-US"
-                          fontSize="sm"
-                          fontWeight="normal"
-                          color="fg.muted"
+                          fontSize="lg"
+                          fontWeight="semibold"
+                          color={active === item ? 'teal.fg' : undefined}
+                          lang={key === 'grammar' ? undefined : 'en'}
                         >
-                          {item.ipa}
+                          {item.term}
                         </Text>
-                      )}
-                      {item.partOfSpeech && (
-                        <Text
-                          as="span"
-                          px={1.5}
-                          py={0.5}
-                          borderRadius="sm"
-                          fontSize="xs"
-                          bg="bg.muted"
-                          color="fg.muted"
-                        >
-                          {item.partOfSpeech}
-                        </Text>
-                      )}
+                        {key === 'words' && item.ipa && (
+                          <Text
+                            as="span"
+                            lang="en-US"
+                            fontSize="sm"
+                            fontWeight="normal"
+                            color="fg.muted"
+                          >
+                            {item.ipa}
+                          </Text>
+                        )}
+                        {item.partOfSpeech && (
+                          <Text
+                            as="span"
+                            px={1.5}
+                            py={0.5}
+                            borderRadius="sm"
+                            fontSize="xs"
+                            bg="bg.muted"
+                            color="fg.muted"
+                          >
+                            {item.partOfSpeech}
+                          </Text>
+                        )}
+                      </Flex>
+                      <Text as="span">{item.meaning}</Text>
                     </Flex>
-                    <Text as="span">{item.meaning}</Text>
-                  </Flex>
-                  <Accordion.ItemIndicator />
-                </Accordion.ItemTrigger>
+                    <Accordion.ItemIndicator />
+                  </Accordion.ItemTrigger>
+                </Flex>
                 <Accordion.ItemContent>
                   <Accordion.ItemBody
                     ref={active === item ? bodyRef : undefined}
-                    pt={0}
+                    pt={key === 'words' ? { base: 1, lg: 0 } : 0}
                     pb={4}
-                    px={3}
+                    ps={key === 'words' ? { base: 3, lg: 12 } : 3}
+                    pe={3}
                     fontSize="sm"
                     lineHeight="tall"
                   >
@@ -434,6 +477,11 @@ function ExplanationDetails({
               </Accordion.Item>
             ))}
           </Accordion.Root>
+          {key === 'words' && items.some((item) => item.ipa) && (
+            <Text mt={2} fontSize="sm" color="fg.muted">
+              {t('speech.ipaNote')}
+            </Text>
+          )}
         </Tabs.Content>
       ))}
     </Tabs.Root>
