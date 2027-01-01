@@ -86,6 +86,7 @@
     "collapseToolbar": "태깅 도구막대 접기",
     "constituentDetails": "{{label}} 상세 태그 ({{begin}}~{{end}} 단어)",
     "constituentLabel": "{{abbr}}: {{label}} ({{begin}}~{{end}} 단어)",
+    "copySentence": "문장 복사",
     "crossingRange": "구/절은 서로 교차할 수 없어요",
     "currentTag": "태그 선택 (현재 {{tag}})",
     "deleteAllSentences": "전체 삭제",

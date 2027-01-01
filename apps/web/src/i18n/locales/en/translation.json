@@ -86,6 +86,7 @@
     "collapseToolbar": "Collapse tagging toolbar",
     "constituentDetails": "{{label}} details (words {{begin}}–{{end}})",
     "constituentLabel": "{{abbr}}: {{label}} (words {{begin}}–{{end}})",
+    "copySentence": "Copy sentence",
     "crossingRange": "Phrases and clauses cannot cross",
     "currentTag": "Choose a tag (current: {{tag}})",
     "deleteAllSentences": "Delete all",

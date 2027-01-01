@@ -1,10 +1,10 @@
-import { Box, Flex, ScrollArea } from '@chakra-ui/react';
+import { Box, Flex, IconButton, ScrollArea } from '@chakra-ui/react';
 import { useAtomValue } from 'jotai';
-import { Meh } from 'lucide-react';
+import { Copy, Meh } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { TextPlaceholder, ThreeDotsWave, tokenJoiner, useTransitionLoading } from '@/base';
+import { TextPlaceholder, ThreeDotsWave, Tooltip, tokenJoiner, useTransitionLoading } from '@/base';
 import { getAnalysisTokenError } from '@/features/syntax-analyzer/schemes/analysis-form-schema';
 import {
   CONSTITUENT_DATA_ATTRS,
@@ -26,6 +26,7 @@ import {
   getOverviewDetails,
   toggleOverviewExpansion,
 } from '@/features/syntax-editor/helpers/overview-details';
+import { useCopySentence } from '@/features/syntax-editor/hooks/use-copy-sentence';
 import AllTagsButton from './all-tags-button';
 import ExportImageControl from './export-image-dialog';
 import { PronunciationButton, PronunciationProvider } from './pronunciation';
@@ -74,7 +75,9 @@ function AnalysisSentence({
   isAnalyzedByGPT: boolean;
   isTapMode: boolean;
 }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const copySentence = useCopySentence();
+  const sentenceText = tokenJoiner(analysis.sentence);
   const sentenceRef = useRef<HTMLParagraphElement>(null);
   const sentenceId = useId();
   const [highlighted, setHighlighted] = useState<number[]>([]);
@@ -161,18 +164,34 @@ function AnalysisSentence({
   });
 
   const exportAction = (
-    <ExportImageControl
-      analysis={analysis}
-      segment={displayedSegment}
-      overviewDetails={overviewDetails}
-      overviewBaseline={overviewBaseline}
-      allTagsVisible={allTagsVisible}
-      showFullTagNames={showFullTagNames}
-      disabled={isEditing}
-      isTapMode={isTapMode}
-      translation={translationState.text}
-      defaultIncludeTranslation={translationState.open}
-    />
+    <>
+      <Tooltip label={t('editor.copySentence')}>
+        <IconButton
+          type="button"
+          variant="plain"
+          boxSize={11}
+          color="fg"
+          _hover={{ color: 'teal.fg' }}
+          aria-label={t('editor.copySentence')}
+          disabled={!sentenceText}
+          onClick={() => copySentence(sentenceText)}
+        >
+          <Copy aria-hidden />
+        </IconButton>
+      </Tooltip>
+      <ExportImageControl
+        analysis={analysis}
+        segment={displayedSegment}
+        overviewDetails={overviewDetails}
+        overviewBaseline={overviewBaseline}
+        allTagsVisible={allTagsVisible}
+        showFullTagNames={showFullTagNames}
+        disabled={isEditing}
+        isTapMode={isTapMode}
+        translation={translationState.text}
+        defaultIncludeTranslation={translationState.open}
+      />
+    </>
   );
 
   return (
@@ -191,7 +210,7 @@ function AnalysisSentence({
             }}
           />
         )}
-        <PronunciationButton text={tokenJoiner(analysis.sentence)} />
+        <PronunciationButton text={sentenceText} />
       </Flex>
       <ScrollArea.Root
         size="sm"

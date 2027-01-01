@@ -86,6 +86,7 @@
     "collapseToolbar": "折叠标注工具栏",
     "constituentDetails": "{{label}}详情（第 {{begin}}–{{end}} 个词）",
     "constituentLabel": "{{abbr}}：{{label}}（第 {{begin}}–{{end}} 个单词）",
+    "copySentence": "复制原句",
     "crossingRange": "短语和从句的范围不能交叉",
     "currentTag": "选择标签（当前：{{tag}}）",
     "deleteAllSentences": "全部删除",

@@ -11,8 +11,7 @@ import { ArrowUpToLine, Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { Tooltip } from '@/base';
-import { COPY_SENTENCE_SUCCESS_TOAST_DURATION } from '@/features/syntax-editor/constants/settings';
-import { showToast } from '@/lib/toast';
+import { useCopySentence } from '@/features/syntax-editor/hooks/use-copy-sentence';
 
 const resultActionProps = {
   type: 'button',
@@ -39,18 +38,7 @@ export default function RandomSentenceList({
 }: RandomSentenceListProps) {
   const { t } = useTranslation();
 
-  const copySentence = async (sentence: string) => {
-    try {
-      await navigator.clipboard.writeText(sentence);
-      showToast({
-        title: t('generator.copied'),
-        status: 'success',
-        duration: COPY_SENTENCE_SUCCESS_TOAST_DURATION,
-      });
-    } catch {
-      showToast({ title: t('generator.copyError'), status: 'error' });
-    }
-  };
+  const copySentence = useCopySentence();
 
   return (
     <VStack

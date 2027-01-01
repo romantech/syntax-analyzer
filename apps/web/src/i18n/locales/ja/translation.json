@@ -86,6 +86,7 @@
     "collapseToolbar": "タグ付けツールバーを折りたたむ",
     "constituentDetails": "{{label}}の詳細（{{begin}}〜{{end}}語目）",
     "constituentLabel": "{{abbr}}：{{label}}（{{begin}}〜{{end}}語目）",
+    "copySentence": "英文をコピー",
     "crossingRange": "句や節の範囲は交差できません",
     "currentTag": "タグを選択（現在：{{tag}}）",
     "deleteAllSentences": "すべて削除",
