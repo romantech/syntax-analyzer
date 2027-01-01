@@ -43,18 +43,21 @@ async function collectExceptions(page: Page, sharing: string) {
   return exceptions;
 }
 
+async function openSharingSettings(page: Page, moreName: string, settingsName: string) {
+  if ((page.viewportSize()?.width ?? 1280) < 480) {
+    await page.getByRole('button', { name: moreName }).click();
+    await page.getByRole('menuitem', { name: settingsName }).click();
+  } else {
+    await page.getByRole('button', { name: settingsName }).click();
+  }
+}
+
 async function choose(
   page: Page,
   action: 'Save' | 'Cancel' | 'Allow sharing' | 'Allow replay' | 'Stop sharing' | 'Stop replay',
 ) {
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
-  const more = page.getByRole('button', { name: 'More options' });
-  if (await more.isVisible()) {
-    await more.click();
-    await page.getByRole('menuitem', { name: 'Service improvement settings' }).click();
-  } else {
-    await page.getByRole('button', { name: 'Service improvement settings' }).click();
-  }
+  await openSharingSettings(page, 'More options', 'Service improvement settings');
   const dialog = page.getByRole('dialog', { name: 'Service improvement settings' });
   const stats = dialog.getByRole('checkbox', { name: 'Usage statistics' });
   const replay = dialog.getByRole('checkbox', { name: 'On-screen activity recordings' });
@@ -801,16 +804,7 @@ test('sharing settings show recipient and keyboard-accessible email link in all 
       locale.lang,
     );
     await page.reload();
-    const more = page.getByRole('button', { name: locale.more });
-    const settingsButton = page.getByRole('button', { name: locale.settings });
-    await expect(more.or(settingsButton)).toBeVisible();
-
-    if (await more.isVisible()) {
-      await more.click();
-      await page.getByRole('menuitem', { name: locale.settings }).click();
-    } else {
-      await settingsButton.click();
-    }
+    await openSharingSettings(page, locale.more, locale.settings);
 
     const dialog = page.getByRole('dialog', { name: locale.settings });
     const stats = dialog.getByRole('checkbox', { name: locale.stats });
