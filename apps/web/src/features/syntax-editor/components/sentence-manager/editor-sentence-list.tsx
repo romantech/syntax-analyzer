@@ -38,6 +38,11 @@ export default function EditorSentenceList({ source, isTapMode = false }: Editor
     <Drawer.Root
       open={open}
       onOpenChange={({ open }) => setDrawerLocation(open ? key : null)}
+      onEscapeKeyDown={(event) => {
+        if (event.target instanceof HTMLElement && event.target.closest('[data-sentence-search]')) {
+          event.preventDefault();
+        }
+      }}
       placement="bottom"
       restoreFocus
     >
@@ -76,6 +81,7 @@ export default function EditorSentenceList({ source, isTapMode = false }: Editor
               onTabChange={setActiveTab}
               editor={{
                 current,
+                isOpen: open,
                 closeButton: (
                   <Drawer.CloseTrigger asChild>
                     <CloseButton
