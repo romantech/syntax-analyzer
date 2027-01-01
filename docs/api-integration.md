@@ -146,10 +146,11 @@ pnpm --filter syntax-analyzer-web test:browser
 CI와 같은 조건으로 특정 샤드를 재현하려면 5173 포트를 비운 뒤 실행한다.
 
 ```bash
-CI=true pnpm --filter syntax-analyzer-web test:browser --project=mobile-webkit --shard=2/4 --fully-parallel --workers=2 --timeout=60000 --retries=1 --fail-on-flaky-tests
+CI=true pnpm --filter syntax-analyzer-web test:browser --project=mobile-webkit --shard=2/4 --fully-parallel --workers=3 --timeout=60000 --retries=1 --fail-on-flaky-tests
 ```
 
-- **PR CI 실행 조건**: 모든 PR에서 lint, 번역 검사, 단위 테스트, 빌드를 실행한다. 웹, 공용 패키지, GitHub Actions, 루트 설정, 그리고 목 서버가 직접 읽는 `api/analytics-policy.js`, `apps/api/data/editor-samples.json`, `apps/api/data/editor-sample-explanations.json`이 바뀌면 Chrome과 모바일 WebKit 테스트를 각각 4개 샤드로 병렬 실행한다. 문서만 바뀌거나 API 서버 코드만 바뀌거나 Release Please 버전 갱신 PR에서는 생략한다.
+- **PR CI 실행 조건**: 모든 PR에서 lint, 번역 검사, 단위 테스트, 빌드를 실행한다. 웹, 공용 패키지, GitHub Actions, 루트 설정, 그리고 목 서버가 직접 읽는 `api/analytics-policy.js`, `apps/api/data/editor-samples.json`, `apps/api/data/editor-sample-explanations.json`이 바뀌면 Chrome은 6개, 모바일 WebKit은 4개 샤드로 나눠 병렬 실행한다. 문서만 바뀌거나 API 서버 코드만 바뀌거나 Release Please 버전 갱신 PR에서는 생략한다.
+- **실행 환경** — 샤드마다 워커 3개를 사용한다. Chrome은 Ubuntu 러너에 설치된 버전으로, 모바일 WebKit은 공식 Playwright 이미지에서 실행한다. `@playwright/test`를 업데이트할 때 [CI 워크플로](../.github/workflows/ci.yml)의 이미지 태그와 다이제스트도 같은 버전에 맞춰 갱신한다.
 - **실패 리포트**: 실패한 테스트는 1회 재실행해 트레이스를 기록하며, 재실행에서 통과해도 `Validate`는 실패한다. `playwright-<브라우저>-<번호>` 아티팩트(7일 보관)를 내려받아 `pnpm --filter syntax-analyzer-web exec playwright show-report <리포트 폴더의 절대 경로>`로 확인한다.
 
 주요 브라우저 테스트 파일과 검증 범위는 다음과 같다.

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import samples from '../../../api/data/editor-samples.json' with { type: 'json' };
 
 const path = '/editor/sample/1';
@@ -28,6 +28,12 @@ const explanation = {
   ],
   grammar: [],
 };
+
+async function waitForPanelAnimations(panel: Locator) {
+  await panel.evaluate(async (el) => {
+    await Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished));
+  });
+}
 
 async function openUserSentence(page: Page, sample = samples[1]) {
   await page.addInitScript(
@@ -155,13 +161,9 @@ test('desktop explanation tabs stay in place throughout a switch at the page bot
   const region = page.getByRole('region', { name: '구문 문장' });
   await region.getByRole('button', { name: 'AI 번역과 해설 보기' }).click();
   await region.getByRole('tab', { name: /표현/ }).click();
-  const panel = region.getByRole('tabpanel');
-  const finishOpening = () =>
-    panel.evaluate(async (el) => {
-      await Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished));
-    });
-  await expect(panel.getByText(expression.example)).toBeVisible();
-  await finishOpening();
+  const expressions = region.getByRole('tabpanel', { name: /표현/ });
+  await expect(expressions.getByText(expression.example)).toBeVisible();
+  await waitForPanelAnimations(expressions);
   const positions = await page.evaluateHandle(async () => {
     await document.fonts.ready;
     window.scrollTo(0, document.documentElement.scrollHeight);
@@ -172,7 +174,7 @@ test('desktop explanation tabs stay in place throughout a switch at the page bot
   for (const name of [/문법/, /표현/, /문법/]) {
     await region.getByRole('tab', { name }).click();
     await expect(region.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
-    await finishOpening();
+    await waitForPanelAnimations(region.getByRole('tabpanel', { name }));
   }
   const samples = await positions.jsonValue();
   expect(samples[0]).toBeGreaterThan(0);
@@ -227,14 +229,9 @@ test('mobile explanation tabs keep the bottom visible without skipping a long fi
   const openGrammar = async () => {
     await region.getByRole('tab', { name: /문법/ }).tap();
     await expect(region.getByText(grammar.example)).toBeVisible();
-    await region.getByRole('tabpanel').evaluate(async (panel) => {
-      await Promise.all(
-        panel.getAnimations({ subtree: true }).map((animation) => animation.finished),
-      );
-    });
-    await expect(
-      region.getByRole('tabpanel').getByRole('button', { name: /관계절/ }),
-    ).toBeInViewport({ ratio: 1 });
+    const panel = region.getByRole('tabpanel', { name: /문법/ });
+    await waitForPanelAnimations(panel);
+    await expect(panel.getByRole('button', { name: /관계절/ })).toBeInViewport({ ratio: 1 });
     expect(await remaining()).toBeGreaterThan(0);
   };
   await openGrammar();
