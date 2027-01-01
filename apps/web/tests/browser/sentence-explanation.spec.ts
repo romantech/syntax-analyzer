@@ -35,6 +35,11 @@ async function waitForPanelAnimations(panel: Locator) {
   });
 }
 
+async function openMobileSentenceList(page: Page, name: '문장 목록' | 'Sentence list') {
+  await page.getByRole('button', { name, exact: true }).tap();
+  await expect(page.getByRole('dialog', { name })).toBeVisible();
+}
+
 async function openUserSentence(page: Page, sample = samples[1]) {
   await page.addInitScript(
     (record) => {
@@ -217,6 +222,7 @@ test('mobile explanation tabs keep the bottom visible without skipping a long fi
     });
   await region.getByRole('button', { name: 'AI 번역과 해설 보기' }).tap();
   await expect(region.getByText(word.detail)).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
   await scrollToBottom();
   const toolbarBox = await toolbar.boundingBox();
   const pageY = await page.evaluate(() => window.scrollY);
@@ -386,7 +392,7 @@ test('a translation without notes has no empty tabs, highlight or notes toggle',
   await expect(region.getByRole('tablist')).toHaveCount(0);
   await expect(region.getByRole('button', { name: /해설/ })).toHaveCount(0);
   await expect(region.locator('[data-explained]')).toHaveCount(0);
-  if (isMobile) await page.getByRole('button', { name: '문장 목록' }).click();
+  if (isMobile) await openMobileSentenceList(page, '문장 목록');
   await expect(
     page
       .getByRole('tabpanel')
@@ -523,7 +529,7 @@ test('reviewed notes take priority over saved samples and both follow exact toke
   await translation.click();
   await expect(page.getByText(explanation.translation)).toBeVisible();
   const current = page.getByRole('tabpanel').locator('a[aria-current="page"]');
-  if (isMobile) await page.getByRole('button', { name: '문장 목록' }).click();
+  if (isMobile) await openMobileSentenceList(page, '문장 목록');
   await expect(current).toContainText('Explained');
   await page.route(sampleEndpoint, (route) => route.fulfill({ status: 404, json: {} }));
   await page.reload();
@@ -534,7 +540,7 @@ test('reviewed notes take priority over saved samples and both follow exact toke
   await page.reload();
   await expect(page.getByRole('alert')).toContainText('샘플 문장의 번역과 해설');
   await expect(translation).toHaveCount(0);
-  if (isMobile) await page.getByRole('button', { name: '문장 목록' }).click();
+  if (isMobile) await openMobileSentenceList(page, '문장 목록');
   await expect(current).toContainText('Global warming');
   await expect(current).not.toContainText(/Explained|Translated/);
 });
@@ -588,7 +594,7 @@ test('aborted storage writes keep the result visible without adding a badge', as
   await open.click();
   await expect(page.getByText('이 브라우저에 번역과 해설을 저장하지 못했어요.')).toBeVisible();
   await expect(page.getByText(explanation.translation)).toBeVisible();
-  if (isMobile) await page.getByRole('button', { name: '문장 목록' }).click();
+  if (isMobile) await openMobileSentenceList(page, '문장 목록');
   await expect(page.getByRole('tabpanel').locator('a[aria-current="page"]')).not.toContainText(
     /Explained|Translated/,
   );
@@ -619,6 +625,7 @@ for (const bulk of [false, true]) {
     const switchLanguage = async () => {
       await page.getByRole('button', { name: /한국어/ }).click();
       await page.getByRole('menuitemradio', { name: 'English' }).click();
+      await expect(page).toHaveURL(`/en${userPath}`);
     };
     await page.goto(path);
     await page.getByRole('button', { name: '문장 번역', exact: true }).click();
@@ -634,7 +641,7 @@ for (const bulk of [false, true]) {
     await switchLanguage();
     await englishOpen.click();
     await expect(page.getByText('A fresh idea.')).toBeVisible();
-    if (isMobile) await page.getByRole('button', { name: 'Sentence list' }).click();
+    if (isMobile) await openMobileSentenceList(page, 'Sentence list');
     const current = page.getByRole('tabpanel').locator('a[aria-current="page"]');
     await expect(current.getByText('AI', { exact: true })).toBeVisible();
     await expect(current.getByText('Plain English', { exact: true })).toBeVisible();

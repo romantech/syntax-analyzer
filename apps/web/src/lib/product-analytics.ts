@@ -4,7 +4,7 @@ import i18n, { getActiveLanguage } from '@/i18n';
 import { resolvePostHogHost } from './posthog-host';
 import { finishScrollTracking, startScrollTracking, stopScrollTracking } from './scroll-depth';
 import { redactPageUrl } from './vercel-analytics';
-import { exceptionProperties } from './web-exception';
+import { type ExceptionInput, exceptionProperties } from './web-exception';
 
 const mock = import.meta.env.MODE === 'mock';
 const token = mock ? 'phc_mock' : import.meta.env.VITE_POSTHOG_PROJECT_TOKEN;
@@ -242,16 +242,19 @@ function updateSharing(previous: string | null, next: string | null) {
 
 const reported = new WeakSet<object>();
 
-export function trackException(error: unknown, handled: boolean) {
+export function trackException(
+  error: unknown,
+  handled: boolean,
+  options?: Omit<ExceptionInput, 'error' | 'handled'>,
+) {
   try {
     const active = currentSession();
     if (!active) return;
-    if (typeof error === 'object' && error !== null) {
-      if (reported.has(error)) return;
-      reported.add(error);
-    }
-    const properties = exceptionProperties(error, handled);
-    if (active !== currentSession()) return;
+    const isObject = typeof error === 'object' && error !== null;
+    if (isObject && reported.has(error)) return;
+    const properties = exceptionProperties({ error, handled, ...options });
+    if (!properties || active !== currentSession()) return;
+    if (isObject) reported.add(error);
     send(active.id, recorder?.sessionId() ?? active.sessionId, '$exception', properties);
   } catch {
     // A throwing error getter or a blocked request must not trigger another exception.
@@ -259,8 +262,16 @@ export function trackException(error: unknown, handled: boolean) {
 }
 
 if (analyticsEnabled) {
-  window.addEventListener('error', (event) => trackException(event.error, false));
-  window.addEventListener('unhandledrejection', (event) => trackException(event.reason, false));
+  window.addEventListener('error', (event) =>
+    trackException(event.error, false, {
+      mechanism: 'onerror',
+      message: event.message,
+      location: { filename: event.filename, lineno: event.lineno, colno: event.colno },
+    }),
+  );
+  window.addEventListener('unhandledrejection', (event) =>
+    trackException(event.reason, false, { mechanism: 'onunhandledrejection' }),
+  );
   window.addEventListener('storage', (event) => {
     if (event.key === sharingKey) updateSharing(event.oldValue, event.newValue);
     if (event.key === null) syncSharing();

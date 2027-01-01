@@ -281,7 +281,12 @@ function ExplanationDetails({
   const rootRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
-  const pendingScroll = useRef<{ region: HTMLElement; target: number } | null>(null);
+  const pendingScroll = useRef<{
+    region: HTMLElement;
+    target: number;
+    reserved: number;
+    release: () => void;
+  } | null>(null);
   const releaseHeight = useRef<(() => void) | undefined>(undefined);
 
   useEffect(() => () => releaseHeight.current?.(), []);
@@ -289,29 +294,119 @@ function ExplanationDetails({
   useLayoutEffect(() => {
     const scroll = pendingScroll.current;
     pendingScroll.current = null;
+    const root = rootRef.current;
     const tabs = tabsRef.current;
     const body = bodyRef.current;
     const content = body?.parentElement;
-    if (!active || !scroll || !tabs || !body || !content) return;
-    const { region, target } = scroll;
+    const item = content?.parentElement;
+    const panel = content?.closest<HTMLElement>('[role="tabpanel"]');
+    if (!active || !scroll || !root || !tabs || !body || !content || !item || !panel) {
+      scroll?.release();
+      return;
+    }
+    const { region, target, release } = scroll;
+    let minHeight = scroll.reserved;
+    let settled = false;
+    let cancelled = false;
+    let frame = 0;
 
-    // The accordion opens from zero height, temporarily clamping the previous scroll position.
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry.contentRect.height) return;
+    const computeScroll = () => {
       const { top, bottom, height } = tabs.getBoundingClientRect();
       const bodyRect = body.getBoundingClientRect();
-      const itemHeight = bodyRect.bottom - bottom;
+      const itemHeight = bodyRect.bottom - item.getBoundingClientRect().top;
       // Keep the tabs in view unless the first item needs the extra space to fit.
       const start =
         itemHeight <= region.clientHeight && itemHeight + height > region.clientHeight
           ? bottom
           : top;
       const limit = region.scrollTop + start - region.getBoundingClientRect().top;
-      region.scrollTop = Math.min(target, limit);
-      if (entry.contentRect.height >= bodyRect.height) observer.disconnect();
+      return {
+        bodyHeight: bodyRect.height,
+        tabsHeight: height,
+        targetTop: Math.min(target, limit),
+      };
+    };
+
+    // The accordion opens from zero height, and the outgoing tab panel hides on a rAF.
+    // Keep aligning until the panel swap and enter animation have both settled.
+    const align = () => {
+      if (cancelled || panel.hidden) return;
+      const contentHeight = content.getBoundingClientRect().height;
+      const { bodyHeight, tabsHeight, targetTop } = computeScroll();
+      const hasSiblingOpen = Array.from(
+        root.querySelectorAll<HTMLElement>('[role="tabpanel"]'),
+      ).some((other) => other !== panel && !other.hidden);
+      if (minHeight > 0 && bodyHeight > 0 && !hasSiblingOpen) {
+        const finalHeight =
+          tabsHeight +
+          panel.getBoundingClientRect().height +
+          Math.max(0, bodyHeight - contentHeight);
+        if (finalHeight < minHeight - 0.5) {
+          minHeight = finalHeight;
+          if (releaseHeight.current === release) {
+            root.style.minHeight = minHeight > 0 ? `${minHeight}px` : '';
+          }
+        }
+      }
+      if (!contentHeight) return;
+      region.scrollTop = targetTop;
+
+      const animating = content
+        .getAnimations()
+        .some((animation) => animation.playState === 'running');
+      if (settled && !hasSiblingOpen && !animating && contentHeight >= bodyHeight - 0.5) {
+        release();
+        region.scrollTop = computeScroll().targetTop;
+        stop();
+      }
+    };
+
+    const cancel = () => {
+      cancelled = true;
+      release();
+      stop();
+    };
+
+    const onAnimationDone = (event: AnimationEvent) => {
+      if (event.target === content) align();
+    };
+
+    const observer = new ResizeObserver(() => align());
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(fallback);
+      observer.disconnect();
+      content.removeEventListener('animationend', onAnimationDone);
+      content.removeEventListener('animationcancel', onAnimationDone);
+      region.removeEventListener('wheel', cancel);
+      region.removeEventListener('touchmove', cancel);
+    };
+
+    // Wait two frames so Zag's presence unmount and collapsible size measurement start any
+    // enter animation before we allow disconnecting.
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        settled = true;
+        align();
+      });
     });
+    const fallback = window.setTimeout(() => {
+      settled = true;
+      align();
+      release();
+      stop();
+    }, 1000);
+
     observer.observe(content);
-    return () => observer.disconnect();
+    observer.observe(root);
+    content.addEventListener('animationend', onAnimationDone);
+    content.addEventListener('animationcancel', onAnimationDone);
+    region.addEventListener('wheel', cancel, { passive: true });
+    region.addEventListener('touchmove', cancel, { passive: true });
+    return () => {
+      release();
+      stop();
+    };
   }, [active]);
 
   useEffect(() => {
@@ -328,8 +423,16 @@ function ExplanationDetails({
       onValueChange={({ value }) => {
         const region = tabsRef.current?.closest<HTMLElement>('[data-sentence-scroll]');
         if (region) {
-          const atBottom = region.scrollHeight - region.clientHeight - region.scrollTop <= 1;
-          pendingScroll.current = { region, target: atBottom ? Infinity : region.scrollTop };
+          const remaining = region.scrollHeight - region.clientHeight - region.scrollTop;
+          const atBottom = remaining <= 1;
+          const reservation = rootRef.current
+            ? reserveRegionHeight(rootRef.current, region, remaining, releaseHeight)
+            : { reserved: 0, release: () => {} };
+          pendingScroll.current = {
+            region,
+            target: atBottom ? Infinity : region.scrollTop,
+            ...reservation,
+          };
         } else if (rootRef.current) {
           releaseHeight.current = reservePageHeight(rootRef.current, releaseHeight.current);
         }
@@ -492,6 +595,31 @@ function ExplanationDetails({
       ))}
     </Tabs.Root>
   );
+}
+
+function reserveRegionHeight(
+  root: HTMLElement,
+  region: HTMLElement,
+  remaining: number,
+  releaseRef: { current: (() => void) | undefined },
+) {
+  // Measure before releasing any previous reservation. WebKit can clamp scrollTop
+  // to 0 if the outgoing panel hides before the next panel expands.
+  const reserved = root.getBoundingClientRect().height - Math.max(0, remaining);
+  releaseRef.current?.();
+  releaseRef.current = undefined;
+  if (region.scrollTop <= 0 || reserved <= 0) {
+    return { reserved: 0, release: () => {} };
+  }
+
+  root.style.minHeight = `${reserved}px`;
+  const release = () => {
+    if (releaseRef.current !== release) return;
+    root.style.minHeight = '';
+    releaseRef.current = undefined;
+  };
+  releaseRef.current = release;
+  return { reserved, release };
 }
 
 function reservePageHeight(root: HTMLElement, releasePrevious?: () => void) {

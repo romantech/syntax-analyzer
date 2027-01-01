@@ -80,7 +80,7 @@ jobs:
       - run: pnpm build
 
   browser:
-    name: Playwright (${{ matrix.project }}, ${{ matrix.shard }}/${{ matrix.total }})
+    name: Playwright (${{ matrix.project }}, ${{ matrix.shard }}/6)
     needs: changes
     if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-24.04
@@ -91,14 +91,11 @@ jobs:
       matrix:
         project: [chrome, mobile-webkit]
         shard: [1, 2, 3, 4, 5, 6]
-        exclude:
-          - { project: mobile-webkit, shard: 5 }
-          - { project: mobile-webkit, shard: 6 }
         include:
           - project: chrome
-            total: 6
+            workers: 3
           - project: mobile-webkit
-            total: 4
+            workers: 2
             # Keep this image in sync with @playwright/test.
             container: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
     steps:
@@ -108,8 +105,8 @@ jobs:
       - run: pnpm --filter syntax-analyzer-web... install --frozen-lockfile
       - run: >-
           pnpm --filter syntax-analyzer-web test:browser
-          --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.total }}
-          --fully-parallel --workers=3 --timeout=60000 --forbid-only
+          --project=${{ matrix.project }} --shard=${{ matrix.shard }}/6
+          --fully-parallel --workers=${{ matrix.workers }} --timeout=60000 --forbid-only
           --retries=1 --fail-on-flaky-tests --trace=on-first-retry --reporter=dot,html
         env:
           PLAYWRIGHT_HTML_OPEN: never

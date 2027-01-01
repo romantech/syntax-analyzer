@@ -10,11 +10,16 @@ function waitForEvent(page: Page, event: string) {
 
 async function raiseErrors(page: Page) {
   await page.evaluate(() => {
-    window.dispatchEvent(new ErrorEvent('error', { error: new Error('CanaryError') }));
+    const file = `${location.origin}/assets/app-12345678.js`;
+    const error = new Error('CanaryError');
+    error.stack = `Error: CanaryError\n    at ${file}:1:2`;
+    const rejection = new Error('CanaryRejection');
+    rejection.stack = `Error: CanaryRejection\n    at ${file}:3:4`;
+    window.dispatchEvent(new ErrorEvent('error', { error }));
     window.dispatchEvent(
       new PromiseRejectionEvent('unhandledrejection', {
         promise: Promise.resolve(),
-        reason: 'CanaryRejection',
+        reason: rejection,
       }),
     );
   });
@@ -38,18 +43,21 @@ async function collectExceptions(page: Page, sharing: string) {
   return exceptions;
 }
 
+async function openSharingSettings(page: Page, moreName: string, settingsName: string) {
+  if ((page.viewportSize()?.width ?? 1280) < 480) {
+    await page.getByRole('button', { name: moreName }).click();
+    await page.getByRole('menuitem', { name: settingsName }).click();
+  } else {
+    await page.getByRole('button', { name: settingsName }).click();
+  }
+}
+
 async function choose(
   page: Page,
   action: 'Save' | 'Cancel' | 'Allow sharing' | 'Allow replay' | 'Stop sharing' | 'Stop replay',
 ) {
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
-  const more = page.getByRole('button', { name: 'More options' });
-  if (await more.isVisible()) {
-    await more.click();
-    await page.getByRole('menuitem', { name: 'Service improvement settings' }).click();
-  } else {
-    await page.getByRole('button', { name: 'Service improvement settings' }).click();
-  }
+  await openSharingSettings(page, 'More options', 'Service improvement settings');
   const dialog = page.getByRole('dialog', { name: 'Service improvement settings' });
   const stats = dialog.getByRole('checkbox', { name: 'Usage statistics' });
   const replay = dialog.getByRole('checkbox', { name: 'On-screen activity recordings' });
@@ -322,9 +330,62 @@ for (const sharing of ['stats', 'replay']) {
       setTimeout(() => {
         throw error;
       });
-      Promise.reject(Object.assign(new Error('CanaryRejection'), { name: 'CanaryName' }));
+      const rejection = Object.assign(new Error('CanaryRejection'), { name: 'CanaryName' });
+      rejection.stack = `CanaryName: CanaryRejection\n    at CanaryAsync (${file}:9:10)`;
+      Promise.reject(rejection);
+      const domRejection = new DOMException('CanaryDom', 'CanaryDomName');
+      Object.defineProperty(domRejection, 'stack', {
+        value: `CanaryDomFn@${file}:11:12`,
+      });
+      Promise.reject(domRejection);
+      window.dispatchEvent(
+        new ErrorEvent('error', {
+          error: null,
+          message: 'CanaryLocationError',
+          filename: `${file}?CanaryQuery#CanaryHash`,
+          lineno: 7,
+          colno: 8,
+        }),
+      );
+
+      // Browser noise, non-Error values, and non-app errors must be ignored.
+      window.dispatchEvent(
+        new ErrorEvent('error', {
+          error: null,
+          message: 'ResizeObserver loop completed with undelivered notifications.',
+          filename: location.href,
+          lineno: 0,
+          colno: 0,
+        }),
+      );
+      window.dispatchEvent(
+        new ErrorEvent('error', {
+          error: null,
+          message: 'Script error.',
+          filename: '',
+          lineno: 0,
+          colno: 0,
+        }),
+      );
+      const injected = new Error('CanaryInjected');
+      injected.stack = 'at injected (safari-web-extension://abc/content.js:1:2)';
+      window.dispatchEvent(new ErrorEvent('error', { error: injected }));
+      window.dispatchEvent(
+        new PromiseRejectionEvent('unhandledrejection', {
+          promise: Promise.resolve(),
+          reason: 'CanaryPrimitiveRejection',
+        }),
+      );
+      const stacklessDom = new DOMException('CanaryStackless', 'SecurityError');
+      Object.defineProperty(stacklessDom, 'stack', { value: '' });
+      window.dispatchEvent(
+        new PromiseRejectionEvent('unhandledrejection', {
+          promise: Promise.resolve(),
+          reason: stacklessDom,
+        }),
+      );
     });
-    await expect.poll(() => exceptions.length).toBe(2);
+    await expect.poll(() => exceptions.length).toBe(4);
     await input.fill('We stayed.');
     const other = await context.newPage();
     await other.goto('/analyzer');
@@ -333,13 +394,13 @@ for (const sharing of ['stats', 'replay']) {
     await other.close();
     await expect(input).toHaveValue('We stayed.');
     if (sharing === 'stats') expect(replay).toEqual([]);
-    expect(exceptions).toHaveLength(2);
+    expect(exceptions).toHaveLength(4);
     for (const request of exceptions) {
       expect(request.postData()).not.toContain('Canary');
       expect(request.headers().referer).toBeUndefined();
       expect(request.postDataJSON().batch[0]).toMatchObject({ session_id, distinct_id });
     }
-    const errors = exceptions.map(
+    const errors = exceptions.flatMap(
       (request) => request.postDataJSON().batch[0].properties.$exception_list,
     );
     const frame = {
@@ -349,19 +410,32 @@ for (const sharing of ['stats', 'replay']) {
       chunk_id: '01234567-89ab-4cde-8123-456789abcdef',
       in_app: true,
     };
-    expect(
-      errors
-        .flat()
-        .map((e) => e.type)
-        .sort(),
-    ).toEqual(['Error', 'TypeError']);
-    for (const [error] of errors) expect(error.mechanism.handled).toBe(false);
-    expect(errors.flat().find((e) => e.type === 'TypeError').stacktrace).toEqual({
+    expect(errors.map((e) => `${e.mechanism.type}:${e.type}`).sort()).toEqual([
+      'onerror:Error',
+      'onerror:TypeError',
+      'onunhandledrejection:DOMException',
+      'onunhandledrejection:Error',
+    ]);
+    for (const error of errors) {
+      expect(error.value).toBe('[redacted]');
+      expect(error.mechanism.handled).toBe(false);
+    }
+    expect(errors.find((e) => e.type === 'TypeError').stacktrace).toEqual({
       type: 'raw',
       frames: [
         { ...frame, lineno: 5, colno: 6 },
         { ...frame, lineno: 12, colno: 34 },
       ],
+    });
+    expect(
+      errors.find((e) => e.mechanism.type === 'onerror' && e.type === 'Error').stacktrace,
+    ).toEqual({
+      type: 'raw',
+      frames: [{ ...frame, lineno: 7, colno: 8 }],
+    });
+    expect(errors.find((e) => e.type === 'DOMException').stacktrace).toEqual({
+      type: 'raw',
+      frames: [{ ...frame, lineno: 11, colno: 12 }],
     });
   });
 }
@@ -389,8 +463,36 @@ test('React reports a caught render failure once even when the same error reache
   expect(exceptions).toHaveLength(1);
   expect(exceptions[0].postData()).not.toContain('Canary');
   expect(exceptions[0].postDataJSON().batch[0].properties.$exception_list).toMatchObject([
-    { type: 'RangeError', mechanism: { handled: true } },
+    { type: 'RangeError', value: '[redacted]', mechanism: { type: 'react', handled: true } },
   ]);
+});
+
+test('service worker registration failure does not trigger unhandled rejection or exception', async ({
+  page,
+}) => {
+  const exceptions = await collectExceptions(page, 'stats');
+  await page.addInitScript(() => {
+    Object.assign(window, { __swAttempted: false, __unhandled: [] as string[] });
+    window.addEventListener('unhandledrejection', () => {
+      (window as unknown as { __unhandled: string[] }).__unhandled.push('rejection');
+    });
+    const fakeContainer = {
+      register: () => {
+        Object.assign(window, { __swAttempted: true });
+        return Promise.reject(new DOMException('The operation is insecure.', 'SecurityError'));
+      },
+    };
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: fakeContainer,
+    });
+  });
+  await page.goto('/');
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Reflect.get(window, '__swAttempted'))).toBe(true);
+  await page.waitForTimeout(200);
+  expect(await page.evaluate(() => Reflect.get(window, '__unhandled'))).toEqual([]);
+  expect(exceptions).toHaveLength(0);
 });
 
 test('only saving explicit replay and transfer consent starts sharing and cancels other banners', async ({
@@ -702,16 +804,7 @@ test('sharing settings show recipient and keyboard-accessible email link in all 
       locale.lang,
     );
     await page.reload();
-    const more = page.getByRole('button', { name: locale.more });
-    const settingsButton = page.getByRole('button', { name: locale.settings });
-    await expect(more.or(settingsButton)).toBeVisible();
-
-    if (await more.isVisible()) {
-      await more.click();
-      await page.getByRole('menuitem', { name: locale.settings }).click();
-    } else {
-      await settingsButton.click();
-    }
+    await openSharingSettings(page, locale.more, locale.settings);
 
     const dialog = page.getByRole('dialog', { name: locale.settings });
     const stats = dialog.getByRole('checkbox', { name: locale.stats });

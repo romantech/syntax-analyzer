@@ -38,6 +38,7 @@ export default defineConfig(({ command, isPreview, mode }) => ({
      * {@link https://vite-pwa-org.netlify.app/guide/}
      * */
     VitePWA({
+      injectRegister: false,
       registerType: 'autoUpdate',
       devOptions: { enabled: true }, // enable the service worker on development
       workbox:
