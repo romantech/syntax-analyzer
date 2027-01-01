@@ -11,6 +11,7 @@ import {
   userAnalysisListAtom,
   useSyntaxEditorInitializer,
 } from '@/features/syntax-editor';
+import { stripLanguagePrefix } from '@/i18n/languages';
 import { getSyntaxEditorPath, LEGACY_SAMPLE_IDS, SITE_URLS } from '@/routes/paths';
 import { readStoredUserAnalyses } from '../store/analysis-store';
 import { useEditorSamples } from './use-editor-samples';
@@ -39,6 +40,7 @@ function findLastOpenedUserAnalysis(path: string | null) {
 export const useAnalysisDataLoader = () => {
   const { source, entry } = useParams<AnalysisPathParams>();
   const { pathname } = useLocation();
+  const basePath = stripLanguagePrefix(pathname);
   const loaded = useRef<{ pathname: string; sample?: TAnalysis }>(null);
   const lastOpenedPath = source ? null : getLastOpenedEditorPath();
   const lastOpenedUserAnalysis = findLastOpenedUserAnalysis(lastOpenedPath);
@@ -75,7 +77,7 @@ export const useAnalysisDataLoader = () => {
 
   useEffect(() => {
     if (
-      loaded.current?.pathname === pathname &&
+      loaded.current?.pathname === basePath &&
       (source !== 'sample' || activeDraft || loaded.current.sample === sample)
     ) {
       return;
@@ -93,7 +95,7 @@ export const useAnalysisDataLoader = () => {
       compatibleEdit ? { ...sample, rootSegment: edit.rootSegment } : (analysis ?? null),
     );
     initializer();
-    loaded.current = analysis ? { pathname, sample } : null;
+    loaded.current = analysis ? { pathname: basePath, sample } : null;
     if (analysis) {
       try {
         window.sessionStorage.setItem(
@@ -106,8 +108,8 @@ export const useAnalysisDataLoader = () => {
     }
   }, [
     activeDraft,
+    basePath,
     initializer,
-    pathname,
     sample,
     sampleEdits,
     setSelectedAnalysis,

@@ -22,6 +22,7 @@ import {
 } from '@/features/syntax-editor/store/analysis-store';
 import type { TAnalysis } from '@/features/syntax-editor/types/analysis';
 import i18n from '@/i18n';
+import { getLanguageFromPathname, stripLanguagePrefix } from '@/i18n/languages';
 import {
   cancelPendingSharingBanner,
   prepareSharingBanner,
@@ -99,7 +100,7 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
     }),
     onError: (error, _variables, request) => {
       request?.finish?.(error);
-      if (router.state.location.pathname !== SITE_URLS.ANALYZER.ROOT) {
+      if (stripLanguagePrefix(router.state.location.pathname) !== SITE_URLS.ANALYZER.ROOT) {
         showToast({ title: i18n.t('common.requestError'), status: 'error' });
       }
     },
@@ -116,7 +117,11 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
       // Going back to the analyzer creates a new location even at the same URL.
       const { location, navigation } = router.state;
       if (location === request?.location && navigation.state === 'idle') {
-        const path = getSyntaxEditorPath('user', analysis.id);
+        const path = getSyntaxEditorPath(
+          'user',
+          analysis.id,
+          getLanguageFromPathname(location.pathname),
+        );
         prepareSharingBanner(analysis.id, path);
         void router.navigate(path).then(
           () => {

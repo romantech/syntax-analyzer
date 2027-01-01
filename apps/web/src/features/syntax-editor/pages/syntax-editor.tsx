@@ -1,4 +1,4 @@
-import { Box, Flex, Grid, ScrollArea, Stack } from '@chakra-ui/react';
+import { Box, Flex, Grid, ScrollArea, Stack, VisuallyHidden } from '@chakra-ui/react';
 import { useAtom, useAtomValue } from 'jotai';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ import {
   tapInstructionsDismissedAtom,
   useAnalysisDataLoader,
 } from '@/features/syntax-editor';
+import { getLanguageFromPathname, stripLanguagePrefix } from '@/i18n/languages';
 import { scheduleSharingBanner } from '@/lib/product-analytics';
 import { registerScrollRoot } from '@/lib/scroll-depth';
 import { getSyntaxEditorPath, SITE_URLS } from '@/routes/paths';
@@ -67,10 +68,12 @@ export default function SyntaxEditor() {
       isTouched && currentLocation.pathname !== nextLocation.pathname,
   );
   const destination = blocker.location?.pathname;
+  const destinationBase = destination ? stripLanguagePrefix(destination) : undefined;
   const leavingEditor =
-    destination &&
-    !matchPath(SITE_URLS.EDITOR.ROOT, destination) &&
-    !matchPath(SITE_URLS.EDITOR.EDIT, destination);
+    destinationBase &&
+    !matchPath(SITE_URLS.EDITOR.ROOT, destinationBase) &&
+    !matchPath(SITE_URLS.EDITOR.EDIT, destinationBase);
+  const routeLanguage = getLanguageFromPathname(pathname);
 
   const sampleStatus = (!source || source === 'sample') &&
     editorEntry?.source !== 'user' &&
@@ -125,8 +128,14 @@ export default function SyntaxEditor() {
 
   return (
     <Flex direction="column" flex={1} minH={isTapMode ? 0 : undefined}>
+      <VisuallyHidden asChild>
+        <h1>{t('home.editorLink')}</h1>
+      </VisuallyHidden>
       {editorEntry && (
-        <Navigate to={getSyntaxEditorPath(editorEntry.source, editorEntry.id)} replace />
+        <Navigate
+          to={getSyntaxEditorPath(editorEntry.source, editorEntry.id, routeLanguage)}
+          replace
+        />
       )}
       <Grid
         ref={editorGridRef}

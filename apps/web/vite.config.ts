@@ -7,6 +7,7 @@ import { defineConfig, type PluginOption } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 import { mockAnalyzer } from './dev/mock-analyzer.ts';
+import { prerenderSeo } from './dev/prerender-seo.ts';
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command, isPreview, mode }) => ({
@@ -46,8 +47,16 @@ export default defineConfig(({ command, isPreview, mode }) => ({
               directoryIndex: null,
               sourcemap: false,
               navigateFallback: null,
-              // Skip the recorder download when replay is disabled.
-              globIgnores: ['**/session-replay-*.js'],
+              // Skip the recorder download when replay is disabled and keep only root index.html in SW precache.
+              globIgnores: [
+                '**/session-replay-*.js',
+                '404.html',
+                'analyzer/**',
+                'editor/**',
+                'en/**',
+                'ja/**',
+                'zh-Hans/**',
+              ],
               runtimeCaching: [
                 {
                   urlPattern: ({ request }) => request.mode === 'navigate',
@@ -64,10 +73,10 @@ export default defineConfig(({ command, isPreview, mode }) => ({
        * */
       manifest: {
         short_name: '구문 분석기',
-        name: 'Syntax Analyzer',
+        name: '영어 구문 분석기 - Syntax Analyzer',
         description:
-          'Visual tool for English syntax analysis. Explore and edit sentence structures with a single click. Discover over 30 essential tags and generate tailored random sentences.',
-        lang: 'en',
+          'AI 영어 구문 분석기로 영어 문장의 주어·동사·목적어와 구·절 구조를 분석하고 30가지 이상 문법 태그로 직접 편집할 수 있습니다.',
+        lang: 'ko',
         categories: ['education', 'tools'],
         icons: [
           {
@@ -104,6 +113,7 @@ export default defineConfig(({ command, isPreview, mode }) => ({
         orientation: 'portrait-primary',
       },
     }),
+    prerenderSeo(),
   ],
   build: {
     outDir: mode === 'mock' ? 'dist-mock' : 'dist',

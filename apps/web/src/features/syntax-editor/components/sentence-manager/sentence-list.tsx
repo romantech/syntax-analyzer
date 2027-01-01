@@ -14,7 +14,7 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { Meh } from 'lucide-react';
 import { Fragment, type ReactNode, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { ConfirmModal, TextPlaceholder, tokenJoiner } from '@/base';
 import { ElasticIndicator } from '@/base/components/ui/elastic-indicator';
 import {
@@ -29,6 +29,7 @@ import {
 } from '@/features/syntax-editor/store/analysis-store';
 import type { AnalysisSource, TAnalysis } from '@/features/syntax-editor/types/analysis';
 import { getActiveLanguage } from '@/i18n';
+import { getLanguageFromPathname } from '@/i18n/languages';
 import { showToast } from '@/lib/toast';
 import { getSyntaxEditorPath } from '@/routes';
 import SampleStatus from '../sample-status';
@@ -72,6 +73,8 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
     { label: t('editor.userSentences'), source: 'user' },
     { label: t('editor.sampleSentences'), source: 'sample' },
   ];
+  const { pathname } = useLocation();
+  const routeLanguage = getLanguageFromPathname(pathname);
   const userAnalyses = useAtomValue(userAnalysisListAtom);
   const samples = useEditorSamples(activeTab === 'sample');
   const combinedAnalysisList = { user: userAnalyses, sample: samples.data ?? [] };
@@ -266,7 +269,7 @@ export default function SentenceList({ activeTab, onTabChange, editor }: Sentenc
                   />
                 )}
                 {combinedAnalysisList[source].map((analysis, index) => {
-                  const path = getSyntaxEditorPath(source, analysis.id);
+                  const path = getSyntaxEditorPath(source, analysis.id, routeLanguage);
                   const badge = getBadge(analysis, index);
                   const badges = (analysis.isAnalyzedByGPT || badge) && (
                     <Flex

@@ -1,14 +1,26 @@
 import { IconButton, Menu, Portal } from '@chakra-ui/react';
 import { Check, Languages } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate } from 'react-router';
 
 import { changeLanguage, getActiveLanguage } from '@/i18n';
-import { LANGUAGES } from '@/i18n/languages';
+import { isLanguage, LANGUAGES, localizePath } from '@/i18n/languages';
 
 export function LanguageMenu() {
   const { t, i18n } = useTranslation();
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
   const language = getActiveLanguage(i18n);
   const label = t('nav.language', { language: LANGUAGES[language] });
+
+  const handleLanguageChange = (value: string) => {
+    if (!isLanguage(value)) return;
+    changeLanguage(value);
+    const targetPath = localizePath(pathname, value);
+    if (targetPath !== pathname) {
+      void navigate(`${targetPath}${search}${hash}`);
+    }
+  };
 
   return (
     <Menu.Root positioning={{ placement: 'bottom-end' }} lazyMount>
@@ -38,7 +50,7 @@ export function LanguageMenu() {
           >
             <Menu.RadioItemGroup
               value={language}
-              onValueChange={({ value }) => changeLanguage(value)}
+              onValueChange={({ value }) => handleLanguageChange(value)}
             >
               {Object.entries(LANGUAGES).map(([value, name]) => (
                 <Menu.RadioItem key={value} value={value} valueText={name} lang={value} minH="44px">

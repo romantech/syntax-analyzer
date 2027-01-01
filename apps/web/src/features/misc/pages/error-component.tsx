@@ -3,9 +3,11 @@ import { motion } from 'framer-motion';
 import { lazy, Suspense, useState } from 'react';
 import { ErrorBoundary, type FallbackProps } from 'react-error-boundary';
 import { useTranslation } from 'react-i18next';
-import { isRouteErrorResponse, Navigate, useRouteError } from 'react-router';
+import { isRouteErrorResponse, Navigate, useLocation, useRouteError } from 'react-router';
 
 import { DIGITS_PATTERN, Layout } from '@/base';
+import { getLanguageFromPathname, localizePath } from '@/i18n/languages';
+import { SITE_URLS } from '@/routes/paths';
 
 const LinkParticles = lazy(() => import('@/base/components/ui/link-particles'));
 
@@ -26,6 +28,7 @@ const highlightStyles: SystemStyleObject = {
 
 export default function ErrorComponent({ resetErrorBoundary, error }: Partial<FallbackProps>) {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   const routerError = useRouteError();
   const [shouldRedirect, setShouldRedirect] = useState(false);
   const caughtError = error ?? routerError;
@@ -47,7 +50,11 @@ export default function ErrorComponent({ resetErrorBoundary, error }: Partial<Fa
     buttonText = t('common.goBack');
   }
 
-  if (shouldRedirect) return <Navigate to=".." replace />;
+  if (shouldRedirect) {
+    return (
+      <Navigate to={localizePath(SITE_URLS.ROOT, getLanguageFromPathname(pathname))} replace />
+    );
+  }
 
   return (
     <Layout

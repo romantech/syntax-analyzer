@@ -1,6 +1,6 @@
 import i18n, { type i18n as I18n } from 'i18next';
 import { initReactI18next } from 'react-i18next';
-
+import { syncDocumentSeo } from '../lib/seo';
 import {
   DEFAULT_LANGUAGE,
   getInitialLanguage,
@@ -25,7 +25,7 @@ const localeFonts: Partial<Record<Language, { id: string; href: string }>> = {
   },
 };
 
-function readStoredLanguage() {
+export function readStoredLanguage() {
   try {
     return window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
   } catch {
@@ -34,10 +34,10 @@ function readStoredLanguage() {
 }
 
 i18n.on('languageChanged', (language) => {
-  document.documentElement.lang = language;
-  document.title = i18n.t('home.appTitle');
+  const resolved = isLanguage(language) ? language : DEFAULT_LANGUAGE;
+  syncDocumentSeo(window.location.pathname, resolved);
 
-  const font = isLanguage(language) ? localeFonts[language] : undefined;
+  const font = localeFonts[resolved];
   if (!font || document.getElementById(font.id)) return;
 
   const stylesheet = document.createElement('link');
@@ -50,7 +50,7 @@ i18n.on('languageChanged', (language) => {
 });
 
 void i18n.use(initReactI18next).init({
-  lng: getInitialLanguage(readStoredLanguage(), navigator.languages),
+  lng: getInitialLanguage(window.location.pathname, readStoredLanguage()),
   supportedLngs: Object.keys(LANGUAGES),
   fallbackLng: DEFAULT_LANGUAGE,
   load: 'currentOnly',
@@ -64,9 +64,13 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 });
 
-export function changeLanguage(language: string) {
+export function changeLanguage(language: string, options?: { persist?: boolean }) {
   if (!isLanguage(language)) return;
-  void i18n.changeLanguage(language);
+  const shouldPersist = options?.persist ?? true;
+  if (i18n.resolvedLanguage !== language) {
+    void i18n.changeLanguage(language);
+  }
+  if (!shouldPersist) return;
   try {
     window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
   } catch {

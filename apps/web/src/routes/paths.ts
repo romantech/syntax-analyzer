@@ -1,4 +1,5 @@
 import type { AnalysisSource } from '@/features/syntax-editor';
+import { type Language, localizePath } from '../i18n/languages.ts';
 
 export const SITE_URLS = {
   ROOT: '/',
@@ -12,10 +13,17 @@ export const SITE_URLS = {
   },
 } as const;
 
-export const getSyntaxEditorPath = (source: AnalysisSource, id: string) =>
-  SITE_URLS.EDITOR.EDIT.replace(/:source|:entry/g, (m) => {
-    return m === ':source' ? source : encodeURIComponent(id);
-  });
+export const getSyntaxEditorPath = (
+  source: AnalysisSource,
+  id: string,
+  language?: Language | null,
+) =>
+  localizePath(
+    SITE_URLS.EDITOR.EDIT.replace(/:source|:entry/g, (m) => {
+      return m === ':source' ? source : encodeURIComponent(id);
+    }),
+    language,
+  );
 
 // Keep the original order for bookmarks created before sample URLs used IDs.
 export const LEGACY_SAMPLE_IDS = [

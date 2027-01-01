@@ -6,6 +6,7 @@ import LinkParticles from '@/base/components/ui/link-particles';
 import {
   AnalyzerShowcase,
   EditorShowcase,
+  FaqShowcase,
   GeneratorShowcase,
   HeroShowcase,
 } from '@/features/misc/components';
@@ -16,6 +17,7 @@ enum ShowCaseID {
   ANALYZER = 'analyzer-showcase',
   EDITOR = 'editor-showcase',
   GENERATOR = 'generator-showcase',
+  FAQ = 'faq-showcase',
 }
 
 const showCases = [
@@ -23,6 +25,7 @@ const showCases = [
   { id: ShowCaseID.ANALYZER, Component: AnalyzerShowcase },
   { id: ShowCaseID.EDITOR, Component: EditorShowcase },
   { id: ShowCaseID.GENERATOR, Component: GeneratorShowcase },
+  { id: ShowCaseID.FAQ, Component: FaqShowcase },
 ];
 
 export default function Home() {

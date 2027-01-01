@@ -77,7 +77,7 @@ test('navigation keeps focus and hover when the initial page finishes loading', 
     await home.promise;
     await route.continue();
   });
-  await page.goto('/', { waitUntil: 'commit' });
+  await page.goto('/en', { waitUntil: 'commit' });
   const sentences = page.getByRole('navigation').getByRole('link', { name: 'Sentences' });
   await sentences.focus();
   await expect(page.getByRole('heading', { level: 1 })).toBeHidden();
@@ -108,14 +108,14 @@ test('navigation and sentence tabs stretch toward their destination', async ({
   isMobile,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/analyzer');
+  await page.goto('/en/analyzer');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   const editor = nav.getByRole('link', { name: 'Editor' });
   const sentences = nav.getByRole('link', { name: 'Sentences' });
   await expect(sentences).toHaveAttribute('aria-current', 'page');
   expectElasticMotion(await switchTab(editor), true);
-  await expect(page).toHaveURL(/\/editor\/sample\//);
+  await expect(page).toHaveURL(/\/en\/editor\/sample\//);
   const structure = page.getByRole('region', { name: 'Sentence structure' });
   await expect(structure.getByText('Global', { exact: true })).toBeVisible();
 
@@ -139,7 +139,7 @@ test('navigation and sentence tabs stretch toward their destination', async ({
 });
 
 test('reduced motion moves both indicators directly to the selected tab', async ({ page }) => {
-  await page.goto('/analyzer');
+  await page.goto('/en/analyzer');
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   const editor = nav.getByRole('link', { name: 'Editor' });
   const tabs = page.getByRole('tablist', { name: 'Sentence list' });

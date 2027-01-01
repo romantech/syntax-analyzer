@@ -8,8 +8,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 
-import '@/i18n';
-
+import i18n, { changeLanguage, getActiveLanguage } from '@/i18n';
+import { DEFAULT_LANGUAGE, getLanguageFromPathname } from '@/i18n/languages';
 import {
   analyticsEnabled,
   syncPage,
@@ -17,6 +17,7 @@ import {
   trackException,
 } from '@/lib/product-analytics';
 import { ConfiguredQueryProvider } from '@/lib/react-query';
+import { syncDocumentSeo } from '@/lib/seo';
 import { AppToaster } from '@/lib/toast';
 import { redactPageUrl } from '@/lib/vercel-analytics';
 import { router } from '@/routes';
@@ -28,12 +29,28 @@ if (!rootElement) {
   throw new Error('Root element #root was not found.');
 }
 
-if (analyticsEnabled) {
-  router.subscribe(({ location, navigation }) => {
+let previousPathLanguage = getLanguageFromPathname(router.state.location.pathname);
+
+router.subscribe(({ location, navigation }) => {
+  const pathLanguage = getLanguageFromPathname(location.pathname);
+  if (pathLanguage && pathLanguage !== getActiveLanguage(i18n)) {
+    changeLanguage(pathLanguage, { persist: false });
+  } else if (!pathLanguage && previousPathLanguage !== null) {
+    changeLanguage(DEFAULT_LANGUAGE, { persist: false });
+  }
+  previousPathLanguage = pathLanguage;
+
+  if (navigation.state === 'idle') {
+    syncDocumentSeo(location.pathname, getActiveLanguage(i18n));
+  }
+
+  if (analyticsEnabled) {
     syncSharingBannerRoute(location.pathname, navigation.state === 'idle');
     if (navigation.state === 'idle') syncPage();
-  });
-}
+  }
+});
+
+syncDocumentSeo(router.state.location.pathname, getActiveLanguage(i18n));
 
 createRoot(rootElement, {
   onCaughtError: analyticsEnabled ? (error) => trackException(error, true) : undefined,

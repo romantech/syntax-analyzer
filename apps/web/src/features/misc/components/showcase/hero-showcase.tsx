@@ -1,4 +1,4 @@
-import { Heading, Stack, type StackProps, Text } from '@chakra-ui/react';
+import { Box, Heading, Stack, type StackProps, Text } from '@chakra-ui/react';
 import { useTranslation } from 'react-i18next';
 import ScrollDownButton from './scroll-down-button';
 
@@ -9,12 +9,13 @@ interface TitleSectionProps extends StackProps {
 export default function HeroShowcase({ onScrollDown, ...stackProps }: TitleSectionProps) {
   const { t } = useTranslation();
   return (
-    <Stack justify="center" scrollSnapAlign="start" {...stackProps}>
-      <Stack>
-        <Heading
-          as="p"
+    <Stack as="section" justify="center" scrollSnapAlign="start" {...stackProps}>
+      <Heading as="h1" display="flex" flexDirection="column" gap={2}>
+        <Box
+          as="span"
           fontSize={{ base: 'xl', lg: '3xl' }}
           lineHeight={1.2}
+          fontWeight="bold"
           textStyle="showcaseGradient"
           css={{
             '--showcase-stop': '60%',
@@ -22,9 +23,9 @@ export default function HeroShowcase({ onScrollDown, ...stackProps }: TitleSecti
           }}
         >
           {t('home.heroLead')}
-        </Heading>
-        <Heading
-          as="h1"
+        </Box>{' '}
+        <Box
+          as="span"
           lang="en"
           fontFamily="brand"
           fontSize={{ base: '4xl', sm: '5xl', md: '6xl', lg: '7xl' }}
@@ -34,8 +35,8 @@ export default function HeroShowcase({ onScrollDown, ...stackProps }: TitleSecti
           fontWeight="extrabold"
         >
           {'Syntax\nAnalyzer'}
-        </Heading>
-      </Stack>
+        </Box>
+      </Heading>
       <Text
         maxW="3xl"
         fontWeight={500}

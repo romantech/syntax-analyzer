@@ -16,6 +16,7 @@ export default defineConfig({
       name: 'grammar-tags',
       onEnd(keys) {
         const ns = 'translation';
+        keys.set(`${ns}:home.appTitle`, { key: 'home.appTitle', ns });
         for (const { elementId } of SYNTAX_CONSTITUENTS) {
           for (const field of ['name', 'description']) {
             const key = `tags.tag${elementId}.${field}`;
