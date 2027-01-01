@@ -4,7 +4,7 @@ import { Meh } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { TextPlaceholder, ThreeDotsWave, useTransitionLoading } from '@/base';
+import { TextPlaceholder, ThreeDotsWave, tokenJoiner, useTransitionLoading } from '@/base';
 import { getAnalysisTokenError } from '@/features/syntax-analyzer/schemes/analysis-form-schema';
 import {
   CONSTITUENT_DATA_ATTRS,
@@ -28,6 +28,7 @@ import {
 } from '@/features/syntax-editor/helpers/overview-details';
 import AllTagsButton from './all-tags-button';
 import ExportImageControl from './export-image-dialog';
+import { PronunciationButton, PronunciationProvider } from './pronunciation';
 import SegmentList, { hasOverviewTags } from './segment-list';
 import SentenceExplanation, { type TranslationSnapshot } from './sentence-explanation';
 import '@/features/syntax-editor/styles/constituent.scss';
@@ -175,9 +176,9 @@ function AnalysisSentence({
   );
 
   return (
-    <>
-      {hasOverview && (
-        <Box mb={2}>
+    <PronunciationProvider key={JSON.stringify(analysis.sentence)}>
+      <Flex align="center" gap={2} mb={isTapMode ? 1 : 2} wrap="wrap">
+        {hasOverview && (
           <AllTagsButton
             expanded={allTagsVisible}
             sentenceId={sentenceId}
@@ -189,8 +190,9 @@ function AnalysisSentence({
               setShowAllTags(!allTagsVisible);
             }}
           />
-        </Box>
-      )}
+        )}
+        <PronunciationButton text={tokenJoiner(analysis.sentence)} />
+      </Flex>
       <ScrollArea.Root
         size="sm"
         variant="always"
@@ -257,7 +259,7 @@ function AnalysisSentence({
       </ScrollArea.Root>
       {!getAnalysisTokenError(analysis.sentence) ? (
         <SentenceExplanation
-          key={JSON.stringify([i18n.resolvedLanguage, analysis.sentence])}
+          key={i18n.resolvedLanguage}
           analysis={analysis}
           canRequest={analysis.source === 'user' && hasTags}
           onHighlight={setHighlighted}
@@ -271,6 +273,6 @@ function AnalysisSentence({
           </Flex>
         </Box>
       )}
-    </>
+    </PronunciationProvider>
   );
 }

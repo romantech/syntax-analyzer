@@ -229,6 +229,16 @@
     "optional": "不会记录页面操作。你可以随时在服务改进设置中停止分享。",
     "share": "分享使用统计数据"
   },
+  "speech": {
+    "failed": "无法播放发音，请重试。",
+    "ipaNote": "设备单独朗读单词时，发音可能与句中的读音或所示音标不同。",
+    "noVoice": "未找到本地英语语音。请在设备设置中安装英语语音。",
+    "playSentence": "朗读原句",
+    "playWord": "听 {{word}} 的发音",
+    "stopSentence": "停止朗读原句",
+    "stopWord": "停止播放 {{word}} 的发音",
+    "unsupported": "此浏览器不支持语音合成。"
+  },
   "tags": {
     "tag1": {
       "description": "表示句子所陈述的人或事物的单词或短语",

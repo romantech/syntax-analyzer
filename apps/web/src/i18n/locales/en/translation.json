@@ -230,6 +230,16 @@
     "optional": "This won’t record your screen activity. You can stop sharing anytime in Service improvement settings.",
     "share": "Share usage statistics"
   },
+  "speech": {
+    "failed": "Couldn’t play the pronunciation. Please try again.",
+    "ipaNote": "When read alone, a word may sound different from the pronunciation in the sentence or the IPA shown.",
+    "noVoice": "No local English voice found. Install an English voice in your device settings.",
+    "playSentence": "Play sentence",
+    "playWord": "Listen to {{word}}",
+    "stopSentence": "Stop sentence",
+    "stopWord": "Stop playing {{word}}",
+    "unsupported": "This browser doesn’t support text-to-speech."
+  },
   "tags": {
     "tag1": {
       "description": "The word or phrase that tells who or what the sentence is about",

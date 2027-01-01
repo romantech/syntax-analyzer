@@ -231,6 +231,16 @@ export default interface Resources {
       "optional": "화면 활동은 기록하지 않아요. 서비스 개선 설정에서 언제든 공유를 중단할 수 있어요.",
       "share": "이용 통계 공유하기"
     },
+    "speech": {
+      "failed": "발음을 재생하지 못했어요. 다시 시도해 주세요.",
+      "ipaNote": "기기 음성이 단어만 읽을 때는 문장 속 발음이나 발음 기호와 다를 수 있어요.",
+      "noVoice": "기기에서 영어 음성을 찾지 못했어요. 기기 설정에서 영어 음성을 설치해 주세요.",
+      "playSentence": "문장 듣기",
+      "playWord": "{{word}} 발음 듣기",
+      "stopSentence": "문장 정지",
+      "stopWord": "{{word}} 발음 정지",
+      "unsupported": "이 브라우저는 음성 재생을 지원하지 않아요."
+    },
     "tags": {
       "tag1": {
         "description": "문장의 주체를 나타내는 단어나 구",

@@ -161,6 +161,7 @@ CI=true pnpm --filter syntax-analyzer-web test:browser --project=mobile-webkit -
 | `editor-sentence-list.spec.ts`          | 편집기 진입 복원, 샘플 지연·실패 재시도, 목록 크기 유지와 모바일 스크롤                |
 | `editor-ai-analysis.spec.ts`            | 편집기 내 AI 분석 자동 저장, 실행 취소, 다른 탭 변경 충돌 처리                         |
 | `sentence-explanation.spec.ts`          | 샘플/내 문장 번역·해설 토글, IPA·단어 강조, 언어 전환, IndexedDB 저장·삭제             |
+| `pronunciation.spec.ts`                 | 로컬 영어 음성 선택, 문장·단어 재생 전환과 취소, 발음 오류 복구, 저장된 단어 표시      |
 | `quota-sharing.spec.ts`                 | 한도 소진 후 통계 공유 안내, 24시간 간격, 동의 후 잔여량 갱신                          |
 | `product-analytics.spec.ts`             | 동의 배너·세부 설정, 이벤트·예외 전송, 민감 정보 마스킹                                |
 
@@ -168,6 +169,7 @@ CI=true pnpm --filter syntax-analyzer-web test:browser --project=mobile-webkit -
 
 자동화된 브라우저 테스트로 다루기 어렵거나 목 모드에서 빠르게 눈으로 점검할 항목이다.
 
+- **발음 듣기**는 iOS Safari, Android Chrome, 데스크톱에서 확인한다. [관계절 샘플](http://localhost:5173/editor/sample/06Y2m64EK_Ti554mgq8An)의 문장에서는 `proposed`, 단어 탭에서는 `propose`가 들려야 한다. 같은 버튼을 다시 누르거나 문장을 바꿨을 때 재생이 멈추는지 확인한다. 브라우저가 로컬 영어 음성을 제공하지 않으면 안내가 표시돼야 한다.
 - **iOS Safari 하단 툴바 색상 (실기기 또는 iOS 시뮬레이터)**: 라이트·다크 모드에서 랜덤 문장을 복사한 직후 화면을 살짝 스크롤한다. 토스트가 자동으로 사라지거나 닫기 버튼을 누른 뒤 하단 툴바에 성공·오류 색상이 남지 않아야 한다.
 - **샘플 분석 스모크 확인**: `/analyzer`에서 랜덤 문장 3개를 생성해 첫 예문(`The idea that she proposed was innovative.`)을 가져와 분석한 뒤 편집기에서 관계절 `that she proposed` 표시를 확인한다. 두 단어 입력(`Good morning!`) 허용과 240자 또는 48토큰 초과 시 입력 보존·사전 차단도 함께 확인한다.
 - **샘플 번역·해설 스모크 확인**: 목 모드에서 [관계절 샘플](http://localhost:5173/editor/sample/06Y2m64EK_Ti554mgq8An)을 열어 **문장 번역**과 **해설**이 크레딧 차감 없이 각각 펼쳐지고 단어·표현 강조가 동작하는지 확인한다.
