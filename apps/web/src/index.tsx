@@ -62,8 +62,23 @@ router.subscribe(({ location, navigation }) => {
 
 syncDocumentSeo(router.state.location.pathname, getActiveLanguage(i18n));
 
+if ('serviceWorker' in navigator) {
+  const registerServiceWorker = () => {
+    try {
+      const swUrl = import.meta.env.DEV ? '/dev-sw.js?dev-sw' : '/sw.js';
+      void navigator.serviceWorker.register(swUrl, { scope: '/' }).catch(() => {});
+    } catch {
+      // Offline caching is optional when a browser restricts service workers.
+    }
+  };
+  if (document.readyState === 'complete') registerServiceWorker();
+  else window.addEventListener('load', registerServiceWorker, { once: true });
+}
+
 createRoot(rootElement, {
-  onCaughtError: analyticsEnabled ? (error) => trackException(error, true) : undefined,
+  onCaughtError: analyticsEnabled
+    ? (error) => trackException(error, true, { mechanism: 'react' })
+    : undefined,
 }).render(
   <StrictMode>
     <Analytics beforeSend={redactPageUrl} />
