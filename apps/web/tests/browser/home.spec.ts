@@ -42,7 +42,7 @@ for (const [language, pathPrefix, analyze, edit, generate, titlePattern] of [
       'href',
       `${pathPrefix}/analyzer?generate=1`,
     );
-    await expect(main.locator('details[name="home-faq"]')).toHaveCount(4);
+    await expect(main.locator('#faq-showcase button[aria-expanded]')).toHaveCount(4);
   });
 }
 

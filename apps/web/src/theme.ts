@@ -191,10 +191,35 @@ const config = defineConfig({
             px: 4,
             borderRadius: 0,
             fontWeight: 'normal',
-            _hover: { bg: 'blackAlpha.50', _dark: { bg: 'whiteAlpha.50' } },
+            transitionProperty: 'background-color, color',
+            transitionDuration: '150ms',
+            transitionTimingFunction: 'ease',
+            '@media (hover: hover) and (pointer: fine)': {
+              _hover: { bg: 'blackAlpha.50', _dark: { bg: 'whiteAlpha.50' } },
+            },
+            _motionReduce: { transition: 'none' },
+          },
+          itemContent: {
+            _open: {
+              animationName: 'expand-height, fade-in',
+              animationDuration: '220ms',
+              animationTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)',
+            },
+            _closed: {
+              animationName: 'collapse-height, fade-out',
+              animationDuration: '180ms',
+              animationTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)',
+            },
+            _motionReduce: { animationDuration: '0.01ms' },
           },
           itemBody: { px: 4, pt: 2, pb: 5 },
-          itemIndicator: { color: 'inherit' },
+          itemIndicator: {
+            color: 'inherit',
+            transitionProperty: 'transform, rotate, color',
+            transitionDuration: '200ms',
+            transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)',
+            _motionReduce: { transition: 'none' },
+          },
         },
         variants: {
           variant: {
