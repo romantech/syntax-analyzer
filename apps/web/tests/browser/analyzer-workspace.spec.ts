@@ -247,23 +247,31 @@ test('delete all confirms before removing only added sentences and persists afte
   const sampleTab = page.getByRole('tab', { name: 'Sample sentences' });
   const userList = page.getByRole('tabpanel', { name: 'My sentences' });
   const deleteAll = page.getByRole('main').getByRole('button', { name: 'Delete all', exact: true });
+  const searchButton = page
+    .getByRole('main')
+    .getByRole('button', { name: 'Search sentences', exact: true });
   const dialog = page.getByRole('alertdialog', { name: 'Delete all added sentences' });
   const cancel = dialog.getByRole('button', { name: 'Cancel' });
   const sentences = userList.getByRole('link', { name: /^Edit sentence:/ });
 
   await expect(sentences).toHaveCount(2);
-  const [tabs, button] = await Promise.all([
+  const [tabs, button, search] = await Promise.all([
     visibleBounds(page.getByRole('tablist', { name: 'Sentence list' })),
     visibleBounds(deleteAll),
+    visibleBounds(searchButton),
   ]);
   if (isMobile) {
     const [user, sample] = await Promise.all([visibleBounds(userTab), visibleBounds(sampleTab)]);
     expect(sample.y).toBeCloseTo(user.y, 0);
     expect(button.y).toBeGreaterThanOrEqual(tabs.y + tabs.height);
-    expect(button.x + button.width).toBeCloseTo(tabs.x + tabs.width, 0);
+    expect(search.y).toBeCloseTo(button.y, 0);
+    expect(search.x).toBeGreaterThanOrEqual(button.x + button.width);
+    expect(search.x + search.width).toBeCloseTo(tabs.x + tabs.width, 0);
   } else {
     expect(button.y).toBeCloseTo(tabs.y, 0);
+    expect(search.y).toBeCloseTo(tabs.y, 0);
     expect(button.x).toBeGreaterThanOrEqual(tabs.x + tabs.width);
+    expect(search.x).toBeGreaterThanOrEqual(button.x + button.width);
   }
   await deleteAll.click();
   await expect(dialog).toHaveAccessibleDescription(/This action cannot be undone/);

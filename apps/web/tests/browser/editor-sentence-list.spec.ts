@@ -450,6 +450,8 @@ test('long saved sentences fit their rows and scroll beside the list', async ({
     expect(track.x + track.width).toBeLessThan(card.x + card.width);
     expect(row.x - card.x).toBeCloseTo(card.x + card.width - row.x - row.width, 0);
     await page.getByRole('tab', { name: 'My sentences' }).press('Tab');
+    await expect(page.getByRole('button', { name: 'Search sentences', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(viewport).toBeFocused();
     await viewport.press('PageDown');
     await expect.poll(() => viewport.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
