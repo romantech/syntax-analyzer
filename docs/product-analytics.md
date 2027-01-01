@@ -65,7 +65,7 @@ VERCEL_ENV=production HOG_DRY_RUN=1 POSTHOG_API_KEY=phx_placeholder POSTHOG_PROJ
 
 ## 수집 범위
 
-- **이용 통계**: `/`, `/analyzer`, `/editor`의 조회·이탈·체류 시간, 스크롤 깊이(`$prev_pageview_max_content_percentage`, `$prev_pageview_max_scroll_percentage`), 유입 도메인, 기기 유형, GeoIP 추정 위치, 웹 성능(`$web_vitals`)을 포함한다. 스크롤 깊이는 픽셀 크기 없이 0~1 비율만 기록하며, 홈은 `<main>` 스냅 컨테이너, 모바일 편집기는 문장 영역 `ScrollArea`, 분석기와 데스크톱 편집기는 `window`를 기준으로 계산한다. 탭마다 임시 ID를 사용하며 새로고침하면 ID가 바뀐다.
+- **이용 통계**: `/`, `/analyzer`, `/editor`와 각 언어별 경로(`/en`, `/ja`, `/zh-Hans`)의 조회·이탈·체류 시간, 스크롤 깊이(`$prev_pageview_max_content_percentage`, `$prev_pageview_max_scroll_percentage`), 유입 도메인, 기기 유형, GeoIP 추정 위치, 웹 성능(`$web_vitals`)을 포함한다. 스크롤 깊이는 픽셀 크기 없이 0~1 비율만 기록하며, 홈은 `<main>` 스냅 컨테이너, 모바일 편집기는 문장 영역 `ScrollArea`, 분석기와 데스크톱 편집기는 `window`를 기준으로 계산한다. 탭마다 임시 ID를 사용하며 새로고침하면 ID가 바뀐다.
 - **비식별·마스킹**: 통계에는 입력 문장, 분석 결과, 번역·해설, 오류 원문, 문장 ID, 쿼리·해시를 보내지 않는다. **화면 활동 기록**은 UI와 클릭·스크롤을 기록하되 입력값, 주제 태그, 생성된 랜덤 문장, 내 문장 원문과 번역·해설, 민감한 속성(`aria-label`, `title` 등)과 사용자 문장 링크 ID는 가린다. 콘솔 로그와 네트워크 본문·헤더는 기록하지 않는다.
 - **오류 추적**: **이용 통계**가 켜져 있으면 처리되지 않은 브라우저 예외, Promise 거부, React 오류 경계가 처리한 렌더링 오류를 [`$exception`](https://posthog.com/docs/error-tracking/capture)으로 보낸다(같은 오류 객체는 1회만 전송, 녹화 SDK 오류 자동 수집 비활성화). 표준 오류 유형과 처리 여부만 기록하고, 소스맵 플러그인이 등록한 같은 출처의 앱 파일만 파일명·청크 ID·줄·열을 덧붙인다. 메시지·중첩 오류·함수명·요청·응답 본문은 제외하며 알 수 없는 유형은 `Error`로 기록한다.
 

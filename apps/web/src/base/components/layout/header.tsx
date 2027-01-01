@@ -14,8 +14,9 @@ import { useTheme } from 'next-themes';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BsGithub } from 'react-icons/bs';
-import { matchPath, NavLink, useLocation, useMatch, useNavigation } from 'react-router';
+import { matchPath, NavLink, useLocation, useNavigation } from 'react-router';
 
+import { getLanguageFromPathname, localizePath, stripLanguagePrefix } from '@/i18n/languages';
 import { analyticsEnabled } from '@/lib/product-analytics';
 import { SITE_URLS } from '@/routes/paths';
 
@@ -50,22 +51,43 @@ export function Header({
   onSettings: (trigger: HTMLButtonElement | null) => void;
 }) {
   const { t } = useTranslation();
-  const editorRoute = useMatch(SITE_URLS.EDITOR.EDIT);
-  const analyzerMatch = useMatch({ path: SITE_URLS.ANALYZER.ROOT, end: false });
+  const { pathname } = useLocation();
+  const routeLanguage = getLanguageFromPathname(pathname);
+  const basePath = stripLanguagePrefix(pathname);
+  const editorRoute = !!matchPath(SITE_URLS.EDITOR.EDIT, basePath);
+  const analyzerMatch =
+    basePath === SITE_URLS.ANALYZER.ROOT || basePath.startsWith(`${SITE_URLS.ANALYZER.ROOT}/`);
   const editorPattern = { path: SITE_URLS.EDITOR.ROOT, end: false };
-  const editorMatch = useMatch(editorPattern);
+  const editorMatch = !!matchPath(editorPattern, basePath);
   const navigation = useNavigation();
   const isEditorPending =
     !editorMatch &&
     !!navigation.location &&
-    !!matchPath(editorPattern, navigation.location.pathname);
-  const homeMatch = useMatch(SITE_URLS.ROOT);
-  const activeTab =
-    homeMatch?.pattern.path ?? analyzerMatch?.pattern.path ?? editorMatch?.pattern.path ?? null;
+    !!matchPath(editorPattern, stripLanguagePrefix(navigation.location.pathname));
+  const homeMatch = basePath === SITE_URLS.ROOT;
+  const activeTab = homeMatch
+    ? SITE_URLS.ROOT
+    : analyzerMatch
+      ? SITE_URLS.ANALYZER.ROOT
+      : editorMatch
+        ? SITE_URLS.EDITOR.ROOT
+        : null;
   const navLinks = [
-    { label: t('nav.home'), path: SITE_URLS.ROOT },
-    { label: t('nav.analyzer'), path: SITE_URLS.ANALYZER.ROOT },
-    { label: t('nav.editor'), path: SITE_URLS.EDITOR.ROOT },
+    {
+      label: t('nav.home'),
+      basePath: SITE_URLS.ROOT,
+      path: localizePath(SITE_URLS.ROOT, routeLanguage),
+    },
+    {
+      label: t('nav.analyzer'),
+      basePath: SITE_URLS.ANALYZER.ROOT,
+      path: localizePath(SITE_URLS.ANALYZER.ROOT, routeLanguage),
+    },
+    {
+      label: t('nav.editor'),
+      basePath: SITE_URLS.EDITOR.ROOT,
+      path: localizePath(SITE_URLS.EDITOR.ROOT, routeLanguage),
+    },
   ] as const;
 
   const externalLinks = [
@@ -80,7 +102,6 @@ export function Header({
       icon: BsGithub,
     },
   ] as const;
-  const { pathname } = useLocation();
   const { theme, setTheme } = useTheme();
   const moreRef = useRef<HTMLButtonElement>(null);
 
@@ -90,7 +111,7 @@ export function Header({
     <Box
       as="nav"
       aria-label={t('nav.main')}
-      position={{ base: 'sticky', lg: pathname === SITE_URLS.ROOT ? 'fixed' : 'sticky' }}
+      position={{ base: 'sticky', lg: homeMatch ? 'fixed' : 'sticky' }}
       w="full"
       flexShrink={0}
       top={0}
@@ -113,10 +134,10 @@ export function Header({
           isolation="isolate"
         >
           <ElasticIndicator value={activeTab} />
-          {navLinks.map(({ label, path }) => (
+          {navLinks.map(({ label, basePath: itemBasePath, path }) => (
             <Flex
               asChild
-              key={path}
+              key={itemBasePath}
               align="center"
               justify="center"
               transitionProperty="color"
@@ -137,13 +158,13 @@ export function Header({
               }}
             >
               <NavLink
-                to={path === SITE_URLS.EDITOR.ROOT ? (editorRoute?.pathname ?? path) : path}
-                end={path === SITE_URLS.ROOT}
-                aria-busy={(path === SITE_URLS.EDITOR.ROOT && isEditorPending) || undefined}
+                to={itemBasePath === SITE_URLS.EDITOR.ROOT && editorRoute ? pathname : path}
+                end={itemBasePath === SITE_URLS.ROOT}
+                aria-busy={(itemBasePath === SITE_URLS.EDITOR.ROOT && isEditorPending) || undefined}
               >
                 <Box
                   as="span"
-                  data-indicator-value={path}
+                  data-indicator-value={itemBasePath}
                   position="relative"
                   display="flex"
                   alignItems="center"
@@ -155,7 +176,9 @@ export function Header({
                   borderRadius="xl"
                 >
                   {label}
-                  {path === SITE_URLS.EDITOR.ROOT && isEditorPending && <EditorTabSpinner />}
+                  {itemBasePath === SITE_URLS.EDITOR.ROOT && isEditorPending && (
+                    <EditorTabSpinner />
+                  )}
                 </Box>
               </NavLink>
             </Flex>

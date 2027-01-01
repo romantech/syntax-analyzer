@@ -8,8 +8,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 
-import '@/i18n';
-
+import i18n, { changeLanguage, getActiveLanguage } from '@/i18n';
+import { DEFAULT_LANGUAGE, getLanguageFromPathname } from '@/i18n/languages';
 import {
   analyticsEnabled,
   syncPage,
@@ -17,6 +17,7 @@ import {
   trackException,
 } from '@/lib/product-analytics';
 import { ConfiguredQueryProvider } from '@/lib/react-query';
+import { syncDocumentSeo } from '@/lib/seo';
 import { AppToaster } from '@/lib/toast';
 import { redactPageUrl } from '@/lib/vercel-analytics';
 import { router } from '@/routes';
@@ -28,12 +29,38 @@ if (!rootElement) {
   throw new Error('Root element #root was not found.');
 }
 
-if (analyticsEnabled) {
-  router.subscribe(({ location, navigation }) => {
+let previousPathLanguage = getLanguageFromPathname(router.state.location.pathname);
+
+function shouldPersistNavigationLanguage(state: unknown): boolean {
+  return (
+    typeof state === 'object' &&
+    state !== null &&
+    'persistLanguage' in state &&
+    state.persistLanguage === true
+  );
+}
+
+router.subscribe(({ location, navigation }) => {
+  const pathLanguage = getLanguageFromPathname(location.pathname);
+  const persist = shouldPersistNavigationLanguage(location.state);
+  if (pathLanguage && (pathLanguage !== getActiveLanguage(i18n) || persist)) {
+    changeLanguage(pathLanguage, { persist });
+  } else if (!pathLanguage && (previousPathLanguage !== null || persist)) {
+    changeLanguage(DEFAULT_LANGUAGE, { persist });
+  }
+  previousPathLanguage = pathLanguage;
+
+  if (navigation.state === 'idle') {
+    syncDocumentSeo(location.pathname, getActiveLanguage(i18n));
+  }
+
+  if (analyticsEnabled) {
     syncSharingBannerRoute(location.pathname, navigation.state === 'idle');
     if (navigation.state === 'idle') syncPage();
-  });
-}
+  }
+});
+
+syncDocumentSeo(router.state.location.pathname, getActiveLanguage(i18n));
 
 createRoot(rootElement, {
   onCaughtError: analyticsEnabled ? (error) => trackException(error, true) : undefined,

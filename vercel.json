@@ -6,5 +6,20 @@
   },
   "buildCommand": "pnpm --filter syntax-analyzer-web build",
   "outputDirectory": "apps/web/dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/" }]
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/ko", "destination": "/", "permanent": true },
+    { "source": "/ko/:path*", "destination": "/:path*", "permanent": true },
+    { "source": "/zh-hans", "destination": "/zh-Hans", "permanent": true },
+    { "source": "/zh-hans/:path*", "destination": "/zh-Hans/:path*", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/editor/:source(sample|user)/:entry", "destination": "/editor/index.html" },
+    { "source": "/en/editor/:source(sample|user)/:entry", "destination": "/en/editor/index.html" },
+    { "source": "/ja/editor/:source(sample|user)/:entry", "destination": "/ja/editor/index.html" },
+    {
+      "source": "/zh-Hans/editor/:source(sample|user)/:entry",
+      "destination": "/zh-Hans/editor/index.html"
+    }
+  ]
 }

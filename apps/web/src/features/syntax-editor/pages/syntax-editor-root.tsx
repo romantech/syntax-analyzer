@@ -1,13 +1,15 @@
 import { Provider } from 'jotai';
-import { Outlet, useMatch, useOutletContext } from 'react-router';
+import { matchPath, Outlet, useLocation, useOutletContext } from 'react-router';
 
 import { JotaiDevTools, Layout } from '@/base';
 import { analysisStore } from '@/features/syntax-editor';
+import { stripLanguagePrefix } from '@/i18n/languages';
 import { SITE_URLS } from '@/routes/paths';
 
 export default function SyntaxEditorRoot() {
   const isTapMode = useOutletContext<boolean>();
-  const editRoute = useMatch(SITE_URLS.EDITOR.EDIT);
+  const { pathname } = useLocation();
+  const editRoute = matchPath(SITE_URLS.EDITOR.EDIT, stripLanguagePrefix(pathname));
   const fitViewport = isTapMode && !!editRoute;
 
   return (

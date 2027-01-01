@@ -1,7 +1,8 @@
 import { Flex, type FlexProps, Heading, Link, Stack, Text } from '@chakra-ui/react';
-import { NavLink } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 
 import { LazyImage, type LazyImageProps } from '@/base';
+import { getLanguageFromPathname, localizePath } from '@/i18n/languages';
 import ScrollDownButton from './scroll-down-button';
 
 export interface ShowcaseTemplateProps extends FlexProps {
@@ -24,8 +25,18 @@ export const ShowcaseTemplate = ({
   imageFirst = true,
   ...flexProps
 }: ShowcaseTemplateProps) => {
+  const { pathname } = useLocation();
+  const localizedLinkUrl = localizePath(linkUrl, getLanguageFromPathname(pathname));
+
   return (
-    <Flex direction="column" align="center" justify="center" scrollSnapAlign="start" {...flexProps}>
+    <Flex
+      as="section"
+      direction="column"
+      align="center"
+      justify="center"
+      scrollSnapAlign="start"
+      {...flexProps}
+    >
       <Stack
         w="full"
         direction={{ base: 'column', lg: imageFirst ? 'row-reverse' : 'row' }}
@@ -35,6 +46,7 @@ export const ShowcaseTemplate = ({
       >
         <Stack w="full" maxW={{ base: 540, lg: 400 }} gap={{ base: 3, lg: 8 }}>
           <Heading
+            as="h2"
             fontSize={{ base: '1.75rem', lg: '4xl' }}
             lineHeight={{ base: 1.33, md: 1.2 }}
             textStyle="showcaseGradient"
@@ -60,7 +72,7 @@ export const ShowcaseTemplate = ({
               alignItems="center"
               minH={{ base: '44px', lg: 'auto' }}
             >
-              <NavLink to={linkUrl}>{linkLabel}</NavLink>
+              <NavLink to={localizedLinkUrl}>{linkLabel}</NavLink>
             </Link>
           </Stack>
         </Stack>

@@ -1,6 +1,99 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://syntax-analyzer.romantech.net/</loc></url>
-  <url><loc>https://syntax-analyzer.romantech.net/analyzer</loc></url>
-  <url><loc>https://syntax-analyzer.romantech.net/editor</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://syntax-analyzer.romantech.net/</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://syntax-analyzer.romantech.net/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://syntax-analyzer.romantech.net/en" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://syntax-analyzer.romantech.net/zh-Hans" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://syntax-analyzer.romantech.net/ja" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://syntax-analyzer.romantech.net/en" />
+  </url>
+  <url>
+    <loc>https://syntax-analyzer.romantech.net/en</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://syntax-analyzer.romantech.net/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://syntax-analyzer.romantech.net/en" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://syntax-analyzer.romantech.net/zh-Hans" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://syntax-analyzer.romantech.net/ja" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://syntax-analyzer.romantech.net/en" />
+  </url>
+  <url>
+    <loc>https://syntax-analyzer.romantech.net/zh-Hans</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://syntax-analyzer.romantech.net/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://syntax-analyzer.romantech.net/en" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://syntax-analyzer.romantech.net/zh-Hans" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://syntax-analyzer.romantech.net/ja" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://syntax-analyzer.romantech.net/en" />
+  </url>
+  <url>
+    <loc>https://syntax-analyzer.romantech.net/ja</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://syntax-analyzer.romantech.net/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://syntax-analyzer.romantech.net/en" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://syntax-analyzer.romantech.net/zh-Hans" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://syntax-analyzer.romantech.net/ja" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://syntax-analyzer.romantech.net/en" />
+  </url>
+  <url>
+    <loc>https://syntax-analyzer.romantech.net/analyzer</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://syntax-analyzer.romantech.net/analyzer" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://syntax-analyzer.romantech.net/en/analyzer" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://syntax-analyzer.romantech.net/zh-Hans/analyzer" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://syntax-analyzer.romantech.net/ja/analyzer" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://syntax-analyzer.romantech.net/en/analyzer" />
+  </url>
+  <url>
+    <loc>https://syntax-analyzer.romantech.net/en/analyzer</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://syntax-analyzer.romantech.net/analyzer" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://syntax-analyzer.romantech.net/en/analyzer" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://syntax-analyzer.romantech.net/zh-Hans/analyzer" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://syntax-analyzer.romantech.net/ja/analyzer" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://syntax-analyzer.romantech.net/en/analyzer" />
+  </url>
+  <url>
+    <loc>https://syntax-analyzer.romantech.net/zh-Hans/analyzer</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://syntax-analyzer.romantech.net/analyzer" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://syntax-analyzer.romantech.net/en/analyzer" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://syntax-analyzer.romantech.net/zh-Hans/analyzer" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://syntax-analyzer.romantech.net/ja/analyzer" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://syntax-analyzer.romantech.net/en/analyzer" />
+  </url>
+  <url>
+    <loc>https://syntax-analyzer.romantech.net/ja/analyzer</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://syntax-analyzer.romantech.net/analyzer" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://syntax-analyzer.romantech.net/en/analyzer" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://syntax-analyzer.romantech.net/zh-Hans/analyzer" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://syntax-analyzer.romantech.net/ja/analyzer" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://syntax-analyzer.romantech.net/en/analyzer" />
+  </url>
+  <url>
+    <loc>https://syntax-analyzer.romantech.net/editor</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://syntax-analyzer.romantech.net/editor" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://syntax-analyzer.romantech.net/en/editor" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://syntax-analyzer.romantech.net/zh-Hans/editor" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://syntax-analyzer.romantech.net/ja/editor" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://syntax-analyzer.romantech.net/en/editor" />
+  </url>
+  <url>
+    <loc>https://syntax-analyzer.romantech.net/en/editor</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://syntax-analyzer.romantech.net/editor" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://syntax-analyzer.romantech.net/en/editor" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://syntax-analyzer.romantech.net/zh-Hans/editor" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://syntax-analyzer.romantech.net/ja/editor" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://syntax-analyzer.romantech.net/en/editor" />
+  </url>
+  <url>
+    <loc>https://syntax-analyzer.romantech.net/zh-Hans/editor</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://syntax-analyzer.romantech.net/editor" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://syntax-analyzer.romantech.net/en/editor" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://syntax-analyzer.romantech.net/zh-Hans/editor" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://syntax-analyzer.romantech.net/ja/editor" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://syntax-analyzer.romantech.net/en/editor" />
+  </url>
+  <url>
+    <loc>https://syntax-analyzer.romantech.net/ja/editor</loc>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://syntax-analyzer.romantech.net/editor" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://syntax-analyzer.romantech.net/en/editor" />
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://syntax-analyzer.romantech.net/zh-Hans/editor" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://syntax-analyzer.romantech.net/ja/editor" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://syntax-analyzer.romantech.net/en/editor" />
+  </url>
 </urlset>
