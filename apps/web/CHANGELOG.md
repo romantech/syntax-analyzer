@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.26.0](https://github.com/romantech/syntax-analyzer/compare/v1.25.0...v1.26.0) (2027-01-01)
+
+
+### Features
+
+* **web:** add localized URLs, prerendering, and SEO metadata ([#557](https://github.com/romantech/syntax-analyzer/issues/557)) ([2adb67d](https://github.com/romantech/syntax-analyzer/commit/2adb67da4f1106cd86461578b3a57708cdb3a414))
+* **web:** add on-device pronunciation for sentences and words ([#550](https://github.com/romantech/syntax-analyzer/issues/550)) ([2e842fc](https://github.com/romantech/syntax-analyzer/commit/2e842fc21cd15bfcac8698603dece5a85aa859ac))
+* **web:** make editor notice dismissible and refine Korean instructions ([#548](https://github.com/romantech/syntax-analyzer/issues/548)) ([bc30778](https://github.com/romantech/syntax-analyzer/commit/bc30778d7ba3c6eced63bced39414934c6eaaae3))
+
+
+### Bug Fixes
+
+* **web:** eliminate unstyled prerender shell flash on initial load ([#564](https://github.com/romantech/syntax-analyzer/issues/564)) ([f58baeb](https://github.com/romantech/syntax-analyzer/commit/f58baeb20d7bfe639baeda54315fde79cc05a16a))
+* **web:** keep the default color on collapsed translation and notes buttons ([#555](https://github.com/romantech/syntax-analyzer/issues/555)) ([185d93b](https://github.com/romantech/syntax-analyzer/commit/185d93be6096244fbe47c3914314e65f80610abe))
+* **web:** refine pronunciation playing indicator and dark row highlight ([#560](https://github.com/romantech/syntax-analyzer/issues/560)) ([0080bce](https://github.com/romantech/syntax-analyzer/commit/0080bceecad290d39738d9e59dd684a96fc5e202)), closes [#553](https://github.com/romantech/syntax-analyzer/issues/553)
+
 ## [1.25.0](https://github.com/romantech/syntax-analyzer/compare/v1.24.0...v1.25.0) (2026-12-29)
 
 
