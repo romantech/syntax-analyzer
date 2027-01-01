@@ -237,11 +237,19 @@ export default function TapSelectionControls({
                 <Alert.Description>{t('editor.tapCrossingRange')}</Alert.Description>
               </Alert.Root>
             )}
-            <HStack flexWrap="wrap" gap={2}>
+            <HStack
+              gap={2}
+              css={{
+                '@container (max-width: 17.5rem)': {
+                  flexWrap: 'wrap',
+                  '& > :first-of-type': { flex: '1 1 100%' },
+                },
+              }}
+            >
               <Drawer.Trigger asChild>
                 <Button
-                  flex="1 1 7.5rem"
-                  minW="min(100%, 7.5rem)"
+                  flex={1}
+                  minW={0}
                   minH="max(44px, 2.5rem)"
                   px={3}
                   bg="bg"

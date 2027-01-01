@@ -180,6 +180,22 @@ test('320px viewport keeps all six action-row buttons on one row, truncates long
 
   const region = page.getByRole('region', { name: 'Sentence structure' });
   const toolbar = page.getByRole('region', { name: 'Tagging toolbar' });
+  const pickerRowButtons = [
+    toolbar.getByRole('button', { name: /^Choose a tag/ }),
+    toolbar.getByRole('button', { name: 'Apply', exact: true }),
+    toolbar.getByRole('button', { name: 'Clear selection', exact: true }),
+  ];
+  const pickerRowBoxes = (
+    await Promise.all(pickerRowButtons.map((button) => button.boundingBox()))
+  ).map((box) => {
+    assert(box);
+    return box;
+  });
+  for (const box of pickerRowBoxes) {
+    expect(Math.abs(box.y - pickerRowBoxes[0].y)).toBeLessThan(2);
+    expect(box.x + box.width).toBeLessThanOrEqual(320.5);
+  }
+
   const rowButtons = [
     toolbar.getByRole('button', { name: 'Delete tag', exact: true }),
     toolbar.getByRole('button', { name: 'Reset to saved state', exact: true }),
