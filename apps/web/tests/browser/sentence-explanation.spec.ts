@@ -259,6 +259,36 @@ test('the divider remains without a thumb when the sentence fits', async ({ page
   ).toBeHidden();
 });
 
+for (const theme of ['light', 'dark']) {
+  test(`translation and notes keep independent toggle colors in ${theme} mode`, async ({
+    page,
+  }) => {
+    await page.addInitScript((mode) => localStorage.setItem('chakra-ui-color-mode', mode), theme);
+    await page.goto(path);
+    const translation = page.getByRole('button', { name: '문장 번역', exact: true });
+    const notes = page.getByRole('button', { name: '해설', exact: true });
+    const collapsed = await translation.evaluate((button) => getComputedStyle(button).color);
+    await expect(notes).toHaveCSS('color', collapsed);
+
+    await translation.press('Enter');
+    await expect(translation).toHaveAttribute('aria-expanded', 'true');
+    const expanded = await translation.evaluate(async (button) => {
+      await Promise.all(button.getAnimations().map((animation) => animation.finished));
+      return getComputedStyle(button).color;
+    });
+    expect(expanded).not.toBe(collapsed);
+    await expect(notes).toHaveCSS('color', collapsed);
+
+    await notes.press('Enter');
+    await expect(notes).toHaveCSS('color', expanded);
+    await expect(translation).toHaveCSS('color', expanded);
+
+    await translation.press('Enter');
+    await expect(translation).toHaveCSS('color', collapsed);
+    await expect(notes).toHaveCSS('color', expanded);
+  });
+}
+
 test('word IPA stays with the headword when collapsed and after reload', async ({ page }) => {
   await page.goto(path);
   const region = page.getByRole('region', { name: '구문 문장' });
