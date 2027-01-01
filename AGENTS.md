@@ -10,7 +10,7 @@
 
 ## 코드와 검증
 
-- UI 기능 또는 Chakra UI 변경 시 공용 컴포넌트와 `apps/web/src/theme.ts`부터 확인. props·예제·토큰은 [Chakra UI MCP](https://chakra-ui.com/docs/get-started/ai/mcp-server)를 조회하고, 연결되지 않으면 [공식 문서](https://chakra-ui.com/docs/components)를 참고. API는 `apps/web/package.json`의 Chakra UI 버전과 대조.
+- UI 기능 또는 Chakra UI 변경 시 공용 컴포넌트, `apps/web/src/theme.ts`, [apps/web/DESIGN.md](apps/web/DESIGN.md), [apps/web/PRODUCT.md](apps/web/PRODUCT.md)부터 확인. props·예제·토큰은 [Chakra UI MCP](https://chakra-ui.com/docs/get-started/ai/mcp-server)를 조회하고, 연결되지 않으면 [공식 문서](https://chakra-ui.com/docs/components)를 참고. API는 `apps/web/package.json`의 Chakra UI 버전과 대조. 테마·공용 컴포넌트 구조 변경 시 `apps/web/DESIGN.md`와 `apps/web/.impeccable/design.json`도 갱신.
 - API 변경 시 계약, 환경 변수, 배포 순서 확인. [API 변경 가이드](docs/api-integration.md)
 - 화면 검증은 같은 모드의 개발 서버가 실행 중이면 재사용.
   - 백엔드 없이 `pnpm dev:mock`으로 [분석 화면](http://localhost:5173/analyzer) 확인. [지연·오류·소진 시나리오](docs/api-integration.md#로컬-목-모드)

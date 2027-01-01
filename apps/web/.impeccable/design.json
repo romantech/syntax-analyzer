@@ -1,0 +1,460 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-01T14:26:00.000Z",
+  "title": "Design System: Syntax Analyzer",
+  "extensions": {
+    "colorMeta": {
+      "teal-signal": {
+        "role": "primary",
+        "displayName": "Teal Signal",
+        "canonical": "#5eead4",
+        "tonalRamp": [
+          "#042f2e",
+          "#115e59",
+          "#0f766e",
+          "#0d9488",
+          "#14b8a6",
+          "#2dd4bf",
+          "#5eead4",
+          "#ccfbf1"
+        ]
+      },
+      "teal-action-light": {
+        "role": "primary",
+        "displayName": "Teal Action Light",
+        "canonical": "color-mix(in srgb, #0d9488 70%, #0f766e)",
+        "tonalRamp": [
+          "#042f2e",
+          "#0c4a45",
+          "#0f6b63",
+          "#0d8b80",
+          "#14b8a6",
+          "#5eead4",
+          "#99f6e4",
+          "#f0fdfa"
+        ]
+      },
+      "showcase-gold": {
+        "role": "primary",
+        "displayName": "Showcase Gold",
+        "canonical": "#facc15",
+        "tonalRamp": [
+          "#422006",
+          "#713f12",
+          "#a16207",
+          "#ca8a04",
+          "#eab308",
+          "#facc15",
+          "#fde047",
+          "#fef9c3"
+        ]
+      },
+      "syntax-token": {
+        "role": "secondary",
+        "displayName": "Syntax Token Red",
+        "canonical": "#f87171",
+        "tonalRamp": [
+          "#450a0a",
+          "#7f1d1d",
+          "#b91c1c",
+          "#dc2626",
+          "#ef4444",
+          "#f87171",
+          "#fca5a5",
+          "#fee2e2"
+        ]
+      },
+      "syntax-token-group": {
+        "role": "secondary",
+        "displayName": "Syntax Group Blue",
+        "canonical": "#60a5fa",
+        "tonalRamp": [
+          "#172554",
+          "#1e3a8a",
+          "#1d4ed8",
+          "#2563eb",
+          "#3b82f6",
+          "#60a5fa",
+          "#93c5fd",
+          "#dbeafe"
+        ]
+      },
+      "syntax-phrase": {
+        "role": "secondary",
+        "displayName": "Syntax Phrase Purple",
+        "canonical": "#c084fc",
+        "tonalRamp": [
+          "#3b0764",
+          "#581c87",
+          "#7e22ce",
+          "#9333ea",
+          "#a855f7",
+          "#c084fc",
+          "#d8b4fe",
+          "#f3e8ff"
+        ]
+      },
+      "syntax-clause": {
+        "role": "secondary",
+        "displayName": "Syntax Clause Teal",
+        "canonical": "#2dd4bf",
+        "tonalRamp": [
+          "#042f2e",
+          "#115e59",
+          "#0f766e",
+          "#0d9488",
+          "#14b8a6",
+          "#2dd4bf",
+          "#5eead4",
+          "#ccfbf1"
+        ]
+      },
+      "obsidian-canvas": {
+        "role": "neutral",
+        "displayName": "Obsidian Canvas",
+        "canonical": "#111111",
+        "tonalRamp": [
+          "#09090b",
+          "#111111",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#71717a",
+          "#d4d4d8",
+          "#f4f4f5"
+        ]
+      },
+      "charcoal-panel": {
+        "role": "neutral",
+        "displayName": "Charcoal Panel",
+        "canonical": "#18181b",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#a1a1aa",
+          "#e4e4e7",
+          "#fafafa"
+        ]
+      },
+      "graphite-overlay": {
+        "role": "neutral",
+        "displayName": "Graphite Overlay",
+        "canonical": "#242427",
+        "tonalRamp": [
+          "#111113",
+          "#1b1b1e",
+          "#242427",
+          "#36363a",
+          "#52525b",
+          "#8c8c96",
+          "#d4d4d8",
+          "#f4f4f5"
+        ]
+      },
+      "slate-muted": {
+        "role": "neutral",
+        "displayName": "Slate Muted",
+        "canonical": "#27272a",
+        "tonalRamp": [
+          "#111113",
+          "#1d1d20",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#8f8f99",
+          "#d4d4d8",
+          "#f4f4f5"
+        ]
+      },
+      "pewter-control": {
+        "role": "neutral",
+        "displayName": "Pewter Control",
+        "canonical": "#2f2f33",
+        "tonalRamp": [
+          "#141416",
+          "#212124",
+          "#2f2f33",
+          "#44444a",
+          "#63636b",
+          "#9c9ca6",
+          "#d8d8de",
+          "#f5f5f7"
+        ]
+      },
+      "iron-tag-button": {
+        "role": "neutral",
+        "displayName": "Iron Tag Button",
+        "canonical": "#36363a",
+        "tonalRamp": [
+          "#161618",
+          "#252528",
+          "#36363a",
+          "#4c4c52",
+          "#6b6b73",
+          "#a1a1aa",
+          "#dcdce0",
+          "#f5f5f7"
+        ]
+      },
+      "hairline-dark": {
+        "role": "neutral",
+        "displayName": "Hairline Dark",
+        "canonical": "#363739",
+        "tonalRamp": [
+          "#151617",
+          "#242527",
+          "#363739",
+          "#4d4e52",
+          "#6d6f74",
+          "#9fa1a8",
+          "#d7d8dc",
+          "#f3f4f6"
+        ]
+      },
+      "ink-primary-dark": {
+        "role": "neutral",
+        "displayName": "Primary Ink Dark",
+        "canonical": "#fafafa",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#f4f4f5",
+          "#fafafa"
+        ]
+      },
+      "ink-muted-dark": {
+        "role": "neutral",
+        "displayName": "Muted Ink Dark",
+        "canonical": "#a1a1aa",
+        "tonalRamp": [
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#52525b",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#f4f4f5"
+        ]
+      },
+      "paper-canvas": {
+        "role": "neutral",
+        "displayName": "Paper Canvas",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5",
+          "#ffffff"
+        ]
+      },
+      "ink-primary-light": {
+        "role": "neutral",
+        "displayName": "Primary Ink Light",
+        "canonical": "#09090b",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#27272a",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#e4e4e7",
+          "#fafafa"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero brand wordmark on the landing showcase."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Showcase section titles and top-level view headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Dialog titles, panel headings, and hero supporting copy."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "English sentences, AI grammar explanations, and form inputs."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Constituent tag pills, buttons, navigation tabs, and tag picker chips."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Tabular character counters, timestamps, and field helper hints."
+      }
+    },
+    "shadows": [
+      {
+        "name": "header-bar",
+        "value": "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+        "purpose": "Subtle bottom separation on the sticky frosted-glass top navigation bar."
+      }
+    ],
+    "motion": [
+      {
+        "name": "elastic-leading",
+        "value": "250ms cubic-bezier(0.2, 0.7, 0.35, 1)",
+        "purpose": "Leading edge of the ElasticIndicator pill/underline when switching navigation tabs."
+      },
+      {
+        "name": "elastic-trailing",
+        "value": "250ms cubic-bezier(0.26, 0.48, 0.4, 1)",
+        "purpose": "Trailing edge of the ElasticIndicator catching up to the destination tab."
+      },
+      {
+        "name": "disclosure-ease",
+        "value": "160ms ease-out",
+        "purpose": "Constituent pill width expansion, chevron rotation, entering fade, and color transitions."
+      },
+      {
+        "name": "nav-color",
+        "value": "300ms ease",
+        "purpose": "Navigation link foreground color transitions on hover and route activation."
+      },
+      {
+        "name": "skeleton-pulse",
+        "value": "0.8s linear infinite alternate",
+        "purpose": "Loading placeholder pulse animation (disabled under prefers-reduced-motion)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "480px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "62em (992px)"
+      },
+      {
+        "name": "touch-coarse",
+        "value": "(max-width: 61.99em), (pointer: coarse)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary teal CTA used for submitting an English sentence for AI syntax analysis.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">분석하기</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 24px; border: 0; border-radius: 6px; background: #5eead4; color: #042f2e; font-family: \"Pretendard Variable\", system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; line-height: 1.2; cursor: pointer; transition: background-color 160ms ease-out; } .ds-btn-primary:hover { background: #2dd4bf; } .ds-btn-primary:active { background: #14b8a6; } .ds-btn-primary:focus-visible { outline: 2px solid #71717a; outline-offset: 2px; }"
+    },
+    {
+      "name": "Outline Secondary Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Neutral bordered action button for secondary actions like adding a sentence or toggling the generator.",
+      "html": "<button class=\"ds-btn-outline\" type=\"button\"><svg class=\"ds-btn-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg>랜덤 문장 생성</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid #363739; border-radius: 6px; background: transparent; color: #fafafa; font-family: \"Pretendard Variable\", system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; line-height: 1.2; cursor: pointer; transition: background-color 160ms ease-out; } .ds-btn-outline:hover { background: #27272a; } .ds-btn-outline:active { background: #36363a; } .ds-btn-outline:focus-visible { outline: 2px solid #71717a; outline-offset: 2px; } .ds-btn-icon { width: 16px; height: 16px; }"
+    },
+    {
+      "name": "Selectable Grammar Tag Button",
+      "kind": "chip",
+      "refersTo": "button-tag-picker",
+      "description": "Toggleable grammar tag chip in the editor accordion and mobile tag picker.",
+      "html": "<div class=\"ds-tag-row\"><button class=\"ds-tag-btn\" type=\"button\" aria-pressed=\"false\">명사구</button><button class=\"ds-tag-btn ds-tag-btn-selected\" type=\"button\" aria-pressed=\"true\">관계절</button></div>",
+      "css": ".ds-tag-row { display: inline-flex; gap: 8px; } .ds-tag-btn { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: #36363a; color: #fafafa; font-family: \"Pretendard Variable\", system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; line-height: 1.2; cursor: pointer; transition: background-color 160ms ease-out, border-color 160ms ease-out; } .ds-tag-btn:hover { background: #46464c; } .ds-tag-btn:active { background: #52525b; } .ds-tag-btn:focus-visible { outline: 2px solid #71717a; outline-offset: 2px; } .ds-tag-btn-selected { background: transparent; border-color: #5eead4; color: #5eead4; } .ds-tag-btn-selected:hover { background: rgba(94, 234, 212, 0.12); }"
+    },
+    {
+      "name": "Navigation Pill Bar",
+      "kind": "nav",
+      "refersTo": "nav-pill-active",
+      "description": "Sticky frosted-glass navigation links with an active muted pill indicator.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a class=\"ds-nav-link\" href=\"#\">홈</a><a class=\"ds-nav-link ds-nav-active\" href=\"#\" aria-current=\"page\">구문 분석</a><a class=\"ds-nav-link\" href=\"#\">구문 편집기</a></nav>",
+      "css": ".ds-nav { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(17, 17, 17, 0.85); box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); font-family: \"Pretendard Variable\", system-ui, sans-serif; } .ds-nav-link { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 8px 16px; border-radius: 12px; color: #a1a1aa; font-size: 1rem; font-weight: 600; text-decoration: none; transition: color 300ms ease, background-color 160ms ease-out; } .ds-nav-link:hover { color: #fafafa; } .ds-nav-link:focus-visible { outline: 2px solid #71717a; outline-offset: 2px; } .ds-nav-active { background: #27272a; color: #fafafa; }"
+    },
+    {
+      "name": "Sentence Input Composer",
+      "kind": "input",
+      "refersTo": "input-sentence",
+      "description": "Subtle charcoal textarea with integrated tabular character counter for English sentence entry.",
+      "html": "<div class=\"ds-composer\"><textarea class=\"ds-textarea\" rows=\"3\" aria-label=\"English sentence\">Global warming is a significant issue.</textarea><span class=\"ds-counter\">38 / 300</span></div>",
+      "css": ".ds-composer { position: relative; width: 100%; max-width: 480px; font-family: \"Pretendard Variable\", system-ui, sans-serif; } .ds-textarea { display: block; width: 100%; min-height: 112px; padding: 12px 16px 40px 16px; border: 1px solid #363739; border-radius: 6px; background: #18181b; color: #fafafa; font-family: inherit; font-size: 1rem; line-height: 1.5; resize: none; box-sizing: border-box; } .ds-textarea:hover { border-color: #52525b; } .ds-textarea:focus-visible { outline: 2px solid #5eead4; outline-offset: 1px; border-color: #5eead4; } .ds-counter { position: absolute; right: 12px; bottom: 12px; color: #a1a1aa; font-size: 0.875rem; font-variant-numeric: tabular-nums; line-height: 1; pointer-events: none; }"
+    },
+    {
+      "name": "Hierarchical Syntax Constituent Bracket & Pill",
+      "kind": "custom",
+      "refersTo": "constituent-pill-clause",
+      "description": "Signature dashed U-bracket connector and tinted interactive grammar pill colored by grammatical tier.",
+      "html": "<div class=\"ds-syntax-sample\"><div class=\"ds-bracket ds-tier-blue\"><span class=\"ds-words\">a significant issue</span><button class=\"ds-pill\" type=\"button\" aria-expanded=\"false\">보어<svg class=\"ds-chevron\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></button></div><div class=\"ds-bracket ds-tier-teal\"><span class=\"ds-words\">that points to the station</span><button class=\"ds-pill\" type=\"button\" aria-expanded=\"false\">관계절<svg class=\"ds-chevron\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></button></div></div>",
+      "css": ".ds-syntax-sample { display: inline-flex; gap: 20px; padding: 16px 12px 32px; background: #111111; border-radius: 8px; font-family: \"Pretendard Variable\", system-ui, sans-serif; } .ds-bracket { position: relative; display: inline-flex; flex-direction: column; align-items: center; padding: 0 8px 18px; border-left: 2px dashed currentColor; border-right: 2px dashed currentColor; border-bottom: 2px dashed currentColor; } .ds-tier-blue { color: #60a5fa; } .ds-tier-teal { color: #2dd4bf; } .ds-words { color: #fafafa; font-size: 1rem; line-height: 1.5; white-space: nowrap; } .ds-pill { position: absolute; bottom: -16px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 8px; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 8px; background: color-mix(in srgb, currentColor 10%, #111111); color: inherit; font-family: inherit; font-size: 0.875rem; font-weight: 600; line-height: 1.25; white-space: nowrap; cursor: pointer; transition: background-color 160ms ease-out; } .ds-pill:hover { background: color-mix(in srgb, currentColor 18%, #111111); } .ds-pill:active { background: color-mix(in srgb, currentColor 24%, #111111); } .ds-pill:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; } .ds-chevron { width: 14px; height: 14px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Linguistic Blueprint",
+    "overview": "Syntax Analyzer treats English sentence structure like an architectural blueprint rather than a decorative textbook. Deep charcoal surfaces recede quietly so that four color-coded grammatical tiers—tokens, token-groups, phrases, and clauses—stand out with immediate figure-ground clarity through crisp dashed U-brackets and compact tinted pills.\n\nEvery visual decision serves comprehension and direct manipulation during focused reading study. Tonal surface stepping and fine structural borders replace heavy drop shadows, neon glows, and marketing clutter, keeping the learner's eye anchored on word relationships, nested hierarchy, and editable grammar tags across both dark (default) and light modes.",
+    "keyCharacteristics": [
+      "Dark-first obsidian and charcoal tonal canvas (`#111111` to `#36363a`) with full light-mode parity (`#ffffff` canvas, `#09090b` ink)",
+      "Single brand teal accent (`#5eead4` dark / `#0d8b80` light) reserved for active indicators, focus state cues, and primary actions",
+      "Strict four-color grammatical hierarchy (`token` red, `token-group` blue, `phrase` purple, `clause` teal) kept visually unobstructed",
+      "Flat layered surfaces separated by tonal steps and crisp borders rather than ambient shadows",
+      "Touch-adaptive precision: 32px desktop constituent labels automatically expand to 44px hit targets on mobile and coarse-pointer screens"
+    ],
+    "rules": [
+      {
+        "name": "The Four-Tier Grammar Signal Rule",
+        "body": "Reserve red, blue, purple, and teal constituent hues strictly for the four grammatical levels (`token`, `token-group`, `phrase`, `clause`); never introduce decorative chromatic badges or competing highlights inside the editor canvas.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Chrome Rule",
+        "body": "Keep navigation, toolbars, cards, and inputs neutral charcoal or white with at most one teal primary action per view so the syntax diagram remains the single chromatic focal point.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tinted Glass Pill Rule",
+        "body": "Constituent label surfaces always derive from `currentColor` (`10%` fill mixed with canvas background and `22%` border opacity) so each bracket and its pill remain optically fused in both themes.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tonal Step Rule",
+        "body": "Differentiate nested containers by stepping one background token level (`bg` → `bg.subtle` → `bg.overlayPanel` → `bg.overlayButton`) or adding a `1px` border—never by stacking heavy ambient shadows or colored glow halos.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use the four semantic constituent colors (`red`, `blue`, `purple`, `teal`) strictly for `token`, `token-group`, `phrase`, and `clause` levels respectively.",
+      "Do verify both dark (`html.dark`, default) and light (`html.light`) modes using Chakra UI semantic tokens (`bg`, `bg.subtle`, `bg.overlayPanel`, `fg`, `fg.muted`, `border`, `teal.accent`).",
+      "Do maintain `44px` minimum hit targets on mobile and coarse-pointer interactive controls (header links, menu items, tag buttons, constituent disclosure pills).",
+      "Do honor `prefers-reduced-motion` on every new transition, animation, or smooth scroll behavior.",
+      "Do keep `word-break: keep-all` on Korean constituent pills and rely on locale-aware `--app-font-family` switching for `ja` and `zh-Hans`.",
+      "Do use `tabular-nums` for dynamic counters such as sentence character counts and remaining analysis quotas."
+    ],
+    "donts": [
+      "Don't add glowing shadows, heavy multi-layer drop shadows, or glassmorphism cards inside `/analyzer` or `/editor`—flat tonal steps and `1px` borders define depth.",
+      "Don't apply `showcaseGradient` to operational UI controls, editor headers, or body text; reserve it exclusively for landing showcase headings.",
+      "Don't hardcode raw hex backgrounds where Chakra semantic tokens exist, or break the dark/light token contract in `apps/web/src/theme.ts`.",
+      "Don't introduce unrelated accent hues (pink, orange, neon green) that compete visually with the four grammatical constituent colors.",
+      "Don't shrink mobile touch targets below `44px` or disable `:focus-visible` outlines."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "6a5b0eeefb977049d0806da3c9808e3682d2b137463809a9a37acdd415b6ab3f"
+  }
+}
