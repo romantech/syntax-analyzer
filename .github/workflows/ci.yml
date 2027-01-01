@@ -84,24 +84,26 @@ jobs:
     needs: changes
     if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-24.04
+    container: ${{ matrix.container }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         project: [chrome, mobile-webkit]
         shard: [1, 2, 3, 4]
+        include:
+          # Chrome runs on the host. Keep this image in sync with @playwright/test.
+          - project: mobile-webkit
+            container: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
     steps:
       - *checkout
       - *pnpm
       - *node
       - run: pnpm --filter syntax-analyzer-web... install --frozen-lockfile
-      # The Ubuntu runner already includes Google Chrome.
-      - if: matrix.project == 'mobile-webkit'
-        run: pnpm --filter syntax-analyzer-web exec playwright install --with-deps webkit
       - run: >-
           pnpm --filter syntax-analyzer-web test:browser
           --project=${{ matrix.project }} --shard=${{ matrix.shard }}/4
-          --fully-parallel --workers=2 --timeout=60000 --forbid-only
+          --fully-parallel --workers=3 --timeout=60000 --forbid-only
           --retries=1 --fail-on-flaky-tests --trace=on-first-retry --reporter=dot,html
         env:
           PLAYWRIGHT_HTML_OPEN: never
