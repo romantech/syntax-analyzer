@@ -98,7 +98,7 @@ export default function SentenceExplanation({
     } else if (result.isError) void counts.refetch();
   };
 
-  const toggleColor = (expanded: boolean) => (expanded ? 'teal.fg' : anyOpen ? 'fg.muted' : 'fg');
+  const toggleColor = (expanded: boolean) => (expanded ? 'teal.fg' : 'fg');
 
   return (
     <Box
