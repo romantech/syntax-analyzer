@@ -11,7 +11,7 @@ import {
 } from '@chakra-ui/react';
 import { Coffee, Ellipsis, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BsGithub } from 'react-icons/bs';
 import { matchPath, NavLink, useLocation, useNavigation } from 'react-router';
@@ -26,7 +26,7 @@ import { LanguageMenu } from './language-menu';
 function EditorTabSpinner() {
   const [visible, setVisible] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const timeout = setTimeout(() => setVisible(true), 200);
     return () => clearTimeout(timeout);
   }, []);
