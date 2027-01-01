@@ -222,6 +222,7 @@ test('mobile explanation tabs keep the bottom visible without skipping a long fi
     });
   await region.getByRole('button', { name: 'AI 번역과 해설 보기' }).tap();
   await expect(region.getByText(word.detail)).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
   await scrollToBottom();
   const toolbarBox = await toolbar.boundingBox();
   const pageY = await page.evaluate(() => window.scrollY);
