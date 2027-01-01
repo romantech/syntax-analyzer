@@ -269,3 +269,67 @@ test('a stalled voice releases the play button without cutting off a working voi
     'cancel',
   ]);
 });
+
+for (const theme of ['light', 'dark']) {
+  test(`playback state keeps layout steady with a compact indicator in ${theme} mode`, async ({
+    page,
+    isMobile,
+  }) => {
+    await page.addInitScript((mode) => {
+      localStorage.setItem('theme', mode);
+      localStorage.setItem('chakra-ui-color-mode', mode);
+    }, theme);
+    await page.goto('/editor/sample/1');
+    const speech = await mockSpeech(page);
+
+    const sentenceButton = page.getByRole('button', { name: '문장 듣기', exact: true });
+    const sentenceIdleBox = await sentenceButton.boundingBox();
+    await sentenceButton.click();
+    const sentenceStopButton = page.getByRole('button', { name: '문장 정지', exact: true });
+    await expect(sentenceStopButton).toBeVisible();
+    expect(await sentenceStopButton.boundingBox()).toEqual(sentenceIdleBox);
+    await sentenceStopButton.click();
+    await expect(sentenceButton).toBeVisible();
+    expect(await sentenceButton.boundingBox()).toEqual(sentenceIdleBox);
+
+    await page.getByRole('button', { name: '해설', exact: true }).click();
+    const panel = page.getByRole('tabpanel', { name: /단어/ });
+    const firstRow = panel.locator('[data-scope="accordion"][data-part="item"]').first();
+    const headword = firstRow.getByText('propose', { exact: true });
+    const wordButton = panel.getByRole('button', { name: 'propose 발음 듣기', exact: true });
+    const indicator = wordButton.locator('[data-pronunciation-indicator]');
+    await firstRow.scrollIntoViewIfNeeded();
+
+    const idleRowBox = await firstRow.boundingBox();
+    const idleButtonBox = await wordButton.boundingBox();
+    const idleHeadwordBox = await headword.boundingBox();
+    const idleIndicatorBox = await indicator.boundingBox();
+    expect(idleButtonBox?.width).toBeGreaterThanOrEqual(44);
+    expect(idleButtonBox?.height).toBeGreaterThanOrEqual(44);
+    expect(idleIndicatorBox?.width).toBeLessThan(idleButtonBox?.width ?? 0);
+    expect(idleIndicatorBox?.height).toBeLessThan(idleButtonBox?.height ?? 0);
+
+    await wordButton.click();
+    if (!isMobile) await page.mouse.move(0, 0);
+    const stopWordButton = panel.getByRole('button', { name: 'propose 발음 정지', exact: true });
+    await expect(stopWordButton).toBeVisible();
+    const playingIndicator = stopWordButton.locator('[data-pronunciation-indicator]');
+    expect(await firstRow.boundingBox()).toEqual(idleRowBox);
+    expect(await stopWordButton.boundingBox()).toEqual(idleButtonBox);
+    expect(await headword.boundingBox()).toEqual(idleHeadwordBox);
+    expect(await playingIndicator.boundingBox()).toEqual(idleIndicatorBox);
+    await expect(stopWordButton).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    expect(await playingIndicator.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(
+      'rgba(0, 0, 0, 0)',
+    );
+
+    await speech.evaluate(({ utterances }) =>
+      utterances.at(-1)?.onend?.({} as SpeechSynthesisEvent),
+    );
+    await expect(wordButton).toBeVisible();
+    expect(await firstRow.boundingBox()).toEqual(idleRowBox);
+    expect(await wordButton.boundingBox()).toEqual(idleButtonBox);
+    expect(await headword.boundingBox()).toEqual(idleHeadwordBox);
+    await expect(indicator).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  });
+}
