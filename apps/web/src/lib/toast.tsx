@@ -11,7 +11,7 @@ type ToastOptions = {
 };
 
 const toaster = createToaster({
-  placement: 'top',
+  placement: 'top-end',
   offsets: {
     top: 'calc(4.75rem + env(safe-area-inset-top, 0px))',
     left: '0.5rem',
@@ -41,8 +41,8 @@ export function AppToaster() {
         {(toast) => (
           <Toast.Root
             w="fit-content"
-            minW="min(300px, 100%)"
-            maxW="min(560px, 100%)"
+            minW="min(300px, calc(100vw - 1rem))"
+            maxW="min(560px, calc(100vw - 1rem))"
             alignItems="center"
             gap={3}
             py={3}

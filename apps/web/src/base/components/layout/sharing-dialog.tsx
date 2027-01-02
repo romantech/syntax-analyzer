@@ -121,6 +121,7 @@ export function SharingDialog({
           <TransferConsent
             containerRef={transferRef}
             required={needsTransfer}
+            showHint={false}
             checked={transferAgreed}
             onChange={setTransferAgreed}
           />

@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
+import type { AxiosError } from 'axios';
 import { useForm, useWatch } from 'react-hook-form';
 
 import {
@@ -29,11 +30,15 @@ export const useRandomSentenceForm = () => {
     useWatch({ control: methods.control, name: 'sent_count' }),
   );
 
-  const { data, isPending, mutate, variables } = useMutation({
+  const { data, error, isPending, mutate, variables } = useMutation<
+    string[],
+    AxiosError,
+    { topics: string[]; sent_count: number }
+  >({
     mutationFn: getRandomSentences,
     retry: false,
     onSuccess: () => prompt('random_sentence'),
-    meta: { invalidateQueries: REMAINING_COUNT_BASE_KEY },
+    meta: { invalidateQueries: REMAINING_COUNT_BASE_KEY, suppressErrorToast: true },
   });
 
   const generateSentences = () => {
@@ -46,6 +51,7 @@ export const useRandomSentenceForm = () => {
   return {
     methods,
     data,
+    generationError: error,
     isPending,
     submittedTopics: variables?.topics,
     sentenceCount,

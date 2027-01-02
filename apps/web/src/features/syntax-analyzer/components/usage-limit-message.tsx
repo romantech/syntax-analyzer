@@ -16,9 +16,12 @@ export default function UsageLimitMessage({
   const { available, loading, title } = useSharingAvailable(feature);
   if (result && !available) return null;
 
+  const exhaustedMessage =
+    feature === 'random_sentence' ? t('generator.exhausted') : t('analyzer.exhausted');
+
   return (
     <Flex align="center" flexWrap="wrap" gapX={2} fontSize="sm" color="fg.muted">
-      <Text role="status">{available ? title : t('analyzer.exhausted')}</Text>
+      <Text role="status">{available ? title : exhaustedMessage}</Text>
       {available && !loading && (
         <Button
           type="button"

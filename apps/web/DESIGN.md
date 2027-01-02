@@ -182,7 +182,7 @@ A disciplined charcoal-and-teal palette designed to stay neutral behind the four
 - **Breakpoints:** Custom desktop breakpoint `lg: 62em` (`992px`), paired with `(max-width: 61.99em), (pointer: coarse)` to switch the editor from desktop pointer mode into mobile tap-selection mode.
 - **Primary page structures:**
   - **Home (`/`):** Full-viewport vertical snap showcase (`scroll-snap-type: y mandatory`) alternating text (`maxW: 400px` desktop) and preview visual (`maxW: 540px`) with `48px` (`gap: 12`) desktop separation.
-  - **Analyzer (`/analyzer`):** Single-column focused composer (`gap: 16px`), collapsible topic-based random sentence generator panel (`bg.subtle`), and right-aligned action bar.
+  - **Analyzer (`/analyzer`):** Desktop 2-column grid (`minmax(0, 11fr) minmax(0, 9fr)`) placing the primary sentence composer (`h1`, right-aligned action bar, and detached collapsible bordered random sentence generator panel on `bg.subtle`) on the left and the supporting quota card (`RemainingCounts`) + sentence list (`h2`) rail on the right; mobile stacks counter → composer → sentence list.
   - **Editor (`/editor`):** Desktop 2-column grid (`minmax(0, 1fr) 25rem`, `gap: 20px`) separating the left syntax tree + AI explanation canvas from the right `400px` control panel and sentence list; mobile collapses into a single column with sticky top display controls and bottom tap-selection controls.
 - **Spacing rhythm:** 4px base grid (`4`, `8`, `12`, `16`, `20`, `32`, `48px`); vertical nesting step per constituent level is `2.2rem` desktop (`2.75rem` on touch/mobile).
 
@@ -221,13 +221,14 @@ Sticky top `<header>` bar (`backdrop-filter: blur(10px)`, `bg/80`, `1px` bottom 
 Centralized in `apps/web/src/theme.ts` slot recipes (`checkbox`, `dialog`, `menu`, `popover`, `tooltip`, `toast`) with `_motionReduce: { animation: 'none' }` / `transition: 'none'` and root `<MotionConfig reducedMotion="user">`.
 - **Overlays (`Dialog`, `Menu`, `Popover`, `Tooltip`):** Share `bg.overlayPanel`, `1px` `border`, `6px` (`md`) radius, and subtle `sm` shadow; menus use `cursor: pointer` and `teal.accent` radio indicators; confirmation popovers render header/footer as `div` elements to avoid leaking top-level ARIA landmarks.
 - **Checkboxes (`checkbox`):** Unchecked borders use `gray.500` (light) / `gray.400` (dark) for ≥3:1 WCAG 1.4.11 non-text contrast; checked state uses `teal.solid` / `teal.contrast` (`teal.accent` / `teal.950` in dark mode).
-- **Notifications (`AppToaster`):** Top-docked below `<header>` on `bg.overlayPanel` with `1px` semantic border and icon (`teal` success / `red` error), inline centered close button (`44px` mobile hit target), localized region label, and `6s` default error duration (`3s` success), keeping mobile editor toolbars and modal footers unobstructed; modal save failures render inline via `role="alert"`.
+- **Notifications (`AppToaster`):** Top-end docked below `<header>` on `bg.overlayPanel` with `1px` semantic border and icon (`teal` success / `red` error), inline centered close button (`44px` mobile hit target), localized region label, and `6s` default error duration (`3s` success), keeping mobile editor toolbars, desktop headings, and modal footers unobstructed; modal save failures render inline via `role="alert"`.
 - **Banners (`LanguageSuggestionBanner`, `SharingBanner`):** Both dock directly below `<header>` (`bg.overlayPanel`, `1px` bottom `border`); language suggestion keeps `44px` mobile switch and close hit targets, and the consent banner renders as a single horizontal bar on `md+` and a compact `maxH: 34dvh` strip on `fitViewport` mobile screens without overlapping primary controls.
 - **Browser Chrome Sync:** `meta[name="theme-color"]` dynamically syncs between `#111111` (dark) and `#ffffff` (light) on boot and theme toggle.
 
 ### Inputs & Sentence Composer
 Clean neutral input surfaces designed to frame English text cleanly without competing chrome.
-- `Textarea` uses `bg.subtle` (`#18181b` dark), `6px` radius, `minH: 8rem`, non-resizable, `px: 16px`, `pt: 12px`, `pb: 44px` to reserve space for the bottom-right `tabular-nums` character counter (`fg.muted`, turning `fg.error` over limit).
+- `Textarea` and `Input` share `_placeholder: { color: 'fg.muted', opacity: 1 }` for ≥4.5:1 WCAG AA contrast in both light and dark modes; `fg.error` resolves to `red.700` (light) / `red.400` (dark) for ≥4.5:1 error legibility across `bg` and `bg.subtle`.
+- `Textarea` uses `bg.subtle` (`#18181b` dark), `6px` radius, `minH: 8rem`, non-resizable, `px: 16px`, `pt: 12px`, `pb: 44px` to reserve space for the bottom-start clear action and bottom-right `tabular-nums` character counter (`fg.muted`, turning `fg.error` over limit), plus `Cmd/Ctrl + Enter` submission (IME-safe).
 - Outline inputs transition border to `--focus-color` on focus and `--error-color` when invalid; `:focus-visible` outlines use `2px solid` with `2px` offset.
 
 ### Cards, Accordions & Tabs

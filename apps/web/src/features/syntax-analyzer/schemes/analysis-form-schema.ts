@@ -7,7 +7,7 @@ import { tokenizeAnalysisSentence } from '../helpers/tokenize-analysis-sentence'
 import { englishSentenceSchema } from './english-sentence-schema';
 
 export const addSentenceFormSchema = yup.object({
-  sentence: englishSentenceSchema.required('validation.sentenceRequired').ensure(),
+  sentence: englishSentenceSchema,
 });
 
 export function getAnalysisTokenError(tokens: readonly string[]) {
@@ -19,7 +19,8 @@ export function getAnalysisTokenError(tokens: readonly string[]) {
 }
 
 export const createAnalysisFormSchema = yup.object({
-  sentence: englishSentenceSchema.ensure().test('analysis-tokens', (sentence, context) => {
+  sentence: englishSentenceSchema.test('analysis-tokens', (sentence, context) => {
+    if (!sentence) return true;
     const message = getAnalysisTokenError(tokenizeAnalysisSentence(sentence));
     return message ? context.createError({ message }) : true;
   }),

@@ -16,6 +16,8 @@
     "statisticsQuota": "利用統計を共有すると、24時間あたり分析と解説は各20回まで、例文の生成は30回まで利用できます。画面の操作記録は別に選べます。",
     "stats": "利用統計",
     "statsRetention": "統計は1年間保存します。",
+    "statsTransferConsent": "利用統計のドイツへの移転に同意します",
+    "statsTransferNotice": "サービスの利用中、利用統計は暗号化してドイツにあるPostHog Inc.（<email>privacy@posthog.com</email>）のサーバーへ送信されます。同意しなくても、通常の上限内ですべての機能を使えます。",
     "storageError": "設定を保存できませんでした。ブラウザのストレージを確認してください。",
     "transferConsent": "選んだデータのドイツへの移転に同意します",
     "transferHint": "共有するには下のデータ移転に同意してください。",
@@ -24,13 +26,16 @@
   "analyzer": {
     "added": "文をリストに追加しました",
     "addToList": "リストに追加",
+    "addToListTooltip": "分析回数を使わずにリストへ保存して手動でタグ付けします",
     "allowedCharacters": "英字、数字、空白、一般的な句読点を入力できます",
     "analyze": "分析",
+    "clearSentence": "入力した文をクリア",
     "confirmBody": "入力した英文を分析しますか？",
+    "confirmBodyWithQuota": "入力した英文を分析しますか？分析回数を1回使用します（残り {{remaining}} → {{next}} 回）。",
     "confirmTitle": "英文を分析",
     "contractions": "一部の短縮形は展開して分析します（I'll → I will）",
     "enterSentence": "分析したい英文を入力してください",
-    "exhausted": "本日の上限に達しました。明日もう一度お試しください。",
+    "exhausted": "本日の分析上限に達しました。明日もう一度お試しいただくか、「リストに追加」やサンプル英文で引き続き学習できます。",
     "exhaustedToday": "本日分終了",
     "loading": "英文を分析中",
     "loadingTime": "通常は<time>5秒</time>以内に完了します",
@@ -38,6 +43,7 @@
     "offline": "オフラインです",
     "quota": "<count>{{remaining}}</count> / {{limit}} 回",
     "quotaError": "残り回数を読み込めませんでした。",
+    "quotaUnavailableHint": "残り回数を確認できないため分析できません。",
     "remainingLabel": "分析の残り回数",
     "replaceBody": "入力した文を選択した例文に置き換えますか？",
     "replaceTitle": "入力した文を置き換える",
@@ -46,7 +52,8 @@
     "sentence": "英文",
     "serverError": "サーバーエラーで英文を分析できませんでした。しばらくしてからもう一度「分析」を押してください。",
     "success": "英文の分析が完了しました",
-    "title": "英文を分析"
+    "title": "英文を分析",
+    "tokenLimitHint_other": "analyzer.tokenLimitHint"
   },
   "common": {
     "cancel": "キャンセル",
@@ -68,9 +75,6 @@
     "tryAgain": "再試行"
   },
   "editor": {
-    "add": "追加",
-    "addConfirm": "入力した英文を追加しますか？",
-    "addTitle": "英文を追加",
     "aiAnalysisApplied": "分析結果を自動保存しました。",
     "aiAnalysisConfirm": "この文の分析には1回分を使用します。",
     "aiAnalysisRemaining": "分析の残り回数：{{remaining}}回",
@@ -187,20 +191,27 @@
   "generator": {
     "addTopic": "トピックを追加",
     "copied": "クリップボードにコピーしました",
+    "copy": "英文をコピー",
     "copyError": "英文をコピーできませんでした",
     "copySentence": "英文をコピー：{{sentence}}",
     "count": "英文の数",
     "decreaseCount": "英文の数を減らす",
+    "exhausted": "本日の例文生成上限に達しました。明日もう一度お試しください。",
     "generateCount_other": "例文を{{count}}件生成",
     "heading": "ランダム英文生成",
     "increaseCount": "英文の数を増やす",
     "keywordOptional": "英語キーワード（任意）",
     "maxTopics": "最大{{limit}}件のトピックを追加して英文をランダムに生成できます",
+    "networkError": "サーバーに接続できませんでした。インターネット接続を確認してもう一度生成してください。",
     "randomTopics": "トピックを追加しない場合は、テーマがランダムに選ばれます",
     "remainingLabel": "生成の残り回数",
     "removeTopic": "トピックを削除：{{topic}}",
+    "requestError": "例文の生成リクエストを処理できませんでした。トピックと残り回数を確認してもう一度お試しください。",
     "sentenceInInput": "入力済み",
-    "useSentence": "入力欄に入れる"
+    "serverError": "サーバーエラーで例文を生成できませんでした。しばらくしてからもう一度お試しください。",
+    "topicLimitReached": "トピック上限（{{limit}}件）に達しました",
+    "useSentence": "入力欄に入れる",
+    "useSentenceLabel": "入力欄に入れる：{{sentence}}"
   },
   "home": {
     "analyzerDescription": "英文を入力して分析を依頼すると、主語・動詞・目的語などの関係を確認できます。",

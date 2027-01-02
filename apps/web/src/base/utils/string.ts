@@ -15,6 +15,16 @@ import {
 export const isPunctuation = (token?: string): boolean =>
   Boolean(token?.match(PUNCTUATION_PATTERN));
 
+/** Normalize pasted line breaks and typographic punctuation to ASCII equivalents. */
+export const normalizeEnglishInput = (text: string): string =>
+  text
+    .replace(/[\u2018\u2019\u02BC]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/\u2026/g, '...')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 /** split(/\s+/) : 1개 이상의 연속된 공백을 기준으로 분리 */
 export const tokenizer = (text: string) => {
   return text.replace(NON_WORD_CHAR_PATTERN, ' $1 ').split(/\s+/).filter(Boolean);

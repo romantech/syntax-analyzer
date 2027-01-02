@@ -392,7 +392,7 @@
       "kind": "input",
       "refersTo": "input-sentence",
       "description": "Subtle charcoal textarea with integrated tabular character counter for English sentence entry.",
-      "html": "<div class=\"ds-composer\"><textarea class=\"ds-textarea\" rows=\"3\" aria-label=\"English sentence\">Global warming is a significant issue.</textarea><span class=\"ds-counter\">38 / 300</span></div>",
+      "html": "<div class=\"ds-composer\"><textarea class=\"ds-textarea\" rows=\"3\" aria-label=\"English sentence\">Global warming is a significant issue.</textarea><span class=\"ds-counter\">38 / 240</span></div>",
       "css": ".ds-composer { position: relative; width: 100%; max-width: 480px; font-family: \"Pretendard Variable\", system-ui, sans-serif; } .ds-textarea { display: block; width: 100%; min-height: 112px; padding: 12px 16px 40px 16px; border: 1px solid #363739; border-radius: 6px; background: #18181b; color: #fafafa; font-family: inherit; font-size: 1rem; line-height: 1.5; resize: none; box-sizing: border-box; } .ds-textarea:hover { border-color: #52525b; } .ds-textarea:focus-visible { outline: 2px solid #5eead4; outline-offset: 1px; border-color: #5eead4; } .ds-counter { position: absolute; right: 12px; bottom: 12px; color: #a1a1aa; font-size: 0.875rem; font-variant-numeric: tabular-nums; line-height: 1; pointer-events: none; }"
     },
     {
@@ -455,6 +455,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "63d23d5d828d3a827c4a408327a3780bd13f091418b704261193d30485e76fa9"
+    "digest": "de3225e59277c7ed7c87ff9f00daa2d96e15715e74631020fc40fee3197528c1"
   }
 }
