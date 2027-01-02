@@ -1,4 +1,4 @@
-import { Stack, Text } from '@chakra-ui/react';
+import { Box, List, Stack, Text } from '@chakra-ui/react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
@@ -54,7 +54,9 @@ export default function QuotaSharingDialog({
   const { pathname } = useLocation();
   const { feature, manual, path } = request;
   const { available, loading, title, remaining } = useSharingAvailable(feature, true);
-  const [state, setState] = useState<'waiting' | 'open' | 'accepted'>('waiting');
+  const [state, setState] = useState<'waiting' | 'open' | 'accepted'>(() =>
+    manual && available ? 'open' : 'waiting',
+  );
   const [transferAgreed, setTransferAgreed] = useState(false);
 
   useEffect(() => {
@@ -71,11 +73,13 @@ export default function QuotaSharingDialog({
     }
     if (!loading && !available) return close();
     // The URL can change before React commits the editor.
-    if (pathname !== path || loading || state === 'open') return;
+    if (pathname !== path || state === 'open') return;
     if (manual) {
+      if (!available) return;
       cancelPendingOrScheduledSharingBanner();
       return setState('open');
     }
+    if (loading) return;
 
     // Let navigation and result rendering finish before taking focus.
     const controller = new AbortController();
@@ -112,15 +116,33 @@ export default function QuotaSharingDialog({
       isOpen={state === 'open' && available}
       onClose={close}
       headerContent={title}
+      footerNotice={
+        !transferAgreed ? (
+          <Text fontSize="xs" color="teal.fg" fontWeight="medium">
+            {t('analytics.transferHint')}
+          </Text>
+        ) : undefined
+      }
       bodyContent={
         <Stack gap={3}>
-          <Text>{t('quotaPrompt.limits')}</Text>
-          <Stack gap={1} fontSize="sm" color="fg.muted">
-            <Text>{t('analytics.purpose')}</Text>
-            <Text>{t('analytics.statsRetention')}</Text>
-            <Text>{t('quotaPrompt.optional')}</Text>
-          </Stack>
-          <TransferConsent required checked={transferAgreed} onChange={setTransferAgreed} />
+          <Box p={3} bg="bg.subtle" borderWidth={1} borderColor="border" borderRadius="md">
+            <Text fontSize="sm" fontWeight="semibold">
+              {t('quotaPrompt.limits')}
+            </Text>
+          </Box>
+          <List.Root ps={4} gap={1.5} fontSize="sm" color="fg.muted">
+            <List.Item>{t('analytics.purpose')}</List.Item>
+            <List.Item>
+              {t('analytics.statsRetention')} {t('quotaPrompt.optional')}
+            </List.Item>
+          </List.Root>
+          <TransferConsent
+            required
+            subject="stats"
+            showHint={false}
+            checked={transferAgreed}
+            onChange={setTransferAgreed}
+          />
         </Stack>
       }
       cancelLabel={t('quotaPrompt.later')}

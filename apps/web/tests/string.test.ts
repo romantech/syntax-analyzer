@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { expandAbbreviations, tokenizer, tokenJoiner } from '../src/base/utils/string.ts';
+import {
+  expandAbbreviations,
+  normalizeEnglishInput,
+  tokenizer,
+  tokenJoiner,
+} from '../src/base/utils/string.ts';
 
 test('소유격을 그대로 분석 토큰에 전달한다', () => {
   const sentence = "In 1066, William's fleet redrew England's destiny overnight.";
@@ -50,4 +55,9 @@ test('따옴표와 괄호 안의 단어, 축약형, 하이픈을 자연스럽게
   ]) {
     assert.equal(tokenJoiner(tokenizer(sentence)), sentence);
   }
+});
+
+test('줄바꿈과 곡선 따옴표, 대시, 말줄임표를 표준 영문 입력으로 정규화한다', () => {
+  assert.equal(normalizeEnglishInput('  “Don’t\nstop”—she\tsaid…  '), '"Don\'t stop"-she said...');
+  assert.equal(normalizeEnglishInput('a – b'), 'a - b');
 });

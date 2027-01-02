@@ -87,8 +87,9 @@ async function choose(
   await expect(dialog).toBeHidden();
 }
 
-async function analyze(page: Page) {
+async function analyze(page: Page, { retry = false }: { retry?: boolean } = {}) {
   await page.getByRole('main').getByRole('button', { name: 'Analyze', exact: true }).click();
+  if (retry) return;
   const dialog = page.getByRole('alertdialog');
   await dialog.getByRole('button', { name: 'Analyze', exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -141,7 +142,7 @@ test('no location lookup or collection before choice, and banner waits 5s after 
       write.call(this, key, value);
     };
   });
-  await analyze(page);
+  await analyze(page, { retry: true });
   await expect(page).toHaveURL(/\/analyzer/);
   await page.clock.fastForward(6000);
   await expect(banner).toBeHidden();
@@ -752,6 +753,8 @@ test('an undecided visitor can use the home and analyzer controls on a narrow sc
   await expect(analyzeButton).toBeInViewport({ ratio: 1 });
   await analyzeButton.click({ trial: true });
   await page.keyboard.press(tab);
+  await expect(page.getByRole('button', { name: 'Random sentence generator' })).toBeFocused();
+  await page.keyboard.press(tab);
   await expect(page.getByRole('tab', { name: 'My sentences' })).toBeFocused();
   await page.getByRole('tab', { name: 'Sample sentences' }).click();
   await expect(banner).toBeVisible();
@@ -912,7 +915,7 @@ test('sharing is optional, separates request and save failures and excludes sent
   await expect(input).toBeEnabled();
   expect(requests).toHaveLength(0);
   await choose(page, 'Allow sharing');
-  await analyze(page);
+  await analyze(page, { retry: true });
   const events = () => requests.map((request) => request.postDataJSON().batch[0]);
   const analyses = () => events().filter((e) => e.event.startsWith('analysis_'));
   await expect.poll(() => analyses().length).toBe(2);
@@ -928,7 +931,7 @@ test('sharing is optional, separates request and save failures and excludes sent
       write.call(this, key, value);
     };
   });
-  await analyze(page);
+  await analyze(page, { retry: true });
   await expect.poll(() => analyses().length).toBe(4);
   expect(events().filter((e) => e.event === 'analysis_requested')).toHaveLength(2);
   expect(events().filter((e) => e.event === 'analysis_save_failed')).toHaveLength(1);

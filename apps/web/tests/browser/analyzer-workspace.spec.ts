@@ -64,23 +64,40 @@ test('generated sentences can be reviewed, saved without analysis, and reopened 
   await generate.click();
   expect(new URL((await generationRequest).url()).searchParams.get('sent_count')).toBe('2');
 
-  const useAction = { name: 'Use sentence', exact: true };
   const shortResult = page.getByRole('listitem').filter({ hasText: shortExample });
   const longResult = page.getByRole('listitem').filter({ hasText: example });
-  const useSentence = longResult.getByRole('button', useAction);
+  const useShortSentence = shortResult.getByRole('button', {
+    name: `Use sentence: ${shortExample}`,
+    exact: true,
+  });
+  const useSentence = longResult.getByRole('button', {
+    name: `Use sentence: ${example}`,
+    exact: true,
+  });
   const copySentence = longResult.getByRole('button', { name: `Copy sentence: ${example}` });
   if (isMobile) {
     const textHeights = [];
-    for (const result of [shortResult, longResult]) {
+    for (const [result, useButton] of [
+      [shortResult, useShortSentence],
+      [longResult, useSentence],
+    ] as const) {
       const text = await visibleBounds(result.locator('[lang="en"]'));
-      const action = await visibleBounds(result.getByRole('button', useAction));
+      const action = await visibleBounds(useButton);
       expect(text.x + text.width).toBeLessThanOrEqual(action.x);
       expect(text.y + text.height / 2).toBeCloseTo(action.y + action.height / 2, 0);
+      expect(action.height).toBeGreaterThanOrEqual(44);
       textHeights.push(text.height);
     }
     const [shortHeight, longHeight] = textHeights;
     expect(shortHeight).toBeLessThan(longHeight);
-    await expectCenteredTouchActions(useSentence, copySentence);
+    const [useBounds, copyBounds, copyIcon] = await Promise.all([
+      visibleBounds(useSentence),
+      visibleBounds(copySentence),
+      visibleBounds(copySentence.locator('svg')),
+    ]);
+    expect(copyBounds).toMatchObject({ width: 44, height: 44 });
+    expect(copyBounds.x).toBeGreaterThanOrEqual(useBounds.x + useBounds.width);
+    expect(copyIcon.x + copyIcon.width / 2).toBeCloseTo(copyBounds.x + copyBounds.width / 2, 0);
     await copySentence.tap({ position: { x: 4, y: 22 } });
     await expect(page.getByText('Copied to the clipboard', { exact: true })).toBeVisible();
     await expect(input).toHaveValue(draft);
@@ -91,8 +108,9 @@ test('generated sentences can be reviewed, saved without analysis, and reopened 
   }
 
   const dialog = page.getByRole('alertdialog');
-  if (isMobile) await useSentence.tap({ position: { x: 40, y: 22 } });
+  if (isMobile) await useSentence.tap();
   else await useSentence.click();
+  await expect(dialog).toContainText(example);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(input).toHaveValue(draft);
   await useSentence.click();
@@ -114,7 +132,6 @@ test('generated sentences can be reviewed, saved without analysis, and reopened 
   await expect(generate).toBeHidden();
   await page.getByRole('tab', { name: 'Sample sentences' }).click();
   await page.getByRole('button', { name: 'Add to list' }).click();
-  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByRole('tab', { name: 'My sentences' })).toHaveAttribute(
     'aria-selected',
     'true',
@@ -190,7 +207,6 @@ test('saved sentence URLs survive list changes across tabs', async ({ page, cont
   await list.goto('/analyzer');
   await list.getByRole('textbox', { name: 'English sentence' }).fill(newer);
   await list.getByRole('button', { name: 'Add to list' }).click();
-  await list.getByRole('alertdialog').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(list.getByRole('link', { name: `Edit sentence: ${newer}` })).toBeVisible();
 
   await page.reload();
@@ -409,7 +425,7 @@ test('a failed analysis restores the scrollable draft on a short screen', async 
 });
 
 test('a failed analysis can be retried after returning to the analyzer', async ({ page }) => {
-  const { sentence, respond, submit, requests } = await startDelayedAnalysis(page);
+  const { sentence, respond, requests } = await startDelayedAnalysis(page);
   await page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'Home', exact: true })
@@ -426,7 +442,8 @@ test('a failed analysis can be retried after returning to the analyzer', async (
   await page.route('**/api/analyzer', (route) =>
     route.fulfill({ json: { ...editorSamples[0], source: 'user', isAnalyzedByGPT: true } }),
   );
-  await submit();
+  // Retrying the same failed draft submits directly without re-opening the confirm dialog.
+  await page.getByRole('button', { name: 'Analyze', exact: true }).click();
   await expect(page).toHaveURL(/\/editor\/user\/[\w-]{21}$/);
 });
 
@@ -452,8 +469,10 @@ for (const scenario of [
       const bounds = await visibleBounds(progress);
       const center = (header.y + header.height + viewport.height) / 2;
       if (viewport.width < viewport.height) {
-        const message = await visibleBounds(progress.getByText(/Usually finishes within/));
-        const contentCenter = (bounds.y + message.y + message.height) / 2;
+        const bottom = await visibleBounds(
+          progress.getByRole('button', { name: 'Cancel', exact: true }),
+        );
+        const contentCenter = (bounds.y + bottom.y + bottom.height) / 2;
         expect(center - contentCenter).toBeCloseTo(Math.min(viewport.height * 0.09, 76), 0);
       } else {
         expect(bounds.y + bounds.height / 2).toBeCloseTo(center, 0);
@@ -525,9 +544,6 @@ test('a slow quota lookup leaves the composer and sentence list usable', async (
 
   await input.fill(sentence);
   await page.getByRole('button', { name: 'Add to list' }).click();
-  const dialog = page.getByRole('alertdialog');
-  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(dialog).toBeHidden();
   await expect(page.getByRole('link', { name: `Edit sentence: ${sentence}` })).toBeVisible();
   await page.evaluate(async () => {
     await document.fonts.ready;
@@ -596,7 +612,9 @@ test('generation reports a failed request and only retries on another click', as
 
   await generate.click();
   await expect(
-    page.getByText('Something went wrong. Please try again shortly.', { exact: true }),
+    page.getByRole('alert').filter({
+      hasText: 'A server error prevented generating sentences. Please try again in a moment.',
+    }),
   ).toBeVisible();
   await expect(generate).toBeEnabled();
   expect(requests).toBe(1);
@@ -820,7 +838,6 @@ test('going back from sample and saved editors restores the draft and selected l
 
   await sampleTab.click();
   await page.getByRole('button', { name: 'Add to list', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(input).toHaveValue('');
   await expect(userTab).toHaveAttribute('aria-selected', 'true');
   const savedSentenceLink = page.getByRole('link', {
@@ -876,7 +893,6 @@ test('initial list tab follows saved sentence count without persisting auto-defa
   const sampleTab = page.getByRole('tab', { name: 'Sample sentences' });
   const samplePanel = page.getByRole('tabpanel', { name: 'Sample sentences' });
   const input = page.getByRole('textbox', { name: 'English sentence', exact: true });
-  const dialog = page.getByRole('alertdialog');
 
   await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
   await expect(samplePanel.getByRole('link', { name: /^Edit sentence:/ })).toHaveCount(
@@ -888,12 +904,8 @@ test('initial list tab follows saved sentence count without persisting auto-defa
   await page.reload();
   await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
 
-  // Canceling or failing to save keeps the current sample tab.
+  // Failing to save keeps the current sample tab.
   await input.fill(sentence);
-  await page.getByRole('button', { name: 'Add to list', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect(sampleTab).toHaveAttribute('aria-selected', 'true');
-
   const restoreWrites = await page.evaluateHandle(() => {
     const setItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
@@ -907,7 +919,6 @@ test('initial list tab follows saved sentence count without persisting auto-defa
     };
   });
   await page.getByRole('button', { name: 'Add to list', exact: true }).click();
-  await dialog.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(
     page.getByText("Couldn't save changes to your sentences in this browser.", { exact: true }),
   ).toBeVisible();
@@ -924,7 +935,6 @@ test('initial list tab follows saved sentence count without persisting auto-defa
   );
   await otherTab.getByRole('textbox', { name: 'English sentence', exact: true }).fill(sentence);
   await otherTab.getByRole('button', { name: 'Add to list', exact: true }).click();
-  await otherTab.getByRole('alertdialog').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(otherTab.getByRole('tab', { name: 'My sentences' })).toHaveAttribute(
     'aria-selected',
     'true',
@@ -1070,4 +1080,110 @@ test('blocked localStorage falls back cleanly to Sample sentences', async ({ pag
       .getByRole('tabpanel', { name: /Sample sentences|샘플 문장/ })
       .getByRole('link', { name: /^(Edit sentence|문장 편집):/ }),
   ).toHaveCount(editorSamples.length);
+});
+
+test('offline queued analysis can be canceled without sending on reconnect', async ({
+  page,
+  context,
+}) => {
+  const { sentence, submit, requests } = await prepareAnalysis(page);
+  await context.setOffline(true);
+  await submit();
+  const waiting = page.getByRole('status').filter({ hasText: 'You’re offline' });
+  await expect(waiting).toBeVisible();
+  await expect(waiting).toContainText(sentence);
+  await waiting.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(waiting).toBeHidden();
+  await expect(page.getByRole('textbox', { name: 'English sentence' })).toHaveValue(sentence);
+
+  await context.setOffline(false);
+  await page.waitForTimeout(200);
+  expect(requests).toEqual([]);
+});
+
+test('offline analysis queued in the editor can also be canceled from the analyzer', async ({
+  page,
+  context,
+}) => {
+  const requests: string[] = [];
+  await page.addInitScript(() => {
+    localStorage.setItem('syntax-analyzer-language', 'en');
+    localStorage.setItem(
+      'userAnalysisList',
+      JSON.stringify([
+        {
+          id: 'offline-editor-1',
+          source: 'user',
+          sentence: ['The', 'fox', 'left', '.'],
+          createdAt: '2026-12-01T00:00:00.000Z',
+          rootSegment: { id: 1, begin: 0, end: 4, constituents: [], children: [] },
+          isAnalyzedByGPT: false,
+        },
+      ]),
+    );
+  });
+  await page.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({ json: { analysis: 7, random_sentence: 20 } }),
+  );
+  await page.route('**/api/analyzer', (route) => {
+    requests.push(route.request().method());
+    return route.fulfill({ json: { ...editorSamples[0], source: 'user', isAnalyzedByGPT: true } });
+  });
+
+  await page.goto('/editor/user/offline-editor-1');
+  const analyzeInEditor = page.getByRole('button', { name: 'Analyze with AI', exact: true });
+  await expect(analyzeInEditor).toBeEnabled();
+  await context.setOffline(true);
+  await analyzeInEditor.click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Analyze', exact: true }).click();
+
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Analyze', exact: true })
+    .click();
+  const waiting = page.getByRole('status').filter({ hasText: 'You’re offline' });
+  await expect(waiting).toBeVisible();
+  await waiting.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(waiting).toBeHidden();
+  await expect(page.getByRole('textbox', { name: 'English sentence', exact: true })).toBeVisible();
+
+  await context.setOffline(false);
+  await page.waitForTimeout(200);
+  expect(requests).toEqual([]);
+});
+
+test('pasted typographic punctuation and empty validation errors behave predictably', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({ json: { analysis: 10, random_sentence: 20 } }),
+  );
+  await page.goto('/analyzer?generate=1');
+
+  const input = page.getByRole('textbox', { name: 'English sentence', exact: true });
+  await input.fill('go '.repeat(49).trim());
+  await expect(
+    page.getByText(
+      'This sentence has 50 words and punctuation marks. AI analysis supports up to 48, but you can still use Add to list for manual tagging.',
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await input.fill('');
+
+  await page.getByRole('button', { name: 'Analyze', exact: true }).click();
+  await expect(page.getByText('Enter an English sentence', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Add topic', exact: true }).click();
+  await expect(page.getByText('Enter an English keyword', { exact: true })).toBeVisible();
+
+  await input.fill('“Don’t\nstop”—she said…');
+  await page.getByRole('button', { name: 'Add to list', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'My sentences' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(
+    page.getByRole('link', { name: 'Edit sentence: "Do not stop"-she said...' }),
+  ).toBeVisible();
 });

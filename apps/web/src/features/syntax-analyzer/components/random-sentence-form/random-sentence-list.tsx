@@ -1,4 +1,5 @@
 import {
+  Button,
   Highlight,
   HStack,
   IconButton,
@@ -7,7 +8,7 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react';
-import { ArrowUpToLine, Copy } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { Tooltip } from '@/base';
@@ -62,7 +63,7 @@ export default function RandomSentenceList({
       separator={<StackSeparator />}
     >
       {data.map((result) => (
-        <HStack as="li" key={result} align="center" gap={{ base: 1, md: 2 }} py={2}>
+        <HStack as="li" key={result} align="center" gap={{ base: 2, md: 3 }} py={2}>
           <Text
             data-ph-mask=""
             lang="en"
@@ -75,29 +76,33 @@ export default function RandomSentenceList({
               {result}
             </Highlight>
           </Text>
-          <HStack flexShrink={0} gap={0}>
+          <HStack flexShrink={0} gap={1}>
             {result === sentence.trim() ? (
-              <Text me={2} color="teal.fg" fontSize="sm">
+              <Text me={1} color="teal.fg" fontSize="sm" fontWeight="medium" whiteSpace="nowrap">
                 {t('generator.sentenceInInput')}
               </Text>
             ) : (
-              <Tooltip label={t('generator.useSentence')}>
-                <IconButton
-                  {...resultActionProps}
-                  aria-label={t('generator.useSentence')}
-                  onClick={() => onUseSentence(result)}
-                >
-                  <ArrowUpToLine aria-hidden />
-                </IconButton>
-              </Tooltip>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                minH={{ base: 11, lg: 8 }}
+                px={3}
+                aria-label={t('generator.useSentenceLabel', { sentence: result })}
+                onClick={() => onUseSentence(result)}
+              >
+                {t('generator.useSentence')}
+              </Button>
             )}
-            <IconButton
-              {...resultActionProps}
-              aria-label={t('generator.copySentence', { sentence: result })}
-              onClick={() => copySentence(result)}
-            >
-              <Copy aria-hidden />
-            </IconButton>
+            <Tooltip label={t('generator.copy')}>
+              <IconButton
+                {...resultActionProps}
+                aria-label={t('generator.copySentence', { sentence: result })}
+                onClick={() => copySentence(result)}
+              >
+                <Copy aria-hidden />
+              </IconButton>
+            </Tooltip>
           </HStack>
         </HStack>
       ))}

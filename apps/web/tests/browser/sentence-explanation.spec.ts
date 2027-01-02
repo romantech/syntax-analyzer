@@ -430,7 +430,7 @@ test('a failed explanation waits for an explicit retry and respects exhaustion',
   await expect(page.getByRole('alert')).toContainText('오류가 발생');
   expect(calls).toBe(1);
   await page.getByRole('button', { name: '다시 시도하기' }).click();
-  await expect(page.getByText(/사용량을 모두 소진/)).toBeVisible();
+  await expect(page.getByText(/해설 횟수를 모두 사용/)).toBeVisible();
   await expect(open).toBeDisabled();
   expect(calls).toBe(2);
 });
@@ -691,7 +691,7 @@ for (const bulk of [false, true]) {
       user,
     );
     await page.goto(userPath);
-    await expect(page.getByText(/사용량을 모두 소진/)).toBeVisible();
+    await expect(page.getByText(/해설 횟수를 모두 사용/)).toBeVisible();
     await expect(open).toBeDisabled();
     await switchLanguage();
     await expect(englishOpen).toBeDisabled();

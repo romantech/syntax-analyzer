@@ -10,6 +10,7 @@ import { ConfirmModal } from '@/base';
 import {
   CREATE_ANALYSIS_BASE_KEY,
   getAnalysisTokenError,
+  isAnalysisCanceled,
   REMAINING_COUNT_BASE_KEY,
   UsageLimitMessage,
   useCreateAnalysisMutation,
@@ -126,6 +127,7 @@ export default function EditorAiAnalysis({
       }
     },
     onError: (error, _variables, request) => {
+      if (isAnalysisCanceled(error)) return;
       request?.finish?.(error);
       void queryClient.invalidateQueries({ queryKey: REMAINING_COUNT_BASE_KEY });
     },

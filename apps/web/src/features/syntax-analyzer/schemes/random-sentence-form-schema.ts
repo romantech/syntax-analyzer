@@ -1,5 +1,7 @@
 import * as yup from 'yup';
 
+import { ENGLISH_INPUT_PATTERN } from '@/base/constants/regex';
+import { normalizeEnglishInput } from '@/base/utils/string';
 import {
   DEFAULT_PICKER_COUNT,
   MAX_TOPIC_ADDITION,
@@ -7,18 +9,19 @@ import {
   MIN_TOPIC_LENGTH,
 } from '@/features/syntax-analyzer/constants';
 
-import { englishInputSchema } from './english-sentence-schema';
-
-const keywordSchema = englishInputSchema
+const keywordSchema = yup
+  .string()
+  .transform((value) => (typeof value === 'string' ? normalizeEnglishInput(value) : value))
   .lowercase()
+  .required('validation.keywordRequired')
+  .matches(ENGLISH_INPUT_PATTERN, 'validation.englishOnly')
   .min(MIN_TOPIC_LENGTH, 'validation.keywordMin')
-  .max(MAX_TOPIC_LENGTH, 'validation.keywordMax')
-  .ensure(); // 기본값 빈 문자열로 설정하고 null/undefined 는 빈 문자열로 변환
+  .max(MAX_TOPIC_LENGTH, 'validation.keywordMax');
 
 const topicsSchema = yup
   .array()
   .required()
-  .of(keywordSchema.required('validation.keywordRequired'))
+  .of(keywordSchema)
   .max(MAX_TOPIC_ADDITION, 'validation.topicMax')
   .test('unique', 'validation.topicDuplicate', (list) => {
     return list.length === new Set(list).size;
@@ -28,9 +31,12 @@ const topicsSchema = yup
 export const randomSentenceFormSchema = yup.object({
   sent_count: yup.number().required().default(DEFAULT_PICKER_COUNT),
   topics: topicsSchema,
-  keyword: keywordSchema,
+  keyword: keywordSchema.default(''),
 });
 
-export const addTopicSchema = randomSentenceFormSchema.pick(['keyword', 'topics']);
+export const addTopicSchema = yup.object({
+  keyword: keywordSchema,
+  topics: topicsSchema,
+});
 
 export type RandomSentenceFormValues = yup.InferType<typeof randomSentenceFormSchema>;

@@ -7,6 +7,8 @@ interface TransferConsentProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
   containerRef?: Ref<HTMLDivElement>;
+  subject?: 'selected' | 'stats';
+  showHint?: boolean;
 }
 
 export function TransferConsent({
@@ -14,9 +16,15 @@ export function TransferConsent({
   checked,
   onChange,
   containerRef,
+  subject = 'selected',
+  showHint = true,
 }: TransferConsentProps) {
   const { t } = useTranslation();
   const descriptionId = useId();
+  const noticeKey =
+    subject === 'stats' ? 'analytics.statsTransferNotice' : 'analytics.transferNotice';
+  const consentKey =
+    subject === 'stats' ? 'analytics.statsTransferConsent' : 'analytics.transferConsent';
 
   return (
     <Stack
@@ -30,7 +38,7 @@ export function TransferConsent({
       <Text id={descriptionId} color="fg.muted">
         <Trans
           t={t}
-          i18nKey="analytics.transferNotice"
+          i18nKey={noticeKey}
           components={{
             email: (
               <Link
@@ -46,7 +54,7 @@ export function TransferConsent({
       </Text>
       {required && (
         <>
-          {!checked && (
+          {showHint && !checked && (
             <Text role="status" color="teal.fg" fontWeight="medium">
               {t('analytics.transferHint')}
             </Text>
@@ -61,7 +69,7 @@ export function TransferConsent({
             <Checkbox.Control>
               <Checkbox.Indicator />
             </Checkbox.Control>
-            <Checkbox.Label fontWeight="semibold">{t('analytics.transferConsent')}</Checkbox.Label>
+            <Checkbox.Label fontWeight="semibold">{t(consentKey)}</Checkbox.Label>
           </Checkbox.Root>
         </>
       )}

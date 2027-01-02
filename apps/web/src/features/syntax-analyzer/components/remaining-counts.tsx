@@ -32,13 +32,11 @@ export default function RemainingCounts() {
         bg="bg.subtle"
         borderWidth={1}
         borderRadius="lg"
-        aria-live="polite"
         aria-busy={isPending}
       >
         {quotas.map(({ label, remaining, limit }) => {
           const exhausted = remaining === 0;
-          const low = remaining !== undefined && remaining <= 2;
-          const countColor = exhausted ? 'red.fg' : low ? 'orange.fg' : 'fg';
+          const countColor = exhausted ? 'red.fg' : 'fg';
 
           return (
             <Stack

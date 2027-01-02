@@ -280,7 +280,7 @@ test('zero remaining analyses and long saved sentences explain why analysis is u
   await page.goto(editorUrl);
   await expect(analyze(page)).toBeDisabled();
   await expect(sentenceRegion(page).getByText('Analyses remaining: 0')).toBeVisible();
-  await expect(sentenceRegion(page).getByText(/reached the daily limit/)).toBeVisible();
+  await expect(sentenceRegion(page).getByText(/reached today's analysis limit/)).toBeVisible();
   await page.goto(`/editor/user/${tooLong.id}`);
   await expect(analyze(page)).toBeDisabled();
   await expect(
@@ -321,7 +321,7 @@ test('using the last analysis in the editor offers statistics after saving and r
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('You’ve used all your analyses');
   const beforeSharing = await storedSentences(page);
-  await dialog.getByRole('checkbox', { name: /transfer the selected data/ }).press('Space');
+  await dialog.getByRole('checkbox', { name: /transfer usage statistics/ }).press('Space');
   await dialog.getByRole('button', { name: 'Share usage statistics' }).click();
   await expect(page.getByText('Analyses remaining: 4')).toBeVisible();
   expect(await storedSentences(page)).toEqual(beforeSharing);

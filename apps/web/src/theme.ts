@@ -52,6 +52,9 @@ const config = defineConfig({
           subtle: { value: { _dark: '{colors.gray.900}' } },
           muted: { value: { _dark: '{colors.gray.800}' } },
         },
+        fg: {
+          error: { value: { _light: '{colors.red.700}', _dark: '{colors.red.400}' } },
+        },
         border: { DEFAULT: { value: { _dark: '#363739' } } },
         gray: { focusRing: { value: { _light: '{colors.gray.500}' } } },
         teal: {
@@ -152,6 +155,12 @@ const config = defineConfig({
               },
             },
           },
+        },
+      }),
+      textarea: defineRecipe({
+        base: {
+          borderRadius: 'md',
+          _placeholder: { color: 'fg.muted', opacity: 1 },
         },
       }),
       badge: defineRecipe({

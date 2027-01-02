@@ -1,5 +1,5 @@
 import { Box, Grid, Heading, Stack } from '@chakra-ui/react';
-import { useMutationState } from '@tanstack/react-query';
+import { useMutationState, useQueryClient } from '@tanstack/react-query';
 import { Provider } from 'jotai';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +10,7 @@ import {
   AnalysisForm,
   AnalysisLoadIndicator,
   CREATE_ANALYSIS_BASE_KEY,
+  cancelPendingAnalysis,
   LoadingTransition,
   RemainingCounts,
 } from '@/features/syntax-analyzer';
@@ -41,6 +42,7 @@ function getInitialListTab(): AnalysisSource {
 
 export default function SyntaxAnalyzer() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [search] = useSearchParams();
   const [activeTab, setActiveTab] = useState<AnalysisSource>(getInitialListTab);
   const handleTabChange = (tab: string) => {
@@ -49,9 +51,13 @@ export default function SyntaxAnalyzer() {
   useEffect(() => subscribeAnalyzerListTab(setActiveTab), []);
   const pendingAnalyses = useMutationState({
     filters: { mutationKey: CREATE_ANALYSIS_BASE_KEY, status: 'pending' },
-    select: ({ state }) => state.isPaused,
+    select: ({ state }) => ({
+      isPaused: state.isPaused,
+      draft: (state.context as { draft?: string } | undefined)?.draft,
+    }),
   });
   const isLoading = pendingAnalyses.length > 0;
+  const submittedSentence = pendingAnalyses.at(-1)?.draft;
 
   return (
     <Layout maxW="none" display="flex" flexDirection="column" overflow="hidden">
@@ -65,23 +71,20 @@ export default function SyntaxAnalyzer() {
       >
         <Grid
           py={{ base: 6, lg: 10 }}
-          templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 9fr) minmax(0, 11fr)' }}
+          templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 11fr) minmax(0, 9fr)' }}
           templateAreas={{
             base: '"counter" "composer" "library"',
-            lg: '"counter composer" "library composer"',
+            lg: '"composer counter" "composer library"',
           }}
           templateRows={{ lg: 'auto 1fr' }}
           rowGap={6}
         >
-          <Box gridArea="counter" pe={{ lg: 9 }}>
-            <RemainingCounts />
-          </Box>
           <Stack
             gridArea="composer"
             gap={5}
             minW={0}
-            borderInlineStartWidth={{ lg: 1 }}
-            ps={{ lg: 9 }}
+            borderInlineEndWidth={{ lg: 1 }}
+            pe={{ lg: 9 }}
           >
             <Heading as="h1" size={{ base: 'xl', lg: '2xl' }}>
               {t('analyzer.title')}
@@ -91,8 +94,11 @@ export default function SyntaxAnalyzer() {
               onSentenceAdded={() => handleTabChange('user')}
             />
           </Stack>
-          <Stack gridArea="library" minW={0} mt={{ mdDown: 2 }} pe={{ lg: 9 }} gap={3}>
-            <Heading as="h2" size={{ base: 'xl', lg: '2xl' }}>
+          <Box gridArea="counter" ps={{ lg: 9 }}>
+            <RemainingCounts />
+          </Box>
+          <Stack gridArea="library" minW={0} mt={{ mdDown: 2 }} ps={{ lg: 9 }} gap={3}>
+            <Heading as="h2" size={{ base: 'lg', lg: 'xl' }}>
               {t('editor.sentenceList')}
             </Heading>
             <Provider store={analysisStore}>
@@ -101,7 +107,13 @@ export default function SyntaxAnalyzer() {
           </Stack>
         </Grid>
       </LoadingTransition>
-      {isLoading && <AnalysisLoadIndicator isPaused={pendingAnalyses.every(Boolean)} />}
+      {isLoading && (
+        <AnalysisLoadIndicator
+          isPaused={pendingAnalyses.every(({ isPaused }) => isPaused)}
+          submittedSentence={submittedSentence}
+          onCancel={() => cancelPendingAnalysis(queryClient)}
+        />
+      )}
     </Layout>
   );
 }

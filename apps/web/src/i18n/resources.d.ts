@@ -18,6 +18,8 @@ export default interface Resources {
       "statisticsQuota": "이용 통계를 공유하면 매일 분석 20회, 문장 생성 30회, 해설 20회까지 사용할 수 있어요. 화면 활동 기록은 별도로 선택할 수 있어요.",
       "stats": "이용 통계",
       "statsRetention": "통계는 1년간 보관해요.",
+      "statsTransferConsent": "이용 통계의 국외 이전에 동의해요",
+      "statsTransferNotice": "이용 통계는 이용 중 PostHog Inc. (<email>privacy@posthog.com</email>) 독일 서버로 암호화해 전송돼요. 동의하지 않아도 기본 한도로 모든 기능을 이용할 수 있어요.",
       "storageError": "설정을 저장하지 못했어요. 브라우저 저장소를 확인해 주세요.",
       "transferConsent": "선택한 데이터의 국외 이전에 동의해요",
       "transferHint": "공유하려면 아래에서 국외 이전에 동의해 주세요.",
@@ -25,14 +27,17 @@ export default interface Resources {
     },
     "analyzer": {
       "addToList": "목록에 추가",
+      "addToListTooltip": "분석 횟수를 쓰지 않고 목록에 저장해 직접 태깅해요",
       "added": "문장을 목록에 추가했어요",
       "allowedCharacters": "영문자, 숫자, 공백과 일반 문장 부호를 사용할 수 있어요",
       "analyze": "분석",
+      "clearSentence": "입력한 문장 지우기",
       "confirmBody": "입력한 영어 문장을 분석할까요?",
+      "confirmBodyWithQuota": "입력한 영어 문장을 분석할까요? 분석 횟수 1회를 사용해요 (남은 횟수 {{remaining}} → {{next}}회).",
       "confirmTitle": "문장 분석 요청",
       "contractions": "일부 축약 표현은 풀어서 분석해요 (I'll → I will)",
       "enterSentence": "분석하고 싶은 영어 문장을 입력해 보세요",
-      "exhausted": "사용량을 모두 소진했어요. 내일 다시 시도해 주세요.",
+      "exhausted": "오늘 분석 횟수를 모두 사용했어요. 내일 다시 시도하거나 ‘목록에 추가’와 샘플 문장으로 계속 학습할 수 있어요.",
       "exhaustedToday": "오늘 소진",
       "loading": "문장 분석 중",
       "loadingTime": "보통 <time>5초</time> 안에 완료돼요",
@@ -40,6 +45,7 @@ export default interface Resources {
       "offline": "오프라인 상태예요",
       "quota": "<count>{{remaining}}</count> / {{limit}}회",
       "quotaError": "남은 횟수를 불러오지 못했어요.",
+      "quotaUnavailableHint": "남은 횟수를 확인하지 못해 분석할 수 없어요.",
       "remainingLabel": "남은 분석 횟수",
       "replaceBody": "입력한 문장을 선택한 예문으로 바꿀까요?",
       "replaceTitle": "입력한 문장 바꾸기",
@@ -48,7 +54,8 @@ export default interface Resources {
       "sentence": "영어 문장",
       "serverError": "서버 오류로 문장을 분석하지 못했어요. 잠시 후 ‘분석’을 다시 눌러 주세요.",
       "success": "문장 분석을 완료했어요.",
-      "title": "영어 문장 분석"
+      "title": "영어 문장 분석",
+      "tokenLimitHint": "단어와 문장부호가 {{count}}개예요. AI 분석은 {{limit}}개까지 가능하지만 ‘목록에 추가’로 수동 태깅할 수 있어요."
     },
     "common": {
       "cancel": "취소",
@@ -70,9 +77,6 @@ export default interface Resources {
       "tryAgain": "다시 시도하기"
     },
     "editor": {
-      "add": "추가",
-      "addConfirm": "입력한 영어 문장을 추가할까요?",
-      "addTitle": "영어 문장 추가",
       "aiAnalysisApplied": "분석 결과를 자동으로 저장했어요.",
       "aiAnalysisConfirm": "현재 문장을 분석하면 분석 횟수 1회를 사용해요.",
       "aiAnalysisRemaining": "남은 분석 횟수 {{remaining}}회",
@@ -172,6 +176,7 @@ export default interface Resources {
     },
     "explanation": {
       "deleteError": "문장은 삭제했지만 저장된 번역과 해설을 삭제하지 못했어요.",
+      "exhausted": "오늘 해설 횟수를 모두 사용했어요. 내일 다시 시도해 주세요.",
       "expressions": "표현",
       "grammar": "문법",
       "loading": "해설을 불러오는 중",
@@ -189,20 +194,27 @@ export default interface Resources {
     "generator": {
       "addTopic": "토픽 등록",
       "copied": "클립보드에 복사했어요.",
+      "copy": "문장 복사",
       "copyError": "문장을 복사할 수 없어요",
       "copySentence": "문장 복사: {{sentence}}",
       "count": "문장 수",
       "decreaseCount": "문장 수 줄리기",
+      "exhausted": "오늘 문장 생성 횟수를 모두 사용했어요. 내일 다시 시도해 주세요.",
       "generateCount": "문장 {{count}}개 생성",
       "heading": "랜덤 문장 생성",
       "increaseCount": "문장 수 늘리기",
       "keywordOptional": "영문 키워드 (선택)",
       "maxTopics": "최대 {{limit}}개의 토픽을 추가해서 랜덤 문장을 생성할 수 있어요",
+      "networkError": "서버에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 생성해 주세요.",
       "randomTopics": "토픽을 등록하지 않으면 랜덤한 주제로 문장을 생성해요",
       "remainingLabel": "남은 생성 횟수",
       "removeTopic": "토픽 삭제: {{topic}}",
+      "requestError": "문장 생성 요청을 처리하지 못했어요. 토픽과 남은 횟수를 확인하고 다시 시도해 주세요.",
       "sentenceInInput": "입력됨",
-      "useSentence": "가져오기"
+      "serverError": "서버 오류로 문장을 생성하지 못했어요. 잠시 후 다시 시도해 주세요.",
+      "topicLimitReached": "토픽 최대 {{limit}}개 등록됨",
+      "useSentence": "가져오기",
+      "useSentenceLabel": "가져오기: {{sentence}}"
     },
     "home": {
       "analyzerDescription": "영어 문장을 입력하고 분석을 요청하면 주어, 동사, 목적어 등이 어떻게 연결되는지 확인할 수 있어요.",

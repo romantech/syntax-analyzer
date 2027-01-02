@@ -8,6 +8,7 @@ import { type InferType, ValidationError } from 'yup';
 import {
   CREATE_ANALYSIS_BASE_KEY,
   createAnalysisFormSchema,
+  isAnalysisCanceled,
   REMAINING_COUNT_BASE_KEY,
   useCreateAnalysisMutation,
   useRemainingCountQuery,
@@ -44,7 +45,7 @@ import { addSentenceFormSchema } from '../schemes/analysis-form-schema';
 
 export type AnalysisFormValues = InferType<typeof createAnalysisFormSchema>;
 
-type Confirmation = { action: 'analyze' | 'add' | 'replace'; sentence: string };
+type Confirmation = { action: 'analyze' | 'replace'; sentence: string };
 
 function saveUserAnalysis(analysis: TAnalysis) {
   const saved = analysisStore.set(addUserAnalysisActionAtom, analysis);
@@ -55,7 +56,11 @@ function saveUserAnalysis(analysis: TAnalysis) {
 export const useAnalysisForm = (onSentenceAdded: () => void) => {
   const prompt = useQuotaPrompt();
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  const { data: remainingCount } = useRemainingCountQuery({
+  const {
+    data: remainingCount,
+    isPending: isQuotaPending,
+    isLoadingError: isQuotaError,
+  } = useRemainingCountQuery({
     select: ({ analysis }) => analysis,
   });
   const canAnalyze = remainingCount !== undefined && remainingCount > 0;
@@ -92,6 +97,9 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
   >({
     filters: { mutationKey: CREATE_ANALYSIS_BASE_KEY, exact: true },
   }).at(-1);
+  const analysisError =
+    lastAnalysis?.error && !isAnalysisCanceled(lastAnalysis.error) ? lastAnalysis.error : undefined;
+
   const { mutate } = useCreateAnalysisMutation({
     onMutate: () => ({
       draft: getValues('sentence'),
@@ -99,6 +107,7 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
       finish: trackAnalysis('analyzer'),
     }),
     onError: (error, _variables, request) => {
+      if (isAnalysisCanceled(error)) return;
       request?.finish?.(error);
       if (stripLanguagePrefix(router.state.location.pathname) !== SITE_URLS.ANALYZER.ROOT) {
         showToast({ title: i18n.t('common.requestError'), status: 'error' });
@@ -138,17 +147,32 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
   });
 
   const onSubmit = handleSubmit(({ sentence }) => {
-    if (canAnalyze) setConfirmation({ action: 'analyze', sentence });
+    if (!canAnalyze) return;
+    if (analysisError && getValues('sentence') === lastAnalysis?.context?.draft) {
+      mutate({ sentence: tokenizeAnalysisSentence(sentence) });
+      return;
+    }
+    setConfirmation({ action: 'analyze', sentence });
   });
 
   const onAddSentence = () => {
     try {
       const { sentence } = addSentenceFormSchema.validateSync(getValues());
-      setConfirmation({ action: 'add', sentence });
+      if (!saveUserAnalysis(generateAnalysis(sentence, 'user'))) return;
+      clearAnalyzerDraft();
+      clearErrors('sentence');
+      onSentenceAdded();
+      showToast({ title: i18n.t('analyzer.added'), status: 'success' });
     } catch (error) {
       if (!(error instanceof ValidationError)) throw error;
       setError('sentence', { type: 'manual', message: error.message }, { shouldFocus: true });
     }
+  };
+
+  const clearSentence = () => {
+    clearAnalyzerDraft();
+    clearErrors('sentence');
+    setFocus('sentence');
   };
 
   const fillSentence = (sentence: string) => {
@@ -176,12 +200,6 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
       case 'analyze':
         if (canAnalyze) mutate({ sentence: tokenizeAnalysisSentence(sentence) });
         break;
-      case 'add':
-        if (!saveUserAnalysis(generateAnalysis(sentence, 'user'))) break;
-        clearAnalyzerDraft();
-        onSentenceAdded();
-        showToast({ title: i18n.t('analyzer.added'), status: 'success' });
-        break;
       case 'replace':
         fillSentence(sentence);
         break;
@@ -190,11 +208,14 @@ export const useAnalysisForm = (onSentenceAdded: () => void) => {
 
   return {
     ...form,
-    analysisError: lastAnalysis?.error,
+    analysisError,
     canAnalyze,
+    clearSentence,
     closeConfirmation,
     confirmation,
     isPending: lastAnalysis?.status === 'pending',
+    isQuotaError,
+    isQuotaPending,
     onAddSentence,
     onConfirm,
     onSubmit,

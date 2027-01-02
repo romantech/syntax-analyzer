@@ -1,11 +1,11 @@
 import { nanoid } from 'nanoid';
 
-import { expandAbbreviations, generateNumberID, tokenizer } from '@/base';
+import { expandAbbreviations, generateNumberID, normalizeEnglishInput, tokenizer } from '@/base';
 
 import type { AnalysisSource, TAnalysis } from '@/features/syntax-editor';
 
 export const generateAnalysis = (sentence: string, source: AnalysisSource): TAnalysis => {
-  const expandedSentence = expandAbbreviations(sentence);
+  const expandedSentence = expandAbbreviations(normalizeEnglishInput(sentence));
   const tokenizedSentence = tokenizer(expandedSentence);
 
   return {

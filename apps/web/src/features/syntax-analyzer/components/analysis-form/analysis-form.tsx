@@ -3,24 +3,26 @@ import {
   Button,
   Collapsible,
   Field,
-  Flex,
   HStack,
+  IconButton,
   List,
   Stack,
   Text,
   Textarea,
 } from '@chakra-ui/react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, X } from 'lucide-react';
 import { useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { MAX_ANALYSIS_TOKENS } from 'syntax-analyzer-shared/analysis-limits.js';
 
-import { ConfirmModal } from '@/base';
+import { ConfirmModal, Tooltip } from '@/base';
 import {
   MAX_SENTENCE_LENGTH,
   RandomSentenceForm,
   UsageLimitMessage,
   useAnalysisForm,
 } from '@/features/syntax-analyzer';
+import { tokenizeAnalysisSentence } from '@/features/syntax-analyzer/helpers/tokenize-analysis-sentence';
 import { translateValidationMessage } from '@/features/syntax-analyzer/schemes/validation-messages';
 
 interface AnalysisFormProps {
@@ -34,10 +36,13 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
     analysisError,
     canAnalyze,
     clearErrors,
+    clearSentence,
     closeConfirmation,
     confirmation,
     control,
     isPending,
+    isQuotaError,
+    isQuotaPending,
     onAddSentence,
     onConfirm,
     onSubmit,
@@ -49,26 +54,46 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
   } = useAnalysisForm(onSentenceAdded);
   const sentence = useWatch({ control, name: 'sentence' });
   const sentenceField = register('sentence');
-  const confirmCopy = {
-    analyze: {
-      header: t('analyzer.confirmTitle'),
-      body: t('analyzer.confirmBody'),
-      label: t('analyzer.analyze'),
-    },
-    add: {
-      header: t('editor.addTitle'),
-      body: t('editor.addConfirm'),
-      label: t('editor.add'),
-    },
-    replace: {
-      header: t('analyzer.replaceTitle'),
-      body: t('analyzer.replaceBody'),
-      label: t('generator.useSentence'),
-    },
-  }[confirmation?.action ?? 'analyze'];
+  const tokenCount = sentence.trim() ? tokenizeAnalysisSentence(sentence).length : 0;
+  const exceedsTokenLimit = tokenCount > MAX_ANALYSIS_TOKENS;
+  const confirmCopy =
+    confirmation?.action === 'replace'
+      ? {
+          header: t('analyzer.replaceTitle'),
+          body: (
+            <Stack gap={2.5}>
+              <Text>{t('analyzer.replaceBody')}</Text>
+              <Text
+                lang="en"
+                px={3}
+                py={2}
+                bg="bg.subtle"
+                borderWidth={1}
+                borderColor="border"
+                borderRadius="md"
+                fontSize="sm"
+                lineClamp={3}
+              >
+                {confirmation.sentence}
+              </Text>
+            </Stack>
+          ),
+          label: t('generator.useSentence'),
+        }
+      : {
+          header: t('analyzer.confirmTitle'),
+          body:
+            remainingCount !== undefined
+              ? t('analyzer.confirmBodyWithQuota', {
+                  remaining: remainingCount,
+                  next: Math.max(0, remainingCount - 1),
+                })
+              : t('analyzer.confirmBody'),
+          label: t('analyzer.analyze'),
+        };
 
   return (
-    <Collapsible.Root defaultOpen={defaultGeneratorOpen} lazyMount>
+    <Stack gap={4}>
       <Stack as="form" onSubmit={onSubmit} gap={4}>
         <Field.Root invalid={!!errors.sentence} disabled={isPending}>
           <Box w="full" position="relative">
@@ -77,6 +102,18 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
               onChange={(event) => {
                 if (errors.sentence?.type === 'manual') clearErrors('sentence');
                 void sentenceField.onChange(event);
+              }}
+              onKeyDown={(event) => {
+                if (
+                  !event.nativeEvent.isComposing &&
+                  (event.metaKey || event.ctrlKey) &&
+                  event.key === 'Enter' &&
+                  canAnalyze &&
+                  !isPending
+                ) {
+                  event.preventDefault();
+                  void onSubmit();
+                }
               }}
               lang="en"
               display="block"
@@ -92,6 +129,26 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
               aria-label={t('analyzer.sentence')}
               placeholder={t('analyzer.enterSentence')}
             />
+            {sentence.length > 0 && !isPending && (
+              <Tooltip label={t('analyzer.clearSentence')}>
+                <IconButton
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  position="absolute"
+                  insetStart={1}
+                  insetBlockEnd={0.5}
+                  minW={{ base: '2.75rem', lg: 8 }}
+                  minH={{ base: '2.75rem', lg: 8 }}
+                  color="fg.muted"
+                  _hover={{ color: 'fg', bg: 'bg.muted' }}
+                  aria-label={t('analyzer.clearSentence')}
+                  onClick={clearSentence}
+                >
+                  <X aria-hidden />
+                </IconButton>
+              </Tooltip>
+            )}
             <Text
               as="span"
               position="absolute"
@@ -110,6 +167,11 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
           <Field.ErrorText aria-live="polite">
             {errors.sentence?.message && translateValidationMessage(t, errors.sentence.message)}
           </Field.ErrorText>
+          {exceedsTokenLimit && !errors.sentence && (
+            <Text role="status" fontSize="sm" color="fg.error">
+              {t('analyzer.tokenLimitHint', { count: tokenCount, limit: MAX_ANALYSIS_TOKENS })}
+            </Text>
+          )}
           <Field.HelperText asChild>
             <List.Root ps={4} gap={1} textStyle="sm">
               <List.Item>{t('analyzer.contractions')}</List.Item>
@@ -126,54 +188,64 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
                 : t('analyzer.requestError')}
           </Text>
         )}
+        {isQuotaError && (
+          <Text fontSize="sm" color="fg.muted">
+            {t('analyzer.quotaUnavailableHint')}
+          </Text>
+        )}
         {remainingCount === 0 && <UsageLimitMessage feature="analysis" />}
-        <Flex mt={2} gap={3} flexWrap="wrap" align="center" justify="space-between">
-          <Collapsible.Trigger asChild>
-            <Button type="button" minH={11} variant="outline">
-              <Collapsible.Indicator
-                aria-hidden
-                transition="rotate 160ms ease-out"
-                _motionReduce={{ transition: 'none' }}
-                _open={{ rotate: '180deg' }}
-              >
-                <ChevronDown />
-              </Collapsible.Indicator>
-              {t('generator.heading')}
-            </Button>
-          </Collapsible.Trigger>
-          <HStack flexWrap="wrap" justify="end" ms="auto">
+        <HStack flexWrap="wrap" justify="end" gap={2}>
+          <Tooltip label={t('analyzer.addToListTooltip')}>
             <Button type="button" minH={11} variant="outline" onClick={onAddSentence}>
               {t('analyzer.addToList')}
             </Button>
-            <Button
-              type="submit"
-              minH={11}
-              variant="solid"
-              colorPalette="teal"
-              px={6}
-              _light={{
-                bg: 'teal.action',
-                color: 'white',
-                _hover: { bg: 'color-mix(in srgb, {colors.teal.action} 80%, {colors.teal.700})' },
-              }}
-              _dark={{ bg: 'teal.accent', color: 'teal.950', _hover: { bg: 'teal.400' } }}
-              disabled={!canAnalyze || isPending}
-            >
-              {t('analyzer.analyze')}
-            </Button>
-          </HStack>
-        </Flex>
+          </Tooltip>
+          <Button
+            type="submit"
+            minH={11}
+            variant="solid"
+            colorPalette="teal"
+            px={6}
+            bg="teal.solid"
+            color="teal.contrast"
+            _light={{
+              _hover: { bg: 'color-mix(in srgb, {colors.teal.action} 80%, {colors.teal.700})' },
+            }}
+            _dark={{ _hover: { bg: 'teal.400' } }}
+            aria-busy={isQuotaPending || isPending}
+            disabled={!canAnalyze || isPending}
+          >
+            {t('analyzer.analyze')}
+          </Button>
+        </HStack>
       </Stack>
-      <Collapsible.Content>
-        <RandomSentenceForm
-          mt={4}
-          p={{ base: 3, md: 5 }}
-          bg="bg.subtle"
-          borderRadius="md"
-          sentence={sentence}
-          onUseSentence={onUseSentence}
-        />
-      </Collapsible.Content>
+      <Collapsible.Root defaultOpen={defaultGeneratorOpen} lazyMount>
+        <Collapsible.Trigger asChild>
+          <Button type="button" minH={11} variant="outline">
+            <Collapsible.Indicator
+              aria-hidden
+              transition="rotate 160ms ease-out"
+              _motionReduce={{ transition: 'none' }}
+              _open={{ rotate: '180deg' }}
+            >
+              <ChevronDown />
+            </Collapsible.Indicator>
+            {t('generator.heading')}
+          </Button>
+        </Collapsible.Trigger>
+        <Collapsible.Content>
+          <RandomSentenceForm
+            mt={3}
+            p={{ base: 3, md: 5 }}
+            bg="bg.subtle"
+            borderWidth={1}
+            borderColor="border"
+            borderRadius="md"
+            sentence={sentence}
+            onUseSentence={onUseSentence}
+          />
+        </Collapsible.Content>
+      </Collapsible.Root>
       <ConfirmModal
         isOpen={confirmation !== null}
         onClose={closeConfirmation}
@@ -182,6 +254,6 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
         bodyContent={confirmCopy.body}
         confirmLabel={confirmCopy.label}
       />
-    </Collapsible.Root>
+    </Stack>
   );
 }

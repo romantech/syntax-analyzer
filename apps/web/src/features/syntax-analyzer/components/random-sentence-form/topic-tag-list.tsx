@@ -19,13 +19,13 @@ export default function TopicTagList(stackProps: StackProps) {
 
   /** Wrap 컴포넌트 사용시 useAutoAnimate 작동 안함 */
   return (
-    <HStack flexWrap="wrap" {...stackProps} ref={parent}>
+    <HStack flexWrap="wrap" gap={2} {...stackProps} ref={parent}>
       {topics.map((topic) => (
         <Tag.Root
           size="md"
           key={topic}
-          h={6}
-          my={{ base: 2.5, lg: 0 }}
+          minH={{ base: '2.75rem', lg: 6 }}
+          h="auto"
           pl={3}
           pr={0}
           borderRadius="md"
@@ -34,7 +34,7 @@ export default function TopicTagList(stackProps: StackProps) {
         >
           <Tag.Label
             data-ph-mask=""
-            maxW="5.5rem"
+            maxW="12rem"
             truncate
             title={topic}
             fontWeight="semibold"
@@ -51,7 +51,7 @@ export default function TopicTagList(stackProps: StackProps) {
             _icon={{ boxSize: 3.5 }}
             onClick={() => onTagClick(topic)}
           >
-            <X />
+            <X aria-hidden />
           </Tag.CloseTrigger>
         </Tag.Root>
       ))}

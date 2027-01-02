@@ -28,6 +28,7 @@ const getContentFadeStyles = (isLoading: boolean): StackProps => {
     transition: `transform ${TRANSFORM_DURATION}, opacity ${OPACITY_DURATION}`,
     opacity: isLoading ? 0 : 1,
     transform: isLoading ? 'translateX(-100%)' : 'translateX(0)',
+    _motionReduce: { transition: 'none', transform: 'none' },
   };
 };
 
@@ -38,5 +39,6 @@ const getLoadingFadeStyles = (isLoading: boolean): StackProps => {
     opacity: isLoading ? 1 : 0,
     css: { '@starting-style': { opacity: 0 } },
     transition: `opacity ${OPACITY_DURATION}`,
+    _motionReduce: { transition: 'none' },
   };
 };

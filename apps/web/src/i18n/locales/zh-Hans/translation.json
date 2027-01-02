@@ -16,6 +16,8 @@
     "statisticsQuota": "分享使用统计数据后，每 24 小时最多可分析 20 次、生成句子 30 次、查看讲解 20 次。页面操作记录可单独选择。",
     "stats": "使用统计",
     "statsRetention": "统计数据保留一年。",
+    "statsTransferConsent": "我同意将使用统计数据传输至德国",
+    "statsTransferNotice": "使用服务期间，使用统计数据会加密发送至 PostHog Inc.（<email>privacy@posthog.com</email>）在德国的服务器。即使不同意，你也可以在基本额度内使用所有功能。",
     "storageError": "无法保存设置。请检查浏览器存储空间。",
     "transferConsent": "我同意将所选数据传输至德国",
     "transferHint": "如需分享，请在下方确认同意跨境传输数据。",
@@ -24,13 +26,16 @@
   "analyzer": {
     "added": "已将句子添加到列表",
     "addToList": "添加到列表",
+    "addToListTooltip": "不消耗分析次数，保存到列表进行手动标注",
     "allowedCharacters": "可输入英文字母、数字、空格和常用标点符号",
     "analyze": "分析",
+    "clearSentence": "清除句子",
     "confirmBody": "要分析输入的英语句子吗？",
+    "confirmBodyWithQuota": "要分析输入的英语句子吗？这将消耗 1 次分析额度（剩余 {{remaining}} → {{next}} 次）。",
     "confirmTitle": "分析句子",
     "contractions": "分析前会展开部分缩写形式（I'll → I will）",
     "enterSentence": "请输入要分析的英语句子",
-    "exhausted": "今日额度已用完，请明天再试。",
+    "exhausted": "今日分析额度已用完。请明天再试，或继续免费使用“添加到列表”和示例句子学习。",
     "exhaustedToday": "今日已用完",
     "loading": "正在分析句子",
     "loadingTime": "通常在 <time>5 秒</time>内完成",
@@ -38,6 +43,7 @@
     "offline": "当前处于离线状态",
     "quota": "<count>{{remaining}}</count> / {{limit}} 次",
     "quotaError": "无法加载剩余次数。",
+    "quotaUnavailableHint": "无法确认剩余次数，暂时不能分析。",
     "remainingLabel": "剩余分析次数",
     "replaceBody": "要用选中的例句替换已输入的句子吗？",
     "replaceTitle": "替换已输入的句子",
@@ -46,7 +52,8 @@
     "sentence": "英语句子",
     "serverError": "服务器出错，未能分析句子。请稍后再次点击“分析”。",
     "success": "句子分析完成",
-    "title": "分析英语句子"
+    "title": "分析英语句子",
+    "tokenLimitHint_other": "当前共有 {{count}} 个单词和标点。AI 分析最多支持 {{limit}} 个，但仍可使用“添加到列表”手动标注。"
   },
   "common": {
     "cancel": "取消",
@@ -68,9 +75,6 @@
     "tryAgain": "重试"
   },
   "editor": {
-    "add": "添加",
-    "addConfirm": "要添加输入的英语句子吗？",
-    "addTitle": "添加英语句子",
     "aiAnalysisApplied": "分析结果已自动保存。",
     "aiAnalysisConfirm": "分析此句将使用一次分析机会。",
     "aiAnalysisRemaining": "剩余分析次数：{{remaining}}次",
@@ -170,6 +174,7 @@
   },
   "explanation": {
     "deleteError": "已删除句子，但未能删除已保存的翻译和讲解。",
+    "exhausted": "今日讲解额度已用完，请明天再试。",
     "expressions": "表达",
     "grammar": "语法",
     "loading": "正在获取讲解",
@@ -187,20 +192,27 @@
   "generator": {
     "addTopic": "添加主题",
     "copied": "已复制到剪贴板",
+    "copy": "复制句子",
     "copyError": "无法复制句子",
     "copySentence": "复制句子：{{sentence}}",
     "count": "句子数量",
     "decreaseCount": "减少句子数量",
+    "exhausted": "今日句子生成额度已用完，请明天再试。",
     "generateCount_other": "生成 {{count}} 个句子",
     "heading": "随机句子生成",
     "increaseCount": "增加句子数量",
     "keywordOptional": "英文关键词（可选）",
     "maxTopics": "最多可添加 {{limit}} 个主题来随机生成句子",
+    "networkError": "无法连接到服务器。请检查网络连接后重新生成。",
     "randomTopics": "未添加主题时，系统会随机选择主题来生成句子",
     "remainingLabel": "剩余生成次数",
     "removeTopic": "删除主题：{{topic}}",
+    "requestError": "无法处理生成请求。请检查主题和剩余次数后重试。",
     "sentenceInInput": "已填入",
-    "useSentence": "填入句子"
+    "serverError": "服务器出错，未能生成句子。请稍后再试。",
+    "topicLimitReached": "已添加上限 {{limit}} 个主题",
+    "useSentence": "填入句子",
+    "useSentenceLabel": "填入句子：{{sentence}}"
   },
   "home": {
     "analyzerDescription": "输入英文句子并确认分析请求后，就能看到主语、动词、宾语等成分之间的关系。",

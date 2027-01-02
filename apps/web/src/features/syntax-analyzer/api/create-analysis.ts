@@ -1,5 +1,6 @@
-import { type UseMutationOptions, useMutation } from '@tanstack/react-query';
+import { type QueryClient, type UseMutationOptions, useMutation } from '@tanstack/react-query';
 import type { AxiosError } from 'axios';
+import { isCancel } from 'axios';
 
 import type { TAnalysis } from '@/features/syntax-editor';
 import { axios } from '@/lib/axios';
@@ -9,14 +10,37 @@ export type CreateAnalysisPayload = {
   sentence: string[];
 };
 
+const activeAnalysisControllers = new Set<AbortController>();
+
 export const createAnalysis = async ({ sentence }: CreateAnalysisPayload) => {
-  // Keep the request compatible with API deployments that still require a model key.
-  const { data } = await axios.post<CreateAnalysisResponse>('analyzer', {
-    sentence,
-    model: 'fast-ft',
-  });
-  return data;
+  const controller = new AbortController();
+  activeAnalysisControllers.add(controller);
+  try {
+    // Keep the request compatible with API deployments that still require a model key.
+    const { data } = await axios.post<CreateAnalysisResponse>(
+      'analyzer',
+      { sentence, model: 'fast-ft' },
+      { signal: controller.signal },
+    );
+    return data;
+  } finally {
+    activeAnalysisControllers.delete(controller);
+  }
 };
+
+export const cancelPendingAnalysis = (queryClient: QueryClient) => {
+  for (const controller of activeAnalysisControllers) controller.abort();
+  activeAnalysisControllers.clear();
+  const cache = queryClient.getMutationCache();
+  for (const mutation of cache.findAll({
+    mutationKey: CREATE_ANALYSIS_BASE_KEY,
+    status: 'pending',
+  })) {
+    cache.remove(mutation);
+  }
+};
+
+export const isAnalysisCanceled = (error: unknown) => isCancel(error);
 
 /**
  * TData : mutation 함수 실행 결과 타입
