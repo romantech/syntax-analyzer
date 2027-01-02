@@ -30,10 +30,11 @@ for (const [language, pathPrefix, analyze, edit, generate, titlePattern] of [
       .toContain('"@type":"FAQPage"');
 
     const main = page.getByRole('main');
-    await expect(main.getByRole('link', { name: analyze })).toHaveAttribute(
-      'href',
-      `${pathPrefix}/analyzer`,
-    );
+    for (const section of ['hero', 'analyzer']) {
+      await expect(
+        main.locator(`#${section}-showcase`).getByRole('link', { name: analyze }),
+      ).toHaveAttribute('href', `${pathPrefix}/analyzer`);
+    }
     await expect(main.getByRole('link', { name: edit })).toHaveAttribute(
       'href',
       `${pathPrefix}/editor`,
@@ -43,8 +44,87 @@ for (const [language, pathPrefix, analyze, edit, generate, titlePattern] of [
       `${pathPrefix}/analyzer?generate=1`,
     );
     await expect(main.locator('#faq-showcase button[aria-expanded]')).toHaveCount(4);
+    const previews = main.getByRole('img');
+    await expect(previews).toHaveCount(3);
+    for (const preview of await previews.all()) {
+      await preview.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+    }
   });
 }
+
+test('moving through the showcases takes keyboard focus to each heading and into the FAQ', async ({
+  page,
+  browserName,
+}) => {
+  await page.goto('/en');
+  const main = page.getByRole('main');
+  const next = main.getByRole('button', { name: 'Scroll down' });
+  const headings = main.getByRole('heading', { level: 2 });
+  await expect(next).toHaveCount(4);
+  for (let index = 0; index < 4; index++) {
+    await expect(next.nth(index)).toHaveAccessibleDescription(
+      ((await headings.nth(index).textContent()) ?? '').replace(/\s+/g, ' '),
+    );
+    await next.nth(index).press('Enter');
+    await expect(headings.nth(index)).toBeFocused();
+    await expect(headings.nth(index)).toBeInViewport();
+  }
+
+  const questions = main.locator('#faq-showcase button[aria-expanded]');
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(questions.first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(questions.first()).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('ArrowDown');
+  await expect(questions.nth(1)).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(questions.first()).toHaveAttribute('aria-expanded', 'false');
+  await expect(questions.nth(1)).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Space');
+  await expect(questions.nth(1)).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('Back restores the showcase link used to leave home', async ({ page }) => {
+  await page.goto('/en');
+  const action = page.getByRole('main').getByRole('link', { name: 'Open the syntax editor' });
+  await action.scrollIntoViewIfNeeded();
+  await action.press('Enter');
+  await expect(page).toHaveURL(/\/en\/editor/);
+  await page.goBack();
+  await expect(action).toBeFocused();
+  await expect(action).toBeInViewport();
+});
+
+test('short viewports keep the next button clear of the preview and action', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 480 });
+  await page.goto('/en');
+  const section = page.locator('#analyzer-showcase');
+  const button = section.getByRole('button', { name: 'Scroll down' });
+  await button.scrollIntoViewIfNeeded();
+  const top = await button.evaluate((el) => el.getBoundingClientRect().top);
+  for (const role of ['img', 'link'] as const) {
+    const bottom = await section
+      .getByRole(role)
+      .evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(bottom).toBeLessThan(top);
+  }
+});
+
+test('a missing preview leaves the localized description and action available', async ({
+  page,
+}) => {
+  await page.route('**/*.webp', (route) => route.abort());
+  await page.goto('/en');
+  const section = page.locator('#analyzer-showcase');
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.getByText('The preview could not be loaded.')).toBeVisible();
+  await expect(section.getByText(/the full subject is/)).toBeVisible();
+  await section.getByRole('link', { name: 'Analyze a sentence' }).click();
+  await expect(page).toHaveURL('/en/analyzer');
+});
 
 test('root route stays Korean even in an English browser and switches URL on language change', async ({
   browser,

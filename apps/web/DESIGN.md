@@ -181,10 +181,14 @@ A disciplined charcoal-and-teal palette designed to stay neutral behind the four
 - **Max container width:** `8xl` (`90rem` / `1440px`) centered with `16px` horizontal padding (`px: 4`), respecting mobile safe-area insets (`env(safe-area-inset-left/right/top/bottom)`).
 - **Breakpoints:** Custom desktop breakpoint `lg: 62em` (`992px`), paired with `(max-width: 61.99em), (pointer: coarse)` to switch the editor from desktop pointer mode into mobile tap-selection mode.
 - **Primary page structures:**
-  - **Home (`/`):** Full-viewport vertical snap showcase (`scroll-snap-type: y mandatory`) alternating text (`maxW: 400px` desktop) and preview visual (`maxW: 540px`) with `48px` (`gap: 12`) desktop separation.
+  - **Home (`/`):** Five full-height sections with proximity snapping and a visible scrollbar. The hero links directly to the localized analyzer. Alternate text (400px maximum) and previews (540px maximum) with a 48px desktop gap. Reserve space for each stationary 44px next button above the bottom safe area. Each button describes its destination and moves focus to that heading. Going back to the most recent home entry restores scroll position and keyboard focus on the link. Reduced motion disables snapping, smooth scrolling and particles.
   - **Analyzer (`/analyzer`):** Desktop 2-column grid (`minmax(0, 11fr) minmax(0, 9fr)`) placing the primary sentence composer (`h1`, a ghost generator trigger on the left and save/analyze actions on the right, with a collapsible bordered generator panel below on `bg.subtle`) on the left and the supporting quota card (`RemainingCounts`) + sentence list (`h2`) rail on the right; mobile stacks counter → composer → sentence list.
   - **Editor (`/editor`):** Desktop 2-column grid (`minmax(0, 1fr) min(25rem, 44%)`, `gap: 20px`) separating the left syntax tree + AI explanation canvas from the right control panel (up to `25rem`) and sentence list; mobile collapses into a single column with sticky top display controls and bottom tap-selection controls. The toolbar scrolls internally when its content exceeds half the viewport height. At narrow widths, use the short clear-selection label and keep the full accessible name.
 - **Spacing rhythm:** 4px base grid (`4`, `8`, `12`, `16`, `20`, `32`, `48px`); vertical nesting step per constituent level is `2.2rem` desktop (`2.75rem` on touch/mobile).
+
+### Showcase previews
+- `LazyImage` reserves the aspect ratio, fits the entire image inside the frame and shows a localized error if loading fails. Keep the example caption and action accessible independently of the image. Use the dark app canvas in both themes so the screenshots retain their original colors.
+- Keep lossless WebP captures under `src/assets/showcase/{analysis,editor,generator}-{locale}.webp`. When updating the UI, capture the relevant panel from the mock server in all four languages. Use the sample “The idea that she proposed was innovative.” for the composer and editor with translation open, and the generator with three results. Exclude developer tools and personal data.
 
 ## Elevation & Depth
 

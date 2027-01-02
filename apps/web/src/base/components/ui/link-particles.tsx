@@ -14,6 +14,8 @@ export default function LinkParticles({ options, ...particlesProps }: IParticles
 
   const defaultOptions: ISourceOptions = {
     preset: 'links',
+    fpsLimit: 30,
+    pauseOnBlur: true,
     fullScreen: { enable: true, zIndex: -1 },
     background: { color: 'transparent' },
     particles: {

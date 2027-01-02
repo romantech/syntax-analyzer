@@ -1,69 +1,47 @@
-import { AspectRatio, type AspectRatioProps, Box, Image } from '@chakra-ui/react';
+import { Box, type BoxProps, Image } from '@chakra-ui/react';
 import { useState } from 'react';
 
-export interface LazyImageProps extends AspectRatioProps {
+export interface LazyImageProps extends BoxProps {
   src: string;
-  placeholderSrc: string;
   alt: string;
+  errorMessage: string;
 }
 
-export default function LazyImage({
-  src,
-  alt,
-  maxW = 540,
-  placeholderSrc,
-  ...aspectRatioProps
-}: LazyImageProps) {
-  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
-  const [errorSrc, setErrorSrc] = useState<string | null>(null);
-  const isLoaded = loadedSrc === src;
-  const hasError = errorSrc === src;
+export default function LazyImage({ src, alt, errorMessage, ...boxProps }: LazyImageProps) {
+  const [errorSrc, setErrorSrc] = useState<string>();
 
   return (
-    <AspectRatio
-      position="relative"
-      borderRadius="lg"
-      overflow="hidden"
-      bg="bg.muted"
-      ratio={4 / 3}
+    <Box
       w="full"
-      maxW={maxW}
-      {...aspectRatioProps}
+      minW={0}
+      maxW={540}
+      aspectRatio={3 / 2}
+      borderRadius="lg"
+      borderWidth="1px"
+      overflow="hidden"
+      position="relative"
+      {...boxProps}
     >
-      <Box position="relative" w="full" h="full">
+      {errorSrc === src ? (
+        <Box p={3} minH="full" display="grid" placeItems="center" bg="bg.subtle" color="fg.muted">
+          {errorMessage}
+        </Box>
+      ) : (
         <Image
+          src={src}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          objectFit="contain"
           position="absolute"
           inset={0}
           w="full"
           h="full"
-          objectFit="cover"
-          src={placeholderSrc}
-          alt={hasError ? alt : ''}
-          aria-hidden={!hasError || undefined}
+          bg="gray.950"
+          p={{ base: 2, md: 4 }}
+          onError={() => setErrorSrc(src)}
         />
-        {!hasError && (
-          <Image
-            ref={(img) => {
-              if (img?.complete && img.naturalWidth > 0 && loadedSrc !== src) {
-                setLoadedSrc(src);
-              }
-            }}
-            position="absolute"
-            inset={0}
-            w="full"
-            h="full"
-            objectFit="cover"
-            onLoad={() => setLoadedSrc(src)}
-            onError={() => setErrorSrc(src)}
-            src={src}
-            alt={alt}
-            opacity={isLoaded ? 1 : 0}
-            transition="opacity 0.7s ease-in-out"
-            _motionReduce={{ transition: 'none' }}
-            loading="lazy"
-          />
-        )}
-      </Box>
-    </AspectRatio>
+      )}
+    </Box>
   );
 }
