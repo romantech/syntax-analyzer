@@ -212,6 +212,7 @@ export default interface Resources {
       "requestError": "문장 생성 요청을 처리하지 못했어요. 토픽과 남은 횟수를 확인하고 다시 시도해 주세요.",
       "sentenceInInput": "입력됨",
       "serverError": "서버 오류로 문장을 생성하지 못했어요. 잠시 후 다시 시도해 주세요.",
+      "shortHeading": "랜덤 문장",
       "topicLimitReached": "토픽 최대 {{limit}}개 등록됨",
       "useSentence": "가져오기",
       "useSentenceLabel": "가져오기: {{sentence}}"

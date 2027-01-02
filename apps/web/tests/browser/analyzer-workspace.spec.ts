@@ -25,6 +25,62 @@ async function expectCenteredTouchActions(first: Locator, second: Locator) {
   );
 }
 
+test('composer actions stay grouped across languages and narrow widths', async ({ page }) => {
+  await page.goto('/analyzer');
+  for (const language of ['ko', 'en', 'ja', 'zh-Hans']) {
+    await page.evaluate((lang) => localStorage.setItem('syntax-analyzer-language', lang), language);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+    const form = page
+      .locator('form')
+      .filter({ has: page.getByRole('textbox') })
+      .first();
+    const buttons = form.getByRole('button');
+    await expect(buttons).toHaveCount(3);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [320, 360, 512, 528, 992, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const [trigger, save, analyze] = await Promise.all((await buttons.all()).map(visibleBounds));
+      const input = await visibleBounds(form.getByRole('textbox'));
+      for (const button of [trigger, save, analyze]) {
+        expect(button.height).toBeGreaterThanOrEqual(44);
+        expect(button.x).toBeGreaterThanOrEqual(input.x);
+        expect(button.x + button.width).toBeLessThanOrEqual(input.x + input.width + 1);
+      }
+      expect(save.y).toBeCloseTo(analyze.y, 0);
+      expect(save.x + save.width).toBeLessThanOrEqual(analyze.x);
+      if (width === 320 && language === 'en') {
+        expect(trigger.width).toBeCloseTo(input.width, 0);
+        expect(trigger.y + trigger.height).toBeLessThanOrEqual(save.y);
+      } else {
+        expect(trigger.y).toBeCloseTo(save.y, 0);
+        expect(trigger.x + trigger.width).toBeLessThanOrEqual(save.x);
+      }
+    }
+  }
+});
+
+test('the generator label fits the composer at 200% text size', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.goto('/analyzer');
+  const trigger = page.getByRole('button', { name: 'Random sentence generator', exact: true });
+  const input = page.getByRole('textbox', { name: 'English sentence', exact: true });
+  await expect(trigger).toBeVisible();
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    const [button, field] = await Promise.all([visibleBounds(trigger), visibleBounds(input)]);
+    expect(button.x).toBeGreaterThanOrEqual(field.x);
+    expect(button.x + button.width).toBeLessThanOrEqual(field.x + field.width + 1);
+    expect(
+      await trigger.evaluate(
+        (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+      ),
+    ).toBe(true);
+  }
+});
+
 test('generated sentences can be reviewed, saved without analysis, and reopened for tagging', async ({
   isMobile,
   page,

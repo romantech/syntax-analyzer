@@ -210,6 +210,7 @@
     "requestError": "例文の生成リクエストを処理できませんでした。トピックと残り回数を確認してもう一度お試しください。",
     "sentenceInInput": "入力済み",
     "serverError": "サーバーエラーで例文を生成できませんでした。しばらくしてからもう一度お試しください。",
+    "shortHeading": "ランダム英文",
     "topicLimitReached": "トピック上限（{{limit}}件）に達しました",
     "useSentence": "入力欄に入れる",
     "useSentenceLabel": "入力欄に入れる：{{sentence}}"

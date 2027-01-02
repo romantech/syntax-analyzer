@@ -367,7 +367,7 @@
       "name": "Outline Secondary Button",
       "kind": "button",
       "refersTo": "button-outline",
-      "description": "Neutral bordered action button for secondary actions like adding a sentence or toggling the generator.",
+      "description": "Neutral bordered action button for secondary actions like adding a sentence.",
       "html": "<button class=\"ds-btn-outline\" type=\"button\"><svg class=\"ds-btn-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg>랜덤 문장 생성</button>",
       "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid #363739; border-radius: 6px; background: transparent; color: #fafafa; font-family: \"Pretendard Variable\", system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; line-height: 1.2; cursor: pointer; transition: background-color 160ms ease-out; } .ds-btn-outline:hover { background: #27272a; } .ds-btn-outline:active { background: #36363a; } .ds-btn-outline:focus-visible { outline: 2px solid #71717a; outline-offset: 2px; } .ds-btn-icon { width: 16px; height: 16px; }"
     },
