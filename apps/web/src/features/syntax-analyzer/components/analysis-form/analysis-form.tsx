@@ -93,8 +93,8 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
         };
 
   return (
-    <Stack gap={4}>
-      <Stack as="form" onSubmit={onSubmit} gap={4}>
+    <Collapsible.Root defaultOpen={defaultGeneratorOpen} lazyMount>
+      <Stack containerType="inline-size" as="form" onSubmit={onSubmit} gap={4}>
         <Field.Root invalid={!!errors.sentence} disabled={isPending}>
           <Box w="full" position="relative">
             <Textarea
@@ -194,58 +194,76 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
           </Text>
         )}
         {remainingCount === 0 && <UsageLimitMessage feature="analysis" />}
-        <HStack flexWrap="wrap" justify="end" gap={2}>
-          <Tooltip label={t('analyzer.addToListTooltip')}>
-            <Button type="button" minH={11} variant="outline" onClick={onAddSentence}>
-              {t('analyzer.addToList')}
+        <HStack
+          flexWrap="wrap"
+          gap={2}
+          css={{ '@container (width < 31rem)': { '& button': { fontSize: 'sm', px: 2 } } }}
+        >
+          <Collapsible.Trigger asChild>
+            <Button
+              type="button"
+              minH={11}
+              variant="ghost"
+              aria-label={t('generator.heading')}
+              px={2}
+              gap={1}
+              css={{ '@container (width < 21rem)': { flexGrow: 1, justifyContent: 'start' } }}
+            >
+              <Collapsible.Indicator
+                aria-hidden
+                transition="rotate 160ms ease-out"
+                _motionReduce={{ transition: 'none' }}
+                _open={{ rotate: '180deg' }}
+              >
+                <ChevronDown />
+              </Collapsible.Indicator>
+              <Box as="span" css={{ '@container (width < 31rem)': { display: 'none' } }}>
+                {t('generator.heading')}
+              </Box>
+              <Box as="span" css={{ '@container (width >= 31rem)': { display: 'none' } }}>
+                {t('generator.shortHeading')}
+              </Box>
             </Button>
-          </Tooltip>
-          <Button
-            type="submit"
-            minH={11}
-            variant="solid"
-            colorPalette="teal"
-            px={6}
-            bg="teal.solid"
-            color="teal.contrast"
-            _light={{
-              _hover: { bg: 'color-mix(in srgb, {colors.teal.action} 80%, {colors.teal.700})' },
-            }}
-            _dark={{ _hover: { bg: 'teal.400' } }}
-            aria-busy={isQuotaPending || isPending}
-            disabled={!canAnalyze || isPending}
-          >
-            {t('analyzer.analyze')}
-          </Button>
+          </Collapsible.Trigger>
+          <HStack ms="auto" gap={2} flexWrap="wrap" justify="end">
+            <Tooltip label={t('analyzer.addToListTooltip')}>
+              <Button type="button" minH={11} variant="outline" onClick={onAddSentence}>
+                {t('analyzer.addToList')}
+              </Button>
+            </Tooltip>
+            <Button
+              type="submit"
+              minW={11}
+              minH={11}
+              variant="solid"
+              colorPalette="teal"
+              px={6}
+              bg="teal.solid"
+              color="teal.contrast"
+              _light={{
+                _hover: { bg: 'color-mix(in srgb, {colors.teal.action} 80%, {colors.teal.700})' },
+              }}
+              _dark={{ _hover: { bg: 'teal.400' } }}
+              aria-busy={isQuotaPending || isPending}
+              disabled={!canAnalyze || isPending}
+            >
+              {t('analyzer.analyze')}
+            </Button>
+          </HStack>
         </HStack>
       </Stack>
-      <Collapsible.Root defaultOpen={defaultGeneratorOpen} lazyMount>
-        <Collapsible.Trigger asChild>
-          <Button type="button" minH={11} variant="outline">
-            <Collapsible.Indicator
-              aria-hidden
-              transition="rotate 160ms ease-out"
-              _motionReduce={{ transition: 'none' }}
-              _open={{ rotate: '180deg' }}
-            >
-              <ChevronDown />
-            </Collapsible.Indicator>
-            {t('generator.heading')}
-          </Button>
-        </Collapsible.Trigger>
-        <Collapsible.Content>
-          <RandomSentenceForm
-            mt={3}
-            p={{ base: 3, md: 5 }}
-            bg="bg.subtle"
-            borderWidth={1}
-            borderColor="border"
-            borderRadius="md"
-            sentence={sentence}
-            onUseSentence={onUseSentence}
-          />
-        </Collapsible.Content>
-      </Collapsible.Root>
+      <Collapsible.Content>
+        <RandomSentenceForm
+          mt={3}
+          p={{ base: 3, md: 5 }}
+          bg="bg.subtle"
+          borderWidth={1}
+          borderColor="border"
+          borderRadius="md"
+          sentence={sentence}
+          onUseSentence={onUseSentence}
+        />
+      </Collapsible.Content>
       <ConfirmModal
         isOpen={confirmation !== null}
         onClose={closeConfirmation}
@@ -254,6 +272,6 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
         bodyContent={confirmCopy.body}
         confirmLabel={confirmCopy.label}
       />
-    </Stack>
+    </Collapsible.Root>
   );
 }

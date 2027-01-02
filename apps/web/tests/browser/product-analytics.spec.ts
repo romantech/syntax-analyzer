@@ -747,13 +747,13 @@ test('an undecided visitor can use the home and analyzer controls on a narrow sc
   await page.getByRole('textbox', { name: 'English sentence' }).fill('We stayed.');
   // WebKit skips ordinary buttons with Tab unless full keyboard access is enabled.
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
-  await page.getByRole('button', { name: 'Add to list' }).press(tab);
+  await page.getByRole('button', { name: 'Random sentence generator' }).press(tab);
+  await expect(page.getByRole('button', { name: 'Add to list' })).toBeFocused();
+  await page.keyboard.press(tab);
   const analyzeButton = page.getByRole('button', { name: 'Analyze', exact: true });
   await expect(analyzeButton).toBeFocused();
   await expect(analyzeButton).toBeInViewport({ ratio: 1 });
   await analyzeButton.click({ trial: true });
-  await page.keyboard.press(tab);
-  await expect(page.getByRole('button', { name: 'Random sentence generator' })).toBeFocused();
   await page.keyboard.press(tab);
   await expect(page.getByRole('tab', { name: 'My sentences' })).toBeFocused();
   await page.getByRole('tab', { name: 'Sample sentences' }).click();

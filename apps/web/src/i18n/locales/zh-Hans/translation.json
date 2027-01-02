@@ -210,6 +210,7 @@
     "requestError": "无法处理生成请求。请检查主题和剩余次数后重试。",
     "sentenceInInput": "已填入",
     "serverError": "服务器出错，未能生成句子。请稍后再试。",
+    "shortHeading": "随机句子",
     "topicLimitReached": "已添加上限 {{limit}} 个主题",
     "useSentence": "填入句子",
     "useSentenceLabel": "填入句子：{{sentence}}"

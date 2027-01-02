@@ -212,6 +212,7 @@
     "requestError": "Couldn’t process the generation request. Check your topics and remaining count, then try again.",
     "sentenceInInput": "In the input",
     "serverError": "A server error prevented generating sentences. Please try again in a moment.",
+    "shortHeading": "Random sentence",
     "topicLimitReached": "Up to {{limit}} topics added",
     "useSentence": "Use sentence",
     "useSentenceLabel": "Use sentence: {{sentence}}"
