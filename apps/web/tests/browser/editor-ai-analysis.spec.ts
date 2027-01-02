@@ -318,7 +318,7 @@ test('using the last analysis in the editor offers statistics after saving and r
   await startAnalysis(page);
   await expect(analyze(page)).toBeHidden();
   await expect(tag(page, 'verb').first()).toBeVisible();
-  const dialog = page.getByRole('alertdialog');
+  const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('You’ve used all your analyses');
   const beforeSharing = await storedSentences(page);
   await dialog.getByRole('checkbox', { name: /transfer the selected data/ }).press('Space');
