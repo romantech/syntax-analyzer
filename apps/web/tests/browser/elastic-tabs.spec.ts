@@ -68,6 +68,28 @@ function expectElasticMotion(frames: Awaited<ReturnType<typeof switchTab>>, move
 
 test.use({ locale: 'en-US' });
 
+test('mobile navigation hides the brand icon when space runs out and restores it on resize', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 414, height: 800 });
+  await page.goto('/en/analyzer');
+  const header = page.getByRole('banner');
+  const icon = header.locator('img:visible');
+  await expect(icon).toHaveCount(1);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await expect(icon).toHaveCount(0);
+  const nav = header.getByRole('navigation');
+  const more = header.getByRole('button').last();
+  await expect
+    .poll(async () => {
+      const [tabs, button] = await Promise.all([nav.boundingBox(), more.boundingBox()]);
+      return tabs && button && Math.abs(tabs.y - button.y);
+    })
+    .toBeLessThan(1);
+  await page.setViewportSize({ width: 414, height: 800 });
+  await expect(icon).toHaveCount(1);
+});
+
 test('navigation keeps focus and hover when the initial page finishes loading', async ({
   page,
   isMobile,

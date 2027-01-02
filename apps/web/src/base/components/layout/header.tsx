@@ -126,6 +126,34 @@ export function Header({
     },
   ] as const;
   const { theme, setTheme } = useTheme();
+  const rowRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const [showMobileIcon, setShowMobileIcon] = useState(false);
+
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    const nav = navRef.current;
+    const actions = actionsRef.current;
+    if (!row || !nav || !actions) return;
+
+    // Measure only the persistent controls so hiding the icon cannot change the threshold.
+    const update = () => {
+      const remaining =
+        row.getBoundingClientRect().width -
+        nav.getBoundingClientRect().width -
+        actions.getBoundingClientRect().width;
+      // 28px icon, 4px on either side and at least 8px before the actions.
+      setShowMobileIcon(remaining >= 28 + 2 * 4 + 8);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(row);
+    observer.observe(nav);
+    observer.observe(actions);
+    return () => observer.disconnect();
+  }, []);
+
   const settingsRef = useRef<HTMLButtonElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
 
@@ -163,7 +191,7 @@ export function Header({
       borderBottomWidth="1px"
       borderColor="border"
     >
-      <HStack maxW="8xl" mx="auto" gap={{ base: 0, sm: 1, md: 2 }} flexWrap="wrap">
+      <HStack ref={rowRef} maxW="8xl" mx="auto" gap={{ base: 0, sm: '4px', md: 2 }} flexWrap="wrap">
         <Flex
           asChild
           display={{ base: 'none', md: 'inline-flex' }}
@@ -197,7 +225,18 @@ export function Header({
             </Text>
           </RouterLink>
         </Flex>
+        {showMobileIcon && (
+          <Image
+            src="/icon-192.png"
+            alt=""
+            boxSize="28px"
+            ms="4px"
+            me={{ base: '4px', sm: 0 }}
+            hideFrom="md"
+          />
+        )}
         <HStack
+          ref={navRef}
           as="nav"
           aria-label={t('nav.main')}
           flexWrap="wrap"
@@ -259,6 +298,7 @@ export function Header({
           ))}
         </HStack>
         <Flex
+          ref={actionsRef}
           ms="auto"
           align="center"
           gap={{ base: 0, md: 0.5 }}
