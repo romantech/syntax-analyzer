@@ -175,6 +175,7 @@
   },
   "explanation": {
     "deleteError": "Sentence deletion succeeded, but saved explanations could not be deleted.",
+    "exhausted": "You've reached today's explanation limit. Please try again tomorrow.",
     "expressions": "Phrases",
     "grammar": "Grammar",
     "loading": "Getting explanation",

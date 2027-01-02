@@ -51,7 +51,7 @@ test.beforeEach(async ({ context, page }) => {
 });
 
 for (const action of [
-  { button: 'Add to list', confirmation: 'Add', success: 'Sentence added to your list.' },
+  { button: 'Add to list', confirmation: null, success: 'Sentence added to your list.' },
   { button: 'Analyze', confirmation: 'Analyze', success: 'Sentence analyzed' },
 ]) {
   test(`failed ${action.button} keeps the input and saved sentences`, async ({ page }) => {
@@ -59,7 +59,7 @@ for (const action of [
     await input.fill(draft);
     await rejectUserSentenceWrites(page);
     await page.getByRole('button', { name: action.button, exact: true }).click();
-    await confirm(page, action.confirmation);
+    if (action.confirmation) await confirm(page, action.confirmation);
 
     await expect(page.getByText(storageError, { exact: true })).toBeVisible();
     await expect(page).toHaveURL('/analyzer');
@@ -151,7 +151,6 @@ test('failed tag save keeps the draft and a retry saves the same sentence with a
   await otherTab.goto('/analyzer');
   await otherTab.getByRole('textbox', { name: 'English sentence' }).fill(draft);
   await otherTab.getByRole('button', { name: 'Add to list' }).click();
-  await confirm(otherTab, 'Add');
   await expect(editLink(otherTab, draft)).toBeVisible();
 
   await page.evaluate((setItem) => {
