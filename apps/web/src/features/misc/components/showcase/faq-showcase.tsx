@@ -46,7 +46,7 @@ export default function FaqShowcase({ onScrollDown, ...flexProps }: FaqShowcaseP
         w="full"
         maxW="3xl"
         gap={{ base: 5, lg: 7 }}
-        pt={{ base: 6, lg: 'min(15vh, 136px)' }}
+        pt={{ base: 6, lg: 'min(10vh, 72px)' }}
         pb={{ base: 6, lg: 12 }}
       >
         <Heading

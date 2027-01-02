@@ -4,12 +4,16 @@
     <meta content="text/html; charset=UTF-8" http-equiv="Content-Type" />
     <meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport" />
     <meta name="color-scheme" content="dark light" />
+    <!-- 웹 사이트 테마 색상; 모바일 브라우저 주소창, PWA 툴바, 아이폰 노치바 등 -->
+    <meta content="#111111" name="theme-color" />
     <script>
       (() => {
         const root = document.documentElement;
         try {
           if (localStorage.getItem('chakra-ui-color-mode') === 'light') {
             root.classList.replace('dark', 'light');
+            const themeColor = document.querySelector('meta[name="theme-color"]');
+            if (themeColor) themeColor.setAttribute('content', '#ffffff');
           }
         } catch {
           // Keep the default dark theme if storage is unavailable.
@@ -71,8 +75,6 @@
     <meta name="google-site-verification" content="SHOHZCZl-7lTxEGvjTYB_FGHRY8ttiA9Vt93_yji29E" />
     <!-- 네이버 서치어드바이저 -->
     <meta name="naver-site-verification" content="bcb74bce690ba3a7de1cdfe6120252e3bd5ce771" />
-    <!-- 웹 사이트 테마 색상; 모바일 브라우저 주소창, PWA 툴바, 아이폰 노치바 등 -->
-    <meta content="#111111" name="theme-color" />
 
     <!-- seo:head:start -->
     <title>영어 구문 분석기 - AI 영어 문장 구조 분석·편집 | Syntax Analyzer</title>

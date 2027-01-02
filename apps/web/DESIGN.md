@@ -191,7 +191,8 @@ A disciplined charcoal-and-teal palette designed to stay neutral behind the four
 Syntax Analyzer uses a **flat tonal hierarchy** rather than layered drop shadows. Surfaces step upward in lightness in dark mode (`#111111` canvas → `#18181b` panel/input → `#242427` overlay → `#2f2f33` overlay button → `#36363a` tag picker button) and rely on `1px` structural borders (`#363739` dark / default Chakra subtle border light) for edge definition.
 
 **Shadow Vocabulary:**
-- **Header Frosted Bar (`sm`):** `0 1px 2px 0 rgba(0, 0, 0, 0.05)` paired with `backdrop-filter: blur(10px)` and `bg/80` on desktop sticky/fixed navigation. This is the only standard elevation shadow in the system.
+- **Header Frosted Bar:** Flat `1px` bottom structural divider (`borderBottomWidth: 1px`, `borderColor: border`) paired with `backdrop-filter: blur(10px)` and `bg/80` (`zIndex: banner`, `position: sticky` across all routes)—no inset or ambient drop shadow.
+- **Floating Overlays (`sm`):** `0 1px 2px 0 rgba(0, 0, 0, 0.05)` paired with `bg.overlayPanel` (`#242427` dark / `#ffffff` light), `1px` `border`, and `6px` (`md`) corners across dialogs, menus, popovers, tooltips, toasts, and floating consent banners.
 - **Switch Thumb & Cards:** Explicitly flat (`box-shadow: none` on switch thumbs; outline or tonal fill on cards).
 
 ### Named Rules
@@ -206,14 +207,23 @@ Syntax Analyzer uses a **flat tonal hierarchy** rather than layered drop shadows
 
 ### Buttons
 Crisp rectangular controls with `6px` corners, `semibold` text at `1.2` line-height, and generous `44px` touch height for primary and mobile actions.
-- **Primary (`solid` `teal`):** Dark mode uses `teal.accent` (`#5eead4`) fill with `teal.950` dark text (hover `teal.400`); light mode uses `teal.action` (`#0d8b80`) fill with white text. Disabled at `0.4` opacity.
-- **Secondary (`outline` / `surface`):** Neutral border (`colorPalette.border` or `#363739` dark surface shadow-border), transparent or surface fill, `colorPalette.muted` active state.
+- **Primary (`solid` `teal`):** Dark mode uses `teal.accent` (`#5eead4`) fill with `teal.950` dark text (hover `teal.400`); light mode uses `teal.action` (`#0d8b80`) fill with white text. Used for main actions and non-destructive dialog/popover confirmations. Disabled at `0.4` opacity.
+- **Destructive (`solid` `red`):** Uses `red.600` (`#dc2626`) fill with white text (hover `red.700`) for destructive confirmations (`ConfirmModal` / `ConfirmPopover` with `destructive`, e.g., delete or reset).
+- **Secondary (`outline` / `surface` / `subtle`):** Neutral border (`colorPalette.border` or `#363739` dark surface shadow-border), transparent or surface fill (`bg.overlayButton` for subtle cancel buttons inside overlays), `colorPalette.muted` active state.
 - **Tag Picker Button (`subtle` / `outline`):** `size="sm"` (`32px` desktop, `44px` mobile/sheet). Unselected uses neutral subtle fill (`#36363a` in picker overlays); selected toggles `aria-pressed="true"` with `teal` outline.
 
 ### Navigation & Elastic Indicator
-Sticky top navigation bar (`backdrop-filter: blur(10px)`, `bg/80`, `box-shadow: sm`) with a physics-inspired sliding highlight pill.
+Sticky top `<header>` bar (`backdrop-filter: blur(10px)`, `bg/80`, `1px` bottom `border`, `zIndex: banner`) preceded by a focus-visible skip-to-content link (`#main-content`), pairing a compact `md+` blueprint brand mark with a `<nav>` pill bar and uniform `IconButton` utility controls (`44px` below `lg`, `40px` on `lg+`, grouped with a `1px` vertical divider and shared `<Tooltip>` labels).
 - Links use `12px` (`xl`) radius, `semibold` weight, `fg.muted` inactive and `fg` active (`aria-current="page"`).
-- `ElasticIndicator` tracks the active link using asymmetric `250ms` leading (`cubic-bezier(0.2, 0.7, 0.35, 1)`) and trailing (`cubic-bezier(0.26, 0.48, 0.4, 1)`) animations over `gray.muted` (pill) or `teal.accent` (`2px` underline), disabled under `prefers-reduced-motion`.
+- `ElasticIndicator` tracks the active link using GPU-composited `transform` keyframes along asymmetric `250ms` leading (`cubic-bezier(0.2, 0.7, 0.35, 1)`) and trailing (`cubic-bezier(0.26, 0.48, 0.4, 1)`) curves over `gray.muted` (pill) or `teal.accent` (`2px` underline), disabled under `prefers-reduced-motion`.
+
+### Overlays, Checkboxes & Notifications
+Centralized in `apps/web/src/theme.ts` slot recipes (`checkbox`, `dialog`, `menu`, `popover`, `tooltip`, `toast`) with `_motionReduce: { animation: 'none' }` / `transition: 'none'` and root `<MotionConfig reducedMotion="user">`.
+- **Overlays (`Dialog`, `Menu`, `Popover`, `Tooltip`):** Share `bg.overlayPanel`, `1px` `border`, `6px` (`md`) radius, and subtle `sm` shadow; menus use `cursor: pointer` and `teal.accent` radio indicators; confirmation popovers render header/footer as `div` elements to avoid leaking top-level ARIA landmarks.
+- **Checkboxes (`checkbox`):** Unchecked borders use `gray.500` (light) / `gray.400` (dark) for ≥3:1 WCAG 1.4.11 non-text contrast; checked state uses `teal.solid` / `teal.contrast` (`teal.accent` / `teal.950` in dark mode).
+- **Notifications (`AppToaster`):** Top-docked below `<header>` on `bg.overlayPanel` with `1px` semantic border and icon (`teal` success / `red` error), inline centered close button (`44px` mobile hit target), localized region label, and `6s` default error duration (`3s` success), keeping mobile editor toolbars and modal footers unobstructed; modal save failures render inline via `role="alert"`.
+- **Banners (`LanguageSuggestionBanner`, `SharingBanner`):** Both dock directly below `<header>` (`bg.overlayPanel`, `1px` bottom `border`); language suggestion keeps `44px` mobile switch and close hit targets, and the consent banner renders as a single horizontal bar on `md+` and a compact `maxH: 34dvh` strip on `fitViewport` mobile screens without overlapping primary controls.
+- **Browser Chrome Sync:** `meta[name="theme-color"]` dynamically syncs between `#111111` (dark) and `#ffffff` (light) on boot and theme toggle.
 
 ### Inputs & Sentence Composer
 Clean neutral input surfaces designed to frame English text cleanly without competing chrome.

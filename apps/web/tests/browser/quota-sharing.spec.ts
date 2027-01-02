@@ -2,7 +2,8 @@ import { expect, type Page, test } from '@playwright/test';
 import samples from '../../../api/data/editor-samples.json' with { type: 'json' };
 
 const counts = '**/api/analyzer/remaining-counts';
-const dialog = (page: Page) => page.getByRole('alertdialog');
+const dialog = (page: Page) => page.getByRole('dialog');
+const confirmDialog = (page: Page) => page.getByRole('alertdialog');
 const more = (page: Page) => page.getByRole('button', { name: '추가 이용 안내' });
 
 test.beforeEach(async ({ context }) => {
@@ -104,7 +105,7 @@ test('analysis reaches the editor first and the 24-hour limit covers explanation
     .getByRole('textbox', { name: '영어 문장', exact: true })
     .fill(samples[0].sentence.join(' '));
   await page.getByRole('button', { name: '분석', exact: true }).click();
-  await dialog(page).getByRole('button', { name: '분석', exact: true }).click();
+  await confirmDialog(page).getByRole('button', { name: '분석', exact: true }).click();
   await expect(page).toHaveURL(/\/editor\/user\//);
   await expect(page.getByRole('region', { name: '구문 문장' })).toBeVisible();
   await expect(dialog(page)).toContainText('분석 횟수를 모두 사용했어요');
@@ -266,7 +267,7 @@ test('quota offer on the last AI analysis cancels the scheduled sharing banner',
     .getByRole('textbox', { name: '영어 문장', exact: true })
     .fill(samples[0].sentence.join(' '));
   await page.getByRole('button', { name: '분석', exact: true }).click();
-  await dialog(page).getByRole('button', { name: '분석', exact: true }).click();
+  await confirmDialog(page).getByRole('button', { name: '분석', exact: true }).click();
   await expect(page).toHaveURL(/\/editor\/user\//);
   await expect(page.getByRole('region', { name: '구문 문장' })).toBeVisible();
   await page.clock.fastForward(1500);
@@ -314,7 +315,7 @@ test('a visible sharing banner suppresses automatic quota offers while keeping m
     .getByRole('textbox', { name: '영어 문장', exact: true })
     .fill(samples[0].sentence.join(' '));
   await page.getByRole('button', { name: '분석', exact: true }).click();
-  await dialog(page).getByRole('button', { name: '분석', exact: true }).click();
+  await confirmDialog(page).getByRole('button', { name: '분석', exact: true }).click();
   await expect(page).toHaveURL(/\/editor\/user\//);
   // The editor schedules the banner after loading the analysis.
   await expect(page.getByRole('region', { name: '구문 문장' })).toContainText(
@@ -326,7 +327,7 @@ test('a visible sharing banner suppresses automatic quota offers while keeping m
 
   await page
     .getByRole('navigation', { name: '주 메뉴' })
-    .getByRole('link', { name: '문장', exact: true })
+    .getByRole('link', { name: '분석', exact: true })
     .click();
   await page.getByRole('button', { name: '랜덤 문장 생성' }).click();
   await page.getByRole('button', { name: '문장 3개 생성' }).click();

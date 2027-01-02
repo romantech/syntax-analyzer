@@ -3,7 +3,7 @@ import { Layout } from './layout';
 
 export function PageLoading() {
   return (
-    <Layout h="calc(100vh - 72px)" centerContent justifyContent="center">
+    <Layout minH={0} flexGrow={1} centerContent justifyContent="center">
       <ThreeDotsWave />
     </Layout>
   );

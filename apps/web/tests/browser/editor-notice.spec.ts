@@ -48,7 +48,7 @@ test('dismissing the editor notice persists across reloads and re-entry in each 
   await expect(noticeText).toBeHidden();
 
   const nav = page.getByRole('navigation', { name: '주 메뉴' });
-  await nav.getByRole('link', { name: '문장', exact: true }).click();
+  await nav.getByRole('link', { name: '분석', exact: true }).click();
   await expect(page).toHaveURL('/analyzer');
   await nav.getByRole('link', { name: '편집기', exact: true }).click();
   await expect(page).toHaveURL(SAMPLE_PATH);

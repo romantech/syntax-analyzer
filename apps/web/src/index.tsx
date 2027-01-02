@@ -2,9 +2,10 @@ import { ChakraProvider } from '@chakra-ui/react';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
+import { MotionConfig } from 'framer-motion';
 import { LucideProvider } from 'lucide-react';
-import { ThemeProvider } from 'next-themes';
-import { StrictMode, useLayoutEffect } from 'react';
+import { ThemeProvider, useTheme } from 'next-themes';
+import { StrictMode, useEffect, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 
@@ -91,6 +92,18 @@ function BootGuardCleanup() {
   return null;
 }
 
+function ThemeColorSync() {
+  const { resolvedTheme } = useTheme();
+
+  useEffect(() => {
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+    if (!themeColor) return;
+    themeColor.setAttribute('content', resolvedTheme === 'light' ? '#ffffff' : '#111111');
+  }, [resolvedTheme]);
+
+  return null;
+}
+
 createRoot(rootElement, {
   onCaughtError: analyticsEnabled
     ? (error) => trackException(error, true, { mechanism: 'react' })
@@ -107,13 +120,16 @@ createRoot(rootElement, {
         enableSystem={false}
         storageKey="chakra-ui-color-mode"
       >
-        <LucideProvider size={20} strokeWidth={1.75}>
-          <ConfiguredQueryProvider>
-            <ReactQueryDevtools initialIsOpen={false} position="bottom" />
-            <RouterProvider router={router} />
-          </ConfiguredQueryProvider>
-          <AppToaster />
-        </LucideProvider>
+        <ThemeColorSync />
+        <MotionConfig reducedMotion="user">
+          <LucideProvider size={20} strokeWidth={1.75}>
+            <ConfiguredQueryProvider>
+              <ReactQueryDevtools initialIsOpen={false} position="bottom" />
+              <RouterProvider router={router} />
+            </ConfiguredQueryProvider>
+            <AppToaster />
+          </LucideProvider>
+        </MotionConfig>
       </ThemeProvider>
     </ChakraProvider>
   </StrictMode>,

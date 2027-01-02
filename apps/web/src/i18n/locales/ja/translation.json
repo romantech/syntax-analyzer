@@ -54,8 +54,11 @@
     "delete": "削除",
     "edit": "編集",
     "errorHeading": "エラーが発生しました",
-    "genericError": "エラーが発生しました。",
-    "goBack": "戻る",
+    "genericError": "予期しない問題が発生しました。再試行するかホームへ戻ってください。",
+    "goHome": "ホームへ戻る",
+    "loading": "読み込み中",
+    "notFoundDescription": "お探しのページは存在しないか、移動した可能性があります。",
+    "notFoundHeading": "ページが見つかりません",
     "notifications": "通知",
     "reload": "再読み込み",
     "reloadError": "ページを読み込めませんでした。再読み込みしてください。",
@@ -227,7 +230,7 @@
     "scrollDown": "下へスクロール"
   },
   "nav": {
-    "analyzer": "英文",
+    "analyzer": "分析",
     "donate": "コーヒーをおごる",
     "editor": "編集",
     "github": "GitHub リポジトリ",
@@ -240,7 +243,9 @@
     "languageSuggestionSwitch": "日本語で見る",
     "main": "メインナビゲーション",
     "moreLinks": "その他のオプション",
-    "toggleTheme": "配色モードを切り替え"
+    "skipToContent": "メインコンテンツへスキップ",
+    "switchToDark": "ダークモードに切り替え",
+    "switchToLight": "ライトモードに切り替え"
   },
   "quotaPrompt": {
     "analysis": "分析回数の上限に達しました",

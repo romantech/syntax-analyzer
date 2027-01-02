@@ -1,6 +1,7 @@
 import { Box, Checkbox, Stack, Text } from '@chakra-ui/react';
-import { useId, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { usePrefersReducedMotion } from '@/base/hooks';
 import {
   readSharing,
   requiresTransferConsent,
@@ -12,21 +13,26 @@ import { TransferConsent } from './transfer-consent';
 
 interface SharingDialogProps {
   choice?: Sharing;
+  saveError?: string;
   onChange: (value: Sharing) => void;
   onClose: () => void;
-  onSave: (value: Sharing, transferAgreed: boolean) => void;
-  finalFocusEl: () => HTMLButtonElement | null;
+  onSave: (value: Sharing, transferAgreed: boolean) => boolean;
+  finalFocusEl: () => HTMLElement | null;
 }
 
 export function SharingDialog({
   choice,
+  saveError,
   onChange,
   onClose,
   onSave,
   finalFocusEl,
 }: SharingDialogProps) {
   const { t } = useTranslation();
+  const reducedMotion = usePrefersReducedMotion();
   const statsRef = useRef<HTMLInputElement>(null);
+  const transferRef = useRef<HTMLDivElement>(null);
+  const prevNeedsTransfer = useRef(false);
   const statsId = useId();
   const replayId = useId();
   const saved = useSyncExternalStore(subscribeToSharing, readSharing);
@@ -36,6 +42,26 @@ export function SharingDialog({
     setTransferAgreed(false);
     onChange(next);
   };
+
+  useEffect(() => {
+    if (choice && needsTransfer && !prevNeedsTransfer.current) {
+      transferRef.current?.scrollIntoView({
+        block: 'nearest',
+        behavior: reducedMotion ? 'auto' : 'smooth',
+      });
+    }
+    prevNeedsTransfer.current = Boolean(choice && needsTransfer);
+  }, [choice, needsTransfer, reducedMotion]);
+
+  const footerNotice = saveError ? (
+    <Text role="alert" fontSize="sm" color="fg.error" fontWeight="medium">
+      {saveError}
+    </Text>
+  ) : needsTransfer && !transferAgreed ? (
+    <Text fontSize="xs" color="teal.fg" fontWeight="medium">
+      {t('analytics.transferHint')}
+    </Text>
+  ) : undefined;
 
   return (
     <ConfirmModal
@@ -48,14 +74,9 @@ export function SharingDialog({
         onClose();
       }}
       headerContent={t('analytics.settings')}
+      footerNotice={footerNotice}
       bodyContent={
-        <Stack
-          gap={3}
-          fontSize="sm"
-          lineHeight="base"
-          wordBreak="normal"
-          css={{ '&:lang(ko)': { wordBreak: 'keep-all' } }}
-        >
+        <Stack gap={3} fontSize="sm" lineHeight="base">
           <Box>
             <Checkbox.Root
               colorPalette="teal"
@@ -69,20 +90,15 @@ export function SharingDialog({
               </Checkbox.Control>
               <Checkbox.Label fontWeight="semibold">{t('analytics.stats')}</Checkbox.Label>
             </Checkbox.Root>
-            <Stack id={statsId} gap={1} color="fg.muted">
-              {needsTransfer && !transferAgreed && (
-                <Text role="status" color="teal.fg">
-                  {t('analytics.transferHint')}
-                </Text>
-              )}
+            <Stack id={statsId} gap={1.5} ps={7} color="fg.muted">
               <Text>{t('analytics.purpose')}</Text>
               <Text>{t('analytics.statsRetention')}</Text>
-              <Text color="fg" mt={1}>
+              <Text color="fg" fontWeight="medium">
                 {t('quotaPrompt.limits')}
               </Text>
             </Stack>
           </Box>
-          <Box borderTopWidth="1px" pt={2}>
+          <Box borderTopWidth="1px" borderColor="border" pt={2.5}>
             <Checkbox.Root
               colorPalette="teal"
               minH="44px"
@@ -96,18 +112,19 @@ export function SharingDialog({
               </Checkbox.Control>
               <Checkbox.Label fontWeight="semibold">{t('analytics.replay')}</Checkbox.Label>
             </Checkbox.Root>
-            <Stack id={replayId} gap={1} color="fg.muted">
-              <Text>{t('analytics.replayRequiresStats')}</Text>
+            <Stack id={replayId} gap={1.5} ps={7} color="fg.muted">
+              {choice === 'off' && <Text>{t('analytics.replayRequiresStats')}</Text>}
               <Text>{t('analytics.masking')}</Text>
               <Text>{t('analytics.replayRetention')}</Text>
             </Stack>
           </Box>
           <TransferConsent
+            containerRef={transferRef}
             required={needsTransfer}
             checked={transferAgreed}
             onChange={setTransferAgreed}
           />
-          <Text color="fg.muted" fontSize="sm">
+          <Text color="fg.muted" fontSize="xs" lineHeight="base">
             {t('analytics.privacy')}
           </Text>
         </Stack>
@@ -115,8 +132,9 @@ export function SharingDialog({
       confirmLabel={choice === 'off' ? t('analytics.saveWithoutSharing') : t('common.save')}
       confirmDisabled={needsTransfer && !transferAgreed}
       onConfirm={() => {
-        if (choice) onSave(choice, transferAgreed);
-        setTransferAgreed(false);
+        if (choice && onSave(choice, transferAgreed)) {
+          setTransferAgreed(false);
+        }
       }}
     />
   );

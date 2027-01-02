@@ -2,15 +2,24 @@ import { Tooltip as ChakraTooltip, Portal } from '@chakra-ui/react';
 import type { ReactElement, ReactNode } from 'react';
 
 interface TooltipProps
-  extends Pick<ChakraTooltip.RootProps, 'disabled' | 'open' | 'openDelay' | 'positioning'> {
+  extends Pick<
+    ChakraTooltip.RootProps,
+    'closeOnPointerDown' | 'disabled' | 'open' | 'openDelay' | 'positioning'
+  > {
   label: ReactNode;
   children: ReactElement;
   contentProps?: ChakraTooltip.ContentProps;
 }
 
-export default function Tooltip({ label, children, contentProps, ...rootProps }: TooltipProps) {
+export default function Tooltip({
+  label,
+  children,
+  contentProps,
+  closeOnPointerDown = true,
+  ...rootProps
+}: TooltipProps) {
   return (
-    <ChakraTooltip.Root lazyMount {...rootProps}>
+    <ChakraTooltip.Root lazyMount closeOnPointerDown={closeOnPointerDown} {...rootProps}>
       <ChakraTooltip.Trigger asChild>{children}</ChakraTooltip.Trigger>
       <Portal>
         <ChakraTooltip.Positioner>

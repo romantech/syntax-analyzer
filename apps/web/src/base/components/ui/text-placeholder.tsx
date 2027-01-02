@@ -15,9 +15,9 @@ export default function TextPlaceholder({
 }: TextPlaceholderProps) {
   return (
     <Text display="flex" gap={2} alignItems="center" {...textProps}>
-      {startIcon && <Icon as={startIcon} />}
+      {startIcon && <Icon as={startIcon} aria-hidden />}
       {text}
-      {endIcon && <Icon as={endIcon} />}
+      {endIcon && <Icon as={endIcon} aria-hidden />}
     </Text>
   );
 }

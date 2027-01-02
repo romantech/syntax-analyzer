@@ -70,7 +70,7 @@ test('switching and stopping playback leaves the expanded word and highlight alo
   await expect.poll(count).toBe(3);
   await button('문장 듣기').click();
   await expect.poll(count).toBe(4);
-  await page.getByRole('link', { name: '문장', exact: true }).click();
+  await page.getByRole('link', { name: '분석', exact: true }).click();
   await expect(page).toHaveURL('/analyzer');
   const sentence = 'American en-US The idea that she proposed was innovative.';
   await expect

@@ -14,14 +14,17 @@ export default function LazyImage({
   placeholderSrc,
   ...aspectRatioProps
 }: LazyImageProps) {
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const [errorSrc, setErrorSrc] = useState<string | null>(null);
+  const isLoaded = loadedSrc === src;
+  const hasError = errorSrc === src;
 
   return (
     <AspectRatio
       position="relative"
       borderRadius="lg"
       overflow="hidden"
-      bg="gray.300"
+      bg="bg.muted"
       ratio={4 / 3}
       w="full"
       maxW={maxW}
@@ -35,22 +38,31 @@ export default function LazyImage({
           h="full"
           objectFit="cover"
           src={placeholderSrc}
-          alt=""
-          aria-hidden
+          alt={hasError ? alt : ''}
+          aria-hidden={!hasError || undefined}
         />
-        <Image
-          position="absolute"
-          inset={0}
-          w="full"
-          h="full"
-          objectFit="cover"
-          onLoad={() => setIsLoaded(true)}
-          src={src}
-          alt={alt}
-          opacity={isLoaded ? 1 : 0}
-          transition="opacity 0.7s ease-in-out"
-          loading="lazy"
-        />
+        {!hasError && (
+          <Image
+            ref={(img) => {
+              if (img?.complete && img.naturalWidth > 0 && loadedSrc !== src) {
+                setLoadedSrc(src);
+              }
+            }}
+            position="absolute"
+            inset={0}
+            w="full"
+            h="full"
+            objectFit="cover"
+            onLoad={() => setLoadedSrc(src)}
+            onError={() => setErrorSrc(src)}
+            src={src}
+            alt={alt}
+            opacity={isLoaded ? 1 : 0}
+            transition="opacity 0.7s ease-in-out"
+            _motionReduce={{ transition: 'none' }}
+            loading="lazy"
+          />
+        )}
       </Box>
     </AspectRatio>
   );

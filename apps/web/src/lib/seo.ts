@@ -31,7 +31,7 @@ export const OG_LOCALES: Record<Language, string> = {
 
 interface SeoTranslationBundle {
   analyzer: Pick<typeof ko.analyzer, 'title'>;
-  common: Pick<typeof ko.common, 'errorHeading' | 'goBack'>;
+  common: Pick<typeof ko.common, 'goHome' | 'notFoundHeading'>;
   generator: Pick<typeof ko.generator, 'heading'>;
   home: typeof ko.home;
   nav: Pick<typeof ko.nav, 'analyzer' | 'editor' | 'home' | 'languages' | 'main'>;

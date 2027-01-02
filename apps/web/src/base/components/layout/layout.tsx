@@ -1,4 +1,4 @@
-import { Container, type ContainerProps, VStack } from '@chakra-ui/react';
+import { Container, type ContainerProps, Link, VStack } from '@chakra-ui/react';
 import { type PropsWithChildren, type Ref, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { analyticsEnabled, readSharing, type Sharing, setSharing } from '@/lib/product-analytics';
@@ -12,18 +12,36 @@ import { SharingDialog } from './sharing-dialog';
 export function AppLayout({ children, fitViewport }: PropsWithChildren<{ fitViewport?: boolean }>) {
   const { t } = useTranslation();
   const [choice, setChoice] = useState<Sharing>();
+  const [sharingError, setSharingError] = useState<string>();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const settingsFallbackRef = useRef<() => HTMLElement | null>(() => null);
   const openSharing = (trigger: HTMLButtonElement | null) => {
     triggerRef.current = trigger;
+    setSharingError(undefined);
     setChoice(readSharing());
   };
-  const saveSharing = (value: Sharing, transferAgreed: boolean) => {
+  const closeSharing = () => {
+    setSharingError(undefined);
+    setChoice(undefined);
+  };
+  const changeSharing = (next: Sharing) => {
+    setSharingError(undefined);
+    setChoice(next);
+  };
+  const saveSharing = (value: Sharing, transferAgreed: boolean, { inlineError = false } = {}) => {
     if (setSharing(value, transferAgreed)) {
       showToast({ title: t('analytics.saved'), status: 'success' });
-    } else {
-      showToast({ title: t('analytics.storageError'), status: 'error' });
+      closeSharing();
+      return true;
     }
-    setChoice(undefined);
+    const message = t('analytics.storageError');
+    if (inlineError) setSharingError(message);
+    else showToast({ title: message, status: 'error' });
+    return false;
+  };
+  const resolveFinalFocus = (): HTMLElement | null => {
+    if (triggerRef.current?.isConnected) return triggerRef.current;
+    return settingsFallbackRef.current() ?? document.getElementById('main-content');
   };
 
   return (
@@ -38,30 +56,79 @@ export function AppLayout({ children, fitViewport }: PropsWithChildren<{ fitView
       }}
       gap={0}
     >
-      <Header onSettings={openSharing} />
-      {children}
+      <Link
+        href="#main-content"
+        srOnly
+        zIndex="skipNav"
+        bg="bg.overlayPanel"
+        color="fg"
+        borderColor="teal.accent"
+        borderRadius="md"
+        fontSize="sm"
+        fontWeight="semibold"
+        boxShadow="sm"
+        _focusVisible={{
+          position: 'fixed',
+          top: 2,
+          insetStart: 2,
+          width: 'auto',
+          height: 'auto',
+          margin: 0,
+          px: 4,
+          py: 2.5,
+          minH: '44px',
+          display: 'inline-flex',
+          alignItems: 'center',
+          overflow: 'visible',
+          clip: 'auto',
+          whiteSpace: 'nowrap',
+          borderWidth: '1px',
+        }}
+      >
+        {t('nav.skipToContent')}
+      </Link>
+      <Header
+        onSettings={openSharing}
+        onRegisterSettingsFallback={(resolver) => {
+          settingsFallbackRef.current = resolver;
+        }}
+      />
       <LanguageSuggestionBanner hidden={!!choice} />
       {analyticsEnabled && (
-        <>
-          <SharingBanner
-            fitViewport={fitViewport}
-            settingsOpen={!!choice}
-            onSettings={openSharing}
-            onDecline={() => saveSharing('off', false)}
-          />
-          <SharingDialog
-            choice={choice}
-            onChange={setChoice}
-            onClose={() => setChoice(undefined)}
-            onSave={saveSharing}
-            finalFocusEl={() => triggerRef.current}
-          />
-        </>
+        <SharingBanner
+          fitViewport={fitViewport}
+          settingsOpen={!!choice}
+          onSettings={openSharing}
+          onDecline={() => saveSharing('off', false)}
+        />
+      )}
+      {children}
+      {analyticsEnabled && (
+        <SharingDialog
+          choice={choice}
+          saveError={sharingError}
+          onChange={changeSharing}
+          onClose={closeSharing}
+          onSave={(value, transferAgreed) =>
+            saveSharing(value, transferAgreed, { inlineError: true })
+          }
+          finalFocusEl={resolveFinalFocus}
+        />
       )}
     </VStack>
   );
 }
 
 export function Layout(props: ContainerProps & { ref?: Ref<HTMLDivElement> }) {
-  return <Container as="main" maxW="8xl" flexGrow={1} {...props} />;
+  return (
+    <Container
+      as="main"
+      id="main-content"
+      tabIndex={-1}
+      _focus={{ outline: 'none' }}
+      maxW="8xl"
+      flexGrow={1}
+      {...props}
+    />
+  );
 }
