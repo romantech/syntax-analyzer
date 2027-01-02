@@ -202,7 +202,11 @@ export default function AnalysisForm({ defaultGeneratorOpen, onSentenceAdded }: 
           <Collapsible.Trigger asChild>
             <Button
               type="button"
+              maxW="full"
+              h="auto"
               minH={11}
+              whiteSpace="normal"
+              textAlign="start"
               variant="ghost"
               aria-label={t('generator.heading')}
               px={2}

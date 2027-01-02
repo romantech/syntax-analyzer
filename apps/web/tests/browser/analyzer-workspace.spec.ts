@@ -60,6 +60,27 @@ test('composer actions stay grouped across languages and narrow widths', async (
   }
 });
 
+test('the generator label fits the composer at 200% text size', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('syntax-analyzer-language', 'en'));
+  await page.goto('/analyzer');
+  const trigger = page.getByRole('button', { name: 'Random sentence generator', exact: true });
+  const input = page.getByRole('textbox', { name: 'English sentence', exact: true });
+  await expect(trigger).toBeVisible();
+  await page.addStyleTag({ content: 'html { font-size: 200% !important }' });
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    const [button, field] = await Promise.all([visibleBounds(trigger), visibleBounds(input)]);
+    expect(button.x).toBeGreaterThanOrEqual(field.x);
+    expect(button.x + button.width).toBeLessThanOrEqual(field.x + field.width + 1);
+    expect(
+      await trigger.evaluate(
+        (el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight,
+      ),
+    ).toBe(true);
+  }
+});
+
 test('generated sentences can be reviewed, saved without analysis, and reopened for tagging', async ({
   isMobile,
   page,
