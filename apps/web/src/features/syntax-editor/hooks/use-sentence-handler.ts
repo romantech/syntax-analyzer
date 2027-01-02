@@ -41,7 +41,7 @@ export const useSentenceHandler = (isTapMode: boolean) => {
   const selectedTag = useAtomValue(selectedTagAtom);
 
   const applySelectedTag = useSetAtom(applySelectedTagAtom);
-  const setSelectedRange = useSetAtom(selectedTokenRangeAtom);
+  const [selectedRange, setSelectedRange] = useAtom(selectedTokenRangeAtom);
   const setTaggingFeedback = useSetAtom(taggingFeedbackAtom);
 
   const [segment, updateSegment] = useAtom(updateSegmentHistoryAndIndexAtom);
@@ -102,15 +102,29 @@ export const useSentenceHandler = (isTapMode: boolean) => {
       if (!constituent) return;
       const id = Number(constituent.getAttribute(CONSTITUENT_DATA_ATTRS.ID));
       updateSegment(removeConstituent(segment, id));
-    } else if (isTapMode && selectedTag) {
+    } else if (selectedTag && (isTapMode || event.detail === 0)) {
       const index = getTokenIndex(target);
       if (index === null) return;
-      setSelectedRange((previous) => [previous?.[0] ?? index, index]);
+      if (!isTapMode && selectedRange) {
+        const start = selectedRange[0];
+        const sentence = event.currentTarget;
+        setSelectedRange(null);
+        applySelectedTag(Math.min(start, index), Math.max(start, index) + 1, 'drag');
+        // Adding a parent segment can remount the focused word.
+        requestAnimationFrame(() => {
+          sentence
+            .querySelector<HTMLElement>(`[${CONSTITUENT_DATA_ATTRS.INDEX}="${index}"]`)
+            ?.focus();
+        });
+        return;
+      }
+      setSelectedRange([selectedRange?.[0] ?? index, index]);
     }
   };
 
   const onMouseDown = (e: MouseEvent) => {
     if (!isTapMode && selectedTag && e.button === 0) {
+      setSelectedRange(null);
       mouseStartIndex.current = getTokenIndex(e.target);
       setTaggingFeedback(null);
     }

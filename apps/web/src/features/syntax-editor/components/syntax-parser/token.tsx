@@ -22,7 +22,7 @@ export default function Token({ token, index, isTapMode, ...textProps }: TokenPr
   const range = useAtomValue(selectedTokenRangeAtom);
   const selectedTag = useAtomValue(selectedTagAtom);
   const isDeleteMode = useAtomValue(deleteModeAtom);
-  const canSelect = isTapMode && !!selectedTag && !isDeleteMode;
+  const canSelect = !!selectedTag && !isDeleteMode;
   const isSelected =
     canSelect && range && index >= Math.min(...range) && index <= Math.max(...range);
   const showFeedback = !isTapMode && feedback?.interaction === 'drag' && feedback.end - 1 === index;
@@ -43,6 +43,7 @@ export default function Token({ token, index, isTapMode, ...textProps }: TokenPr
           zIndex={1}
           display={isTapMode ? 'inline-block' : undefined}
           minH={isTapMode ? '44px' : undefined}
+          _focusVisible={{ outlineOffset: '-2px' }}
           role={canSelect ? 'button' : undefined}
           lang={canSelect ? i18n.resolvedLanguage : undefined}
           tabIndex={canSelect ? 0 : undefined}
@@ -52,12 +53,12 @@ export default function Token({ token, index, isTapMode, ...textProps }: TokenPr
           color={isSelected ? 'teal.fg' : undefined}
           borderRadius="sm"
           onPointerDown={(event) => {
-            if (canSelect) event.currentTarget.focus({ preventScroll: true });
+            if (isTapMode && canSelect) event.currentTarget.focus({ preventScroll: true });
           }}
           onKeyDown={(event) => {
             if (canSelect && (event.key === 'Enter' || event.key === ' ')) {
               event.preventDefault();
-              event.currentTarget.click();
+              if (!event.repeat) event.currentTarget.click();
             }
           }}
           {...dataAttrs}

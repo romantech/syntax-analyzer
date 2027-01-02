@@ -162,7 +162,7 @@ A disciplined charcoal-and-teal palette designed to stay neutral behind the four
 ### Named Rules
 - **The Four-Tier Grammar Signal Rule.** Reserve red, blue, purple, and teal constituent hues strictly for the four grammatical levels (`token`, `token-group`, `phrase`, `clause`); never introduce decorative chromatic badges or competing highlights inside the editor canvas.
 - **The Quiet Chrome Rule.** Keep navigation, toolbars, cards, and inputs neutral charcoal or white with at most one teal primary action per view so the syntax diagram remains the single chromatic focal point.
-- **The Tinted Glass Pill Rule.** Constituent label surfaces always derive from `currentColor` (`10%` fill mixed with canvas background and `22%` border opacity) so each bracket and its pill remain optically fused in both themes.
+- **The Tinted Glass Pill Rule.** Constituent label surfaces always derive from `currentColor` (`8%` fill in light mode, `10%` in dark mode, `22%` border opacity) so each bracket and its pill remain optically fused in both themes.
 
 ## Typography
 
@@ -183,7 +183,7 @@ A disciplined charcoal-and-teal palette designed to stay neutral behind the four
 - **Primary page structures:**
   - **Home (`/`):** Full-viewport vertical snap showcase (`scroll-snap-type: y mandatory`) alternating text (`maxW: 400px` desktop) and preview visual (`maxW: 540px`) with `48px` (`gap: 12`) desktop separation.
   - **Analyzer (`/analyzer`):** Desktop 2-column grid (`minmax(0, 11fr) minmax(0, 9fr)`) placing the primary sentence composer (`h1`, a ghost generator trigger on the left and save/analyze actions on the right, with a collapsible bordered generator panel below on `bg.subtle`) on the left and the supporting quota card (`RemainingCounts`) + sentence list (`h2`) rail on the right; mobile stacks counter → composer → sentence list.
-  - **Editor (`/editor`):** Desktop 2-column grid (`minmax(0, 1fr) 25rem`, `gap: 20px`) separating the left syntax tree + AI explanation canvas from the right `400px` control panel and sentence list; mobile collapses into a single column with sticky top display controls and bottom tap-selection controls.
+  - **Editor (`/editor`):** Desktop 2-column grid (`minmax(0, 1fr) min(25rem, 44%)`, `gap: 20px`) separating the left syntax tree + AI explanation canvas from the right control panel (up to `25rem`) and sentence list; mobile collapses into a single column with sticky top display controls and bottom tap-selection controls. The toolbar scrolls internally when its content exceeds half the viewport height. At narrow widths, use the short clear-selection label and keep the full accessible name.
 - **Spacing rhythm:** 4px base grid (`4`, `8`, `12`, `16`, `20`, `32`, `48px`); vertical nesting step per constituent level is `2.2rem` desktop (`2.75rem` on touch/mobile).
 
 ## Elevation & Depth
@@ -218,8 +218,10 @@ Sticky top `<header>` bar (`backdrop-filter: blur(10px)`, `bg/80`, `1px` bottom 
 - `ElasticIndicator` tracks the active link using GPU-composited `transform` keyframes along asymmetric `250ms` leading (`cubic-bezier(0.2, 0.7, 0.35, 1)`) and trailing (`cubic-bezier(0.26, 0.48, 0.4, 1)`) curves over `gray.muted` (pill) or `teal.accent` (`2px` underline), disabled under `prefers-reduced-motion`.
 
 ### Overlays, Checkboxes & Notifications
-Centralized in `apps/web/src/theme.ts` slot recipes (`checkbox`, `dialog`, `menu`, `popover`, `tooltip`, `toast`) with `_motionReduce: { animation: 'none' }` / `transition: 'none'` and root `<MotionConfig reducedMotion="user">`.
+Centralized in `apps/web/src/theme.ts` slot recipes (`checkbox`, `dialog`, `drawer`, `menu`, `popover`, `tooltip`, `toast`) with `_motionReduce: { animation: 'none' }` / `transition: 'none'` and root `<MotionConfig reducedMotion="user">`.
 - **Overlays (`Dialog`, `Menu`, `Popover`, `Tooltip`):** Share `bg.overlayPanel`, `1px` `border`, `6px` (`md`) radius, and subtle `sm` shadow; menus use `cursor: pointer` and `teal.accent` radio indicators; confirmation popovers render header/footer as `div` elements to avoid leaking top-level ARIA landmarks.
+- **Editor drawers and switches:** Tag selection, sentence lists and image export open on `bg.overlayPanel` with rounded top corners and bottom safe-area padding. Drawers and dialogs skip entrance and exit animations under reduced motion. Medium switch tracks use `2.125rem` so the thumb stays inside the track as text scales.
+- **Editor focus:** Choosing a grammar tag by keyboard moves focus to the first word. Arrow keys navigate and Enter marks the endpoints. Escape clears a pending selection or dismisses tag help. With a word focused and no range, Escape exits tagging. On touch screens, the picker groups tags into three tabs. Done or choosing the same tag again exits tagging and restores descriptions and PNG export. ConfirmPopover returns focus to the action group when its trigger becomes disabled after save or reset.
 - **Checkboxes (`checkbox`):** Unchecked borders use `gray.500` (light) / `gray.400` (dark) for ≥3:1 WCAG 1.4.11 non-text contrast; checked state uses `teal.solid` / `teal.contrast` (`teal.accent` / `teal.950` in dark mode).
 - **Notifications (`AppToaster`):** Top-end docked below `<header>` on `bg.overlayPanel` with `1px` semantic border and icon (`teal` success / `red` error), inline centered close button (`44px` mobile hit target), localized region label, and `6s` default error duration (`3s` success), keeping mobile editor toolbars, desktop headings, and modal footers unobstructed; modal save failures render inline via `role="alert"`.
 - **Banners (`LanguageSuggestionBanner`, `SharingBanner`):** Both dock directly below `<header>` (`bg.overlayPanel`, `1px` bottom `border`); language suggestion keeps `44px` mobile switch and close hit targets, and the consent banner renders as a single horizontal bar on `md+` and a compact `maxH: 34dvh` strip on `fitViewport` mobile screens without overlapping primary controls.
@@ -239,7 +241,7 @@ Flat, border-anchored containers built on Chakra UI v3 slot recipes.
 
 ### Signature Component: Hierarchical Syntax Constituent Bracket & Pill
 The defining visual primitive of Syntax Analyzer, rendering nested grammatical structure beneath English tokens.
-- **Anatomy:** A `2px` dashed U-shaped connector (`token-group`) drops to the nesting level's baseline (`--constituent-height` per level), centered on a floating `constituent-labels` pill (`8px` radius, `10%` `currentColor` tint over `bg`, `22%` `currentColor` border).
+- **Anatomy:** A `2px` dashed U-shaped connector (`token-group`) drops to the nesting level's baseline (`--constituent-height` per level), centered on a floating `constituent-labels` pill (`8px` radius, `8%` light or `10%` dark `currentColor` tint over `bg`, `22%` `currentColor` border).
 - **Interactive states:** Expandable tags render a `14px` chevron rotating `180deg` over `160ms ease-out`; split disclosure pills allow separate tag-info and expand targets; `:focus-visible` draws `2px solid currentColor` inset `-2px`.
 - **Responsive touch adaptation:** Below `62em` or on coarse pointers, pill hit areas scale from `32px` to `44px` (`--constituent-label-surface-inset: 8px`) and vertical level spacing expands to `2.75rem`.
 

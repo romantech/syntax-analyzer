@@ -160,6 +160,11 @@ test('exports analysis image with theme, wrapping, and translation options', asy
   await expect(region.getByText(translation)).toBeVisible();
 
   const { dialog, canvas } = await openExportOverlay(page);
+  await expect(dialog).toHaveCSS('animation-name', 'none');
+  if (isMobile) {
+    const option = dialog.getByText('라이트', { exact: true }).locator('..');
+    expect((await option.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
   const initial = await readCanvasSnapshot(canvas);
   // High-DPI Retina export (@3x default) renders > 1500px wide for readable study cards.
   expect(initial.width).toBeGreaterThanOrEqual(1500);

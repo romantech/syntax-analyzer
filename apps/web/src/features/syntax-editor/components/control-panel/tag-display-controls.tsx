@@ -48,11 +48,13 @@ export default function TagDisplayControls({
   const [showTagDescriptions, setShowTagDescriptions] = useAtom(tagInfoModeAtom);
 
   return (
-    <Flex align="start" gap={2}>
+    <Flex align="start" gap={2} wrap="wrap">
       <Flex
         align="center"
         wrap="wrap"
-        minW={0}
+        flex={isTapMode ? '1 1 min-content' : undefined}
+        minW={isTapMode ? 'min-content' : 0}
+        maxW="full"
         columnGap={isTapMode ? 2 : 4}
         rowGap={isTapMode ? 0 : 1}
       >

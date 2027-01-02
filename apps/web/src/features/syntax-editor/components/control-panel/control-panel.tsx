@@ -1,4 +1,5 @@
 import { Card, HStack, Separator, Skeleton, VStack } from '@chakra-ui/react';
+import { useTranslation } from 'react-i18next';
 
 import { useIsMounted } from '@/base';
 import {
@@ -12,20 +13,24 @@ import {
 import TagDisplayControls from './tag-display-controls';
 
 export function EditorActions({ id, isTapMode = false }: { id?: string; isTapMode?: boolean }) {
+  const { t } = useTranslation();
   return (
     <HStack
       id={id}
+      role="group"
+      tabIndex={-1}
+      aria-label={t('editor.taggingTools')}
       justify="start"
       minW={isTapMode ? 0 : undefined}
       gap={isTapMode ? 'var(--editor-action-gap, var(--chakra-spacing-2))' : undefined}
-      flexWrap={isTapMode ? 'wrap' : undefined}
-      overflow={isTapMode ? undefined : 'auto hidden'}
+      flexWrap="wrap"
       p={isTapMode ? undefined : '4px'}
       m={isTapMode ? undefined : '-4px'}
       css={{
         '& button': {
-          minW: isTapMode ? 'max(44px, 2.5rem)' : 10,
-          minH: isTapMode ? 'max(44px, 2.5rem)' : 10,
+          boxSize: isTapMode ? '44px' : 'clamp(40px, 2.5rem, 64px)',
+          minW: 0,
+          px: 0,
           _icon: { fontSize: 'inherit', boxSize: '1em' },
         },
       }}

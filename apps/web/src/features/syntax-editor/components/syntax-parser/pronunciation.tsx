@@ -240,6 +240,7 @@ export function PronunciationButton({ text, word = false }: { text: string; word
       onClick={() => playback.toggle(id, text)}
       css={{
         '--pronunciation-accent': 'colors.teal.accent',
+        '@media (pointer: coarse)': { minH: '44px' },
         '@media (hover: hover) and (pointer: fine)': {
           '&:hover': { bg: playing ? TINT_PLAYING_HOVER : TINT_HOVER },
         },
