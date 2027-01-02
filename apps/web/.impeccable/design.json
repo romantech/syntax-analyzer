@@ -383,7 +383,7 @@
       "name": "Navigation Pill Bar",
       "kind": "nav",
       "refersTo": "nav-pill-active",
-      "description": "Sticky frosted-glass header with 1px bottom border, teal app icon and uppercase Pretendard ExtraBold wordmark on md+ screens, and active muted pill indicator.",
+      "description": "Sticky frosted-glass header with 1px bottom border, teal app icon and uppercase Pretendard ExtraBold wordmark on md+ screens, and active muted pill indicator. Below md, show the icon alone when navigation and actions retain an 8px gap.",
       "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a class=\"ds-nav-link\" href=\"#\">홈</a><a class=\"ds-nav-link ds-nav-active\" href=\"#\" aria-current=\"page\">분석</a><a class=\"ds-nav-link\" href=\"#\">편집기</a></nav>",
       "css": ".ds-nav { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(17, 17, 17, 0.85); border-bottom: 1px solid #363739; font-family: \"Pretendard Variable\", system-ui, sans-serif; } .ds-nav-link { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 8px 16px; border-radius: 12px; color: #a1a1aa; font-size: 1rem; font-weight: 600; text-decoration: none; transition: color 300ms ease, background-color 160ms ease-out; } .ds-nav-link:hover { color: #fafafa; } .ds-nav-link:focus-visible { outline: 2px solid #71717a; outline-offset: 2px; } .ds-nav-active { background: #27272a; color: #fafafa; }"
     },
