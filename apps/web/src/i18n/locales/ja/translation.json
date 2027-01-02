@@ -53,7 +53,7 @@
     "serverError": "サーバーエラーで英文を分析できませんでした。しばらくしてからもう一度「分析」を押してください。",
     "success": "英文の分析が完了しました",
     "title": "英文を分析",
-    "tokenLimitHint_other": "analyzer.tokenLimitHint"
+    "tokenLimitHint_other": "単語と句読点が{{count}}個あります。AI分析は{{limit}}個までですが、「リストに追加」で手動タグ付けはできます。"
   },
   "common": {
     "cancel": "キャンセル",

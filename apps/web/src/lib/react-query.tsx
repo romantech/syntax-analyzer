@@ -6,6 +6,7 @@ import {
   QueryClientProvider,
   type QueryKey,
 } from '@tanstack/react-query';
+import { isCancel } from 'axios';
 import type { PropsWithChildren } from 'react';
 
 import i18n from '@/i18n';
@@ -46,8 +47,8 @@ export const ConfiguredQueryProvider = ({ children }: PropsWithChildren) => {
   const queryClient = new QueryClient({
     defaultOptions,
     mutationCache: new MutationCache({
-      onError: (_error, _variables, _context, mutation) => {
-        if (!mutation.meta?.suppressErrorToast) showErrorToast();
+      onError: (error, _variables, _context, mutation) => {
+        if (!mutation.meta?.suppressErrorToast && !isCancel(error)) showErrorToast();
       },
       onSuccess: (_data, _variables, _context, mutation) => {
         const { invalidateQueries = [] } = mutation.meta ?? {};

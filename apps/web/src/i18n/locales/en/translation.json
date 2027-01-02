@@ -53,8 +53,8 @@
     "serverError": "A server error prevented the analysis. Select Analyze again in a moment.",
     "success": "Sentence analyzed",
     "title": "Analyze an English sentence",
-    "tokenLimitHint_one": "analyzer.tokenLimitHint",
-    "tokenLimitHint_other": "analyzer.tokenLimitHint"
+    "tokenLimitHint_one": "This sentence has {{count}} word or punctuation mark. AI analysis supports up to {{limit}}, but you can still use Add to list for manual tagging.",
+    "tokenLimitHint_other": "This sentence has {{count}} words and punctuation marks. AI analysis supports up to {{limit}}, but you can still use Add to list for manual tagging."
   },
   "common": {
     "cancel": "Cancel",

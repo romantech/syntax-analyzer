@@ -53,7 +53,7 @@
     "serverError": "服务器出错，未能分析句子。请稍后再次点击“分析”。",
     "success": "句子分析完成",
     "title": "分析英语句子",
-    "tokenLimitHint_other": "analyzer.tokenLimitHint"
+    "tokenLimitHint_other": "当前共有 {{count}} 个单词和标点。AI 分析最多支持 {{limit}} 个，但仍可使用“添加到列表”手动标注。"
   },
   "common": {
     "cancel": "取消",

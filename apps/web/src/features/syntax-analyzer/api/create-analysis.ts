@@ -10,11 +10,11 @@ export type CreateAnalysisPayload = {
   sentence: string[];
 };
 
-let activeAnalysisController: AbortController | null = null;
+const activeAnalysisControllers = new Set<AbortController>();
 
 export const createAnalysis = async ({ sentence }: CreateAnalysisPayload) => {
   const controller = new AbortController();
-  activeAnalysisController = controller;
+  activeAnalysisControllers.add(controller);
   try {
     // Keep the request compatible with API deployments that still require a model key.
     const { data } = await axios.post<CreateAnalysisResponse>(
@@ -24,16 +24,19 @@ export const createAnalysis = async ({ sentence }: CreateAnalysisPayload) => {
     );
     return data;
   } finally {
-    if (activeAnalysisController === controller) activeAnalysisController = null;
+    activeAnalysisControllers.delete(controller);
   }
 };
 
 export const cancelPendingAnalysis = (queryClient: QueryClient) => {
-  activeAnalysisController?.abort();
-  activeAnalysisController = null;
+  for (const controller of activeAnalysisControllers) controller.abort();
+  activeAnalysisControllers.clear();
   const cache = queryClient.getMutationCache();
-  for (const mutation of cache.findAll({ mutationKey: CREATE_ANALYSIS_BASE_KEY, exact: true })) {
-    if (mutation.state.status === 'pending') cache.remove(mutation);
+  for (const mutation of cache.findAll({
+    mutationKey: CREATE_ANALYSIS_BASE_KEY,
+    status: 'pending',
+  })) {
+    cache.remove(mutation);
   }
 };
 

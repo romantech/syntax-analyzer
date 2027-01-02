@@ -1101,6 +1101,57 @@ test('offline queued analysis can be canceled without sending on reconnect', asy
   expect(requests).toEqual([]);
 });
 
+test('offline analysis queued in the editor can also be canceled from the analyzer', async ({
+  page,
+  context,
+}) => {
+  const requests: string[] = [];
+  await page.addInitScript(() => {
+    localStorage.setItem('syntax-analyzer-language', 'en');
+    localStorage.setItem(
+      'userAnalysisList',
+      JSON.stringify([
+        {
+          id: 'offline-editor-1',
+          source: 'user',
+          sentence: ['The', 'fox', 'left', '.'],
+          createdAt: '2026-12-01T00:00:00.000Z',
+          rootSegment: { id: 1, begin: 0, end: 4, constituents: [], children: [] },
+          isAnalyzedByGPT: false,
+        },
+      ]),
+    );
+  });
+  await page.route('**/api/analyzer/remaining-counts', (route) =>
+    route.fulfill({ json: { analysis: 7, random_sentence: 20 } }),
+  );
+  await page.route('**/api/analyzer', (route) => {
+    requests.push(route.request().method());
+    return route.fulfill({ json: { ...editorSamples[0], source: 'user', isAnalyzedByGPT: true } });
+  });
+
+  await page.goto('/editor/user/offline-editor-1');
+  const analyzeInEditor = page.getByRole('button', { name: 'Analyze with AI', exact: true });
+  await expect(analyzeInEditor).toBeEnabled();
+  await context.setOffline(true);
+  await analyzeInEditor.click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Analyze', exact: true }).click();
+
+  await page
+    .getByRole('navigation', { name: 'Main navigation' })
+    .getByRole('link', { name: 'Analyze', exact: true })
+    .click();
+  const waiting = page.getByRole('status').filter({ hasText: 'You’re offline' });
+  await expect(waiting).toBeVisible();
+  await waiting.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(waiting).toBeHidden();
+  await expect(page.getByRole('textbox', { name: 'English sentence', exact: true })).toBeVisible();
+
+  await context.setOffline(false);
+  await page.waitForTimeout(200);
+  expect(requests).toEqual([]);
+});
+
 test('pasted typographic punctuation and empty validation errors behave predictably', async ({
   page,
 }) => {
@@ -1110,13 +1161,22 @@ test('pasted typographic punctuation and empty validation errors behave predicta
   );
   await page.goto('/analyzer?generate=1');
 
+  const input = page.getByRole('textbox', { name: 'English sentence', exact: true });
+  await input.fill('go '.repeat(49).trim());
+  await expect(
+    page.getByText(
+      'This sentence has 50 words and punctuation marks. AI analysis supports up to 48, but you can still use Add to list for manual tagging.',
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await input.fill('');
+
   await page.getByRole('button', { name: 'Analyze', exact: true }).click();
   await expect(page.getByText('Enter an English sentence', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Add topic', exact: true }).click();
   await expect(page.getByText('Enter an English keyword', { exact: true })).toBeVisible();
 
-  const input = page.getByRole('textbox', { name: 'English sentence', exact: true });
   await input.fill('“Don’t\nstop”—she said…');
   await page.getByRole('button', { name: 'Add to list', exact: true }).click();
   await expect(page.getByRole('tab', { name: 'My sentences' })).toHaveAttribute(
