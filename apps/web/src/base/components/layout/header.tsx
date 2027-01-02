@@ -143,8 +143,8 @@ export function Header({
         row.getBoundingClientRect().width -
         nav.getBoundingClientRect().width -
         actions.getBoundingClientRect().width;
-      // 28px icon, 4px on either side and at least 8px before the actions.
-      setShowMobileIcon(remaining >= 28 + 2 * 4 + 8);
+      // 28px icon, 4px before it, 8px before Home and at least 8px before the actions.
+      setShowMobileIcon(remaining >= 28 + 4 + 8 + 8);
     };
     update();
     const observer = new ResizeObserver(update);
@@ -231,7 +231,7 @@ export function Header({
             alt=""
             boxSize="28px"
             ms="4px"
-            me={{ base: '4px', sm: 0 }}
+            me={{ base: '8px', sm: '4px' }}
             hideFrom="md"
           />
         )}
