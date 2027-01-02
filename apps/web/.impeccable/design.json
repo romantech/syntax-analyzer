@@ -427,7 +427,7 @@
       },
       {
         "name": "The Tinted Glass Pill Rule",
-        "body": "Constituent label surfaces always derive from `currentColor` (`10%` fill mixed with canvas background and `22%` border opacity) so each bracket and its pill remain optically fused in both themes.",
+        "body": "Constituent label surfaces always derive from `currentColor` (`8%` fill in light mode, `10%` in dark mode, `22%` border opacity) so each bracket and its pill remain optically fused in both themes.",
         "section": "colors"
       },
       {
@@ -440,7 +440,9 @@
       "Do use the four semantic constituent colors (`red`, `blue`, `purple`, `teal`) strictly for `token`, `token-group`, `phrase`, and `clause` levels respectively.",
       "Do verify both dark (`html.dark`, default) and light (`html.light`) modes using Chakra UI semantic tokens (`bg`, `bg.subtle`, `bg.overlayPanel`, `fg`, `fg.muted`, `border`, `teal.accent`).",
       "Do maintain `44px` minimum hit targets on mobile and coarse-pointer interactive controls (header links, menu items, tag buttons, constituent disclosure pills).",
-      "Do honor `prefers-reduced-motion` on every new transition, animation, or smooth scroll behavior.",
+      "Do honor `prefers-reduced-motion` on every new transition, animation, or smooth scroll behavior. Disable drawer and dialog animations in this mode.",
+      "Do use a `2.125rem` track for medium switches so the thumb fits at larger text sizes.",
+      "Do let Escape dismiss tag help and return focus to the action group when saving or resetting disables its trigger.",
       "Do keep `word-break: keep-all` on Korean constituent pills and rely on locale-aware `--app-font-family` switching for `ja` and `zh-Hans`.",
       "Do use `tabular-nums` for dynamic counters such as sentence character counts and remaining analysis quotas."
     ],

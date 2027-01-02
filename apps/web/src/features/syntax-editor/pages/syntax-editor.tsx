@@ -140,7 +140,7 @@ export default function SyntaxEditor() {
       )}
       <Grid
         ref={editorGridRef}
-        templateColumns={isTapMode ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 25rem'}
+        templateColumns={isTapMode ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) min(25rem, 44%)'}
         templateRows={templateRows}
         flex={1}
         alignContent="start"
@@ -182,7 +182,16 @@ export default function SyntaxEditor() {
           </TagDisplayControls>
         ) : (
           <>
-            <TagListAccordion minW={0} />
+            <TagListAccordion
+              minW={0}
+              onKeyboardSelect={() => {
+                requestAnimationFrame(() =>
+                  sentenceRegionRef.current
+                    ?.querySelector<HTMLElement>('[data-token-index="0"]')
+                    ?.focus(),
+                );
+              }}
+            />
             <Stack
               gridColumn={2}
               gridRow={showNotice ? '2 / span 2' : '1 / span 2'}

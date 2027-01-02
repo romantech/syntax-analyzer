@@ -86,6 +86,23 @@ test('pointer mode and tap mode dismissal states stay independent', async ({ pag
   await expect(tapNotice).toBeHidden();
 });
 
+test('the expanded tag list leaves the sentence visible on a small desktop', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Desktop two-column layout');
+  await setLanguage(page, 'en');
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto(SAMPLE_PATH);
+  await expect(page.getByRole('button', { name: /^General/ })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  const region = page.getByRole('region', { name: 'Sentence structure' });
+  await expect(region.getByText('Global', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(region.getByText('Subject', { exact: true }).first()).toBeInViewport({ ratio: 1 });
+});
+
 test('dismissing the notice keeps desktop columns top-aligned', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Desktop two-column layout');
   await setLanguage(page, 'ko');
@@ -214,7 +231,7 @@ test('korean tap instructions and status prompts use consistent polite wording',
 
   // The dev-only Jotai toggle overlaps the first toolbar button at this viewport.
   await toolbar.getByRole('button', { name: '태그 삭제', exact: true }).press('Enter');
-  await expect(status).toHaveText('지울 태그의 약어를 탭해 주세요.');
+  await expect(status).toHaveText('삭제할 태그를 탭해 주세요.');
 });
 
 test('close button exposes a localized accessible label in all supported languages', async ({

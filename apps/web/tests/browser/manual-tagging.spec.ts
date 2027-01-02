@@ -6,6 +6,53 @@ async function openSample(page: Page) {
   return page.getByRole('region', { name: 'Sentence structure' });
 }
 
+test('keyboard users can dismiss tag help, cancel a range and apply nested tags', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Desktop keyboard selection');
+  const region = await openSample(page);
+  const subject = page
+    .getByRole('region', { name: /^General/ })
+    .getByRole('button', { name: 'Subject', exact: true });
+  await subject.hover();
+  await expect(page.getByRole('tooltip')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toBeHidden();
+  await subject.press('Enter');
+  const first = region.getByRole('button', { name: 'Word 1: Global' });
+  const second = region.getByRole('button', { name: 'Word 2: warming' });
+  const third = region.getByRole('button', { name: 'Word 3: is' });
+  const subjects = region.locator('[data-constituent-label="subject"]');
+  await expect(first).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(first).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('ArrowRight');
+  await expect(second).toBeFocused();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('ArrowRight');
+  await expect(third).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert')).toHaveText('Phrases and clauses cannot cross');
+  await expect(subjects).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
+  await third.press('Enter');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  await expect(subjects).toHaveCount(2);
+  await expect(first).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(subjects).toHaveCount(3);
+  await expect(first).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(subject).toHaveAttribute('aria-pressed', 'false');
+  await expect(region.getByRole('button', { name: 'Save as image' })).toBeEnabled();
+});
+
 test('a duplicate drag shows feedback and leaves tags and undo history unchanged', async ({
   page,
   isMobile,
@@ -75,6 +122,29 @@ test('a duplicate drag shows feedback and leaves tags and undo history unchanged
   await expect(containedArticle).toBeVisible();
 });
 
+test('touch users can reach all categories and finish tagging without applying a tag', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'Mobile tap interaction');
+  const region = await openSample(page);
+  const picker = page.getByRole('button', { name: /^Choose a tag/ });
+  const dialog = page.getByRole('dialog', { name: 'Choose a tag' });
+  const subject = dialog.getByRole('button', { name: 'Subject', exact: true });
+  const exportButton = region.getByRole('button', { name: 'Save as image' });
+  await picker.tap();
+  await expect(dialog.getByRole('tab', { name: 'Clauses' })).toBeInViewport({ ratio: 1 });
+  await subject.tap();
+  await expect(exportButton).toBeDisabled();
+  await page.getByRole('button', { name: 'Done', exact: true }).tap();
+  await expect(exportButton).toBeEnabled();
+  await picker.tap();
+  await subject.tap();
+  await picker.tap();
+  await subject.tap();
+  await expect(exportButton).toBeEnabled();
+});
+
 test('tap picker disables tags on the current range and re-enables them after deletion', async ({
   page,
   isMobile,
@@ -98,6 +168,9 @@ test('tap picker disables tags on the current range and re-enables them after de
   await subject.tap();
   await selectRange();
   await expect(apply).toBeDisabled();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'This tag is already applied' }),
+  ).toBeVisible();
   await picker.tap();
   await expect(subject).toBeDisabled();
   await expect(verb).toBeEnabled();

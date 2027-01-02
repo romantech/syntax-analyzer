@@ -67,6 +67,8 @@ interface ExportImageControlProps {
 }
 
 const SEGMENT_GROUP_STYLES = {
+  minW: 0,
+  maxW: 'full',
   p: '3px',
   gap: '2px',
   borderRadius: 'lg',
@@ -93,6 +95,10 @@ const SEGMENT_ITEM_STYLES = {
   color: 'fg.muted',
   transitionProperty: 'color',
   transitionDuration: '140ms',
+  _motionReduce: { transition: 'none' },
+  minW: 0,
+  overflowWrap: 'anywhere',
+  whiteSpace: 'normal',
   _before: { display: 'none' },
   _hover: { color: 'fg' },
   _checked: {
@@ -126,7 +132,7 @@ function ExportOptionGroup<T extends string>({
 }) {
   const labelId = useId();
   return (
-    <Stack gap={1.5}>
+    <Stack gap={1.5} minW={0} maxW="full">
       <Text id={labelId} fontSize="xs" fontWeight="semibold" color="fg.muted">
         {label}
       </Text>
@@ -140,12 +146,14 @@ function ExportOptionGroup<T extends string>({
         }}
         {...SEGMENT_GROUP_STYLES}
       >
-        <SegmentGroup.Indicator />
+        <SegmentGroup.Indicator _motionReduce={{ transition: 'none!' }} />
         {options.map(({ value, label, icon }) => (
           <SegmentGroup.Item
             key={value}
             value={value}
-            h={isTapMode ? 9 : 8}
+            h="auto"
+            minH={isTapMode ? 11 : 8}
+            py={1}
             {...SEGMENT_ITEM_STYLES}
             px={options.length === 3 ? 2 : 3}
           >
@@ -313,7 +321,7 @@ export default function ExportImageControl({
     <Stack gap={4}>
       <Stack gap={2}>
         <Box
-          bg={{ base: 'gray.100', _dark: '#18181b' }}
+          bg={{ base: 'gray.100', _dark: 'bg.panel' }}
           borderWidth="1px"
           borderColor="border"
           borderRadius="lg"
@@ -331,7 +339,7 @@ export default function ExportImageControl({
                 maxWidth: '100%',
                 height: 'auto',
                 display: 'block',
-                borderRadius: '10px',
+                borderRadius: 'var(--chakra-radii-md)',
               }}
             />
           </Flex>
@@ -419,6 +427,11 @@ export default function ExportImageControl({
         '& > button': {
           flex: { base: '1 0 auto', sm: '0 0 auto' },
           minH: isTapMode ? '44px' : 10,
+          maxW: 'full',
+          h: 'auto',
+          py: 2,
+          whiteSpace: 'normal',
+          overflowWrap: 'anywhere',
         },
       }}
     >

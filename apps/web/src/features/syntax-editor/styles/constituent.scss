@@ -46,7 +46,12 @@ $token-initial-pos-factor: 1; // 첫번째 토큰과 글자 사이 간격 (낮�
       border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
       border-radius: 0.5rem;
       background-color: color-mix(in srgb, currentColor 10%, var(--chakra-colors-bg));
+
       pointer-events: none;
+
+      :root.light & {
+        background-color: color-mix(in srgb, currentColor 8%, var(--chakra-colors-bg));
+      }
     }
   }
 }

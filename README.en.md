@@ -75,6 +75,8 @@ The diagram below shows how the segments for `Global warming is a significant is
 
 ## Tagging Rules
 
+On desktop, choosing a tag with the keyboard moves focus to the first word. Use the left and right arrows to move. Press Enter on the first and last words of a range, or twice on one word. Esc clears the selection. On touch screens, clear the range and tap Done, or choose the same tag again to finish tagging. Saved sample edits last until you reload the current tab.
+
 Constituents are generally tagged in whole words. Two rules preserve the sentence’s hierarchical structure.
 
 - **No duplicate tags:** You cannot apply the same tag to the same range more than once.

@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode } from 'react';
 interface TooltipProps
   extends Pick<
     ChakraTooltip.RootProps,
-    'closeOnPointerDown' | 'disabled' | 'open' | 'openDelay' | 'positioning'
+    'closeOnPointerDown' | 'disabled' | 'interactive' | 'open' | 'openDelay' | 'positioning'
   > {
   label: ReactNode;
   children: ReactElement;

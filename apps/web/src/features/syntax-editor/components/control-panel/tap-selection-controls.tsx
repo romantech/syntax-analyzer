@@ -147,6 +147,8 @@ export default function TapSelectionControls({
           range: begin + 1 === end ? String(end) : `${begin + 1}–${end}`,
         })
       : null;
+  const isDuplicate = !!selectedTag && appliedTags.includes(selectedTag.label);
+  const canFinish = !!selectedTag && !range;
   const hasStatusMessage = isDeleteMode || !!selectedTag;
   const focusSentence = () => sentenceRegionRef.current?.focus({ preventScroll: true });
   const cancelRange = () => {
@@ -179,6 +181,9 @@ export default function TapSelectionControls({
         bottom={0}
         zIndex="sticky"
         flexShrink={0}
+        maxH="50dvh"
+        overflowY="auto"
+        overscrollBehavior="contain"
         mx={-4}
         px={isCollapsed ? 0 : 4}
         pt={isCollapsed ? 0 : 3}
@@ -192,7 +197,7 @@ export default function TapSelectionControls({
         borderTopWidth="1px"
         borderColor="border"
         boxShadow={{ base: '0 -1px 8px rgb(0 0 0 / 0.06)', _dark: 'none' }}
-        css={{ containerType: 'inline-size' }}
+        css={{ containerType: 'inline-size', '& > *': { flexShrink: 0 } }}
         onKeyDown={(event) => {
           if (event.key === 'Escape' && range && !open) cancelRange();
         }}
@@ -211,7 +216,7 @@ export default function TapSelectionControls({
               {selectedTag &&
                 (rangeLabel ? (
                   <>
-                    {rangeLabel} ·{' '}
+                    {isDuplicate ? t('editor.duplicateTag') : rangeLabel} ·{' '}
                     <span
                       lang="en"
                       data-ph-mask={selectedAnalysis?.source === 'user' ? '' : undefined}
@@ -240,6 +245,9 @@ export default function TapSelectionControls({
             <HStack
               gap={2}
               css={{
+                '@container (max-width: 24rem)': {
+                  '& > button': { px: 2, fontSize: 'sm' },
+                },
                 '@container (max-width: 17.5rem)': {
                   flexWrap: 'wrap',
                   '& > :first-of-type': { flex: '1 1 100%' },
@@ -261,9 +269,7 @@ export default function TapSelectionControls({
                   ref={triggerRef}
                 >
                   <Text as="span" truncate>
-                    {selectedTag
-                      ? `${tagName} · ${selectedTag.abbreviation}`
-                      : t('editor.chooseTag')}
+                    {tagName ?? t('editor.chooseTag')}
                   </Text>
                   <Icon as={ChevronUp} boxSize={4} flexShrink={0} aria-hidden />
                 </Button>
@@ -272,7 +278,9 @@ export default function TapSelectionControls({
                 minH="max(44px, 2.5rem)"
                 px={3}
                 maxW="full"
-                disabled={!range || !selectedTag || appliedTags.includes(selectedTag.label)}
+                colorPalette={range ? 'teal' : 'gray'}
+                variant={range ? 'solid' : 'surface'}
+                disabled={!range || !selectedTag || isDuplicate}
                 onClick={() => {
                   applyTag(begin, end, 'tap');
                   focusSentence();
@@ -284,11 +292,25 @@ export default function TapSelectionControls({
                 minH="max(44px, 2.5rem)"
                 px={3}
                 maxW="full"
+                minW="44px"
                 variant="subtle"
-                disabled={!range}
-                onClick={cancelRange}
+                aria-label={canFinish ? undefined : t('editor.clearSelection')}
+                disabled={!range && !canFinish}
+                onClick={() => {
+                  if (canFinish) setSelectedTag(null);
+                  cancelRange();
+                }}
               >
-                {t('editor.clearSelection')}
+                <Box as="span" css={{ '@container (max-width: 24rem)': { display: 'none' } }}>
+                  {canFinish ? t('editor.finishTagging') : t('editor.clearSelection')}
+                </Box>
+                <Box
+                  as="span"
+                  display="none"
+                  css={{ '@container (max-width: 24rem)': { display: 'block' } }}
+                >
+                  {canFinish ? t('editor.finishTagging') : t('editor.clearSelectionShort')}
+                </Box>
               </Button>
             </HStack>
           </Stack>
@@ -296,12 +318,12 @@ export default function TapSelectionControls({
         <HStack
           justify="space-between"
           align={isCollapsed ? 'center' : 'end'}
-          minH={isCollapsed ? undefined : 'max(44px, 2.5rem)'}
+          minH={isCollapsed ? undefined : '44px'}
           gap={isCollapsed ? 0 : 'var(--editor-action-gap)'}
           css={{
             '--editor-action-gap': 'var(--chakra-spacing-2)',
             '@container (max-width: 19.5rem)': {
-              '--editor-action-gap': 'var(--chakra-spacing-1)',
+              '--editor-action-gap': '4px',
             },
           }}
         >
@@ -314,9 +336,9 @@ export default function TapSelectionControls({
             <Button
               variant="ghost"
               w={isCollapsed ? 'full' : undefined}
-              minW={isCollapsed ? 0 : 'max(44px, 2.5rem)'}
-              minH={isCollapsed ? 'max(48px, 3rem)' : 'max(44px, 2.5rem)'}
-              h={isCollapsed ? 'auto' : undefined}
+              minW={isCollapsed ? 0 : '44px'}
+              minH={isCollapsed ? 'max(48px, 3rem)' : '44px'}
+              h={isCollapsed ? 'auto' : '44px'}
               px={isCollapsed ? 4 : 0}
               py={isCollapsed ? 2 : 0}
               gap={isCollapsed ? 2 : 0}
@@ -365,7 +387,7 @@ export default function TapSelectionControls({
                 display="inline-flex"
                 alignItems="center"
                 justifyContent="center"
-                w={isCollapsed ? 'max(44px, 2.5rem)' : undefined}
+                w={isCollapsed ? '44px' : undefined}
                 flexShrink={0}
                 aria-hidden
               >
@@ -408,9 +430,8 @@ export default function TapSelectionControls({
               <TagListAccordion
                 disabledTagLabels={appliedTags}
                 onTagSelect={(tag) => {
-                  if (selectedTag?.elementId !== tag.elementId) {
-                    setSelectedTag(tag, { preserveRange: true });
-                  }
+                  if (selectedTag?.elementId === tag.elementId) setSelectedTag(null);
+                  else setSelectedTag(tag, { preserveRange: true });
                   returnToSentence.current = true;
                   onClose();
                 }}

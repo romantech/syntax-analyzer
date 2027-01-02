@@ -10,6 +10,7 @@ import {
   cardAnatomy,
   checkboxAnatomy,
   dialogAnatomy,
+  drawerAnatomy,
   menuAnatomy,
   popoverAnatomy,
   switchAnatomy,
@@ -271,7 +272,7 @@ const config = defineConfig({
       switch: defineSlotRecipe({
         slots: switchAnatomy.keys(),
         variants: {
-          size: { md: { root: { '--switch-width': '34px' } } },
+          size: { md: { root: { '--switch-width': '2.125rem' } } },
           variant: {
             solid: {
               control: {
@@ -282,6 +283,7 @@ const config = defineConfig({
               thumb: {
                 boxSize: 4,
                 scale: 1,
+                _motionReduce: { transition: 'none' },
                 boxShadow: 'none',
                 _checked: { _dark: { bg: 'black' } },
               },
@@ -306,11 +308,19 @@ const config = defineConfig({
           },
         },
       }),
+      // Chakra's open/closed preset selectors override a plain reduced-motion declaration.
+      drawer: defineSlotRecipe({
+        slots: drawerAnatomy.keys(),
+        base: {
+          backdrop: { _motionReduce: { animation: 'none!' } },
+          content: { _motionReduce: { animation: 'none!' } },
+        },
+      }),
       dialog: defineSlotRecipe({
         slots: dialogAnatomy.keys(),
         base: {
           backdrop: {
-            _motionReduce: { animation: 'none' },
+            _motionReduce: { animation: 'none!' },
           },
           content: {
             bg: 'bg.overlayPanel',
@@ -318,7 +328,7 @@ const config = defineConfig({
             borderColor: 'border',
             borderRadius: 'md',
             boxShadow: 'sm',
-            _motionReduce: { animation: 'none' },
+            _motionReduce: { animation: 'none!' },
           },
         },
       }),

@@ -1,4 +1,4 @@
-import { Box, Flex, ScrollArea } from '@chakra-ui/react';
+import { Box, Flex, ScrollArea, Text } from '@chakra-ui/react';
 import { useAtomValue } from 'jotai';
 import { Meh } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -74,7 +74,7 @@ function AnalysisSentence({
   isAnalyzedByGPT: boolean;
   isTapMode: boolean;
 }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const sentenceRef = useRef<HTMLParagraphElement>(null);
   const sentenceId = useId();
   const [highlighted, setHighlighted] = useState<number[]>([]);
@@ -193,6 +193,11 @@ function AnalysisSentence({
         )}
         <PronunciationButton text={tokenJoiner(analysis.sentence)} />
       </Flex>
+      {!isTapMode && selectedTag && (
+        <Text role="status" color="fg.muted" fontSize="sm" mb={2}>
+          {t('editor.keyboardRange')}
+        </Text>
+      )}
       <ScrollArea.Root
         size="sm"
         variant="always"
@@ -211,7 +216,7 @@ function AnalysisSentence({
         <ScrollArea.Viewport
           data-sentence-viewport=""
           role="group"
-          aria-labelledby={sentenceId}
+          aria-label={tokenJoiner(analysis.sentence)}
           tabIndex={0}
           h="auto"
           _focusVisible={{ outlineOffset: '-2px' }}

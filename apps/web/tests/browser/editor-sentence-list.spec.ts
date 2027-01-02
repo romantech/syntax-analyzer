@@ -344,8 +344,12 @@ test('saved sample tags only follow the original token sequence', async ({ page,
   await expect(translation).toBeVisible();
   await addSubjectTag(page, isMobile);
   await activate(save);
+  await expect(page.getByRole('dialog')).toContainText(
+    'Reloading the page restores the original tags.',
+  );
   await activate(page.getByRole('button', { name: 'Save', exact: true }));
   await expect(save).toBeDisabled();
+  await expect(page.getByRole('group', { name: 'Tagging tools', exact: true })).toBeFocused();
   await expect(translation).toBeVisible();
 
   if (isMobile) await openList.tap();

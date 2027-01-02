@@ -191,6 +191,8 @@ test('320px viewport keeps all six action-row buttons on one row, truncates long
     assert(box);
     return box;
   });
+  const label = pickerRowButtons[0].getByText('Choose a tag', { exact: true });
+  expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   for (const box of pickerRowBoxes) {
     expect(Math.abs(box.y - pickerRowBoxes[0].y)).toBeLessThan(2);
     expect(box.x + box.width).toBeLessThanOrEqual(320.5);
@@ -239,7 +241,7 @@ test('320px viewport keeps all six action-row buttons on one row, truncates long
   await expandButton.tap();
   await toolbar.getByRole('button', { name: /^Choose a tag/ }).tap();
   const dialog = page.getByRole('dialog', { name: 'Choose a tag' });
-  await dialog.getByRole('button', { name: /^Phrases/ }).tap();
+  await dialog.getByRole('tab', { name: 'Phrases' }).tap();
   await dialog.getByRole('button', { name: 'Prepositional phrase', exact: true }).tap();
   await region.getByRole('button', { name: 'Word 1: Global' }).tap();
   await toolbar.getByRole('button', { name: 'Apply', exact: true }).tap();
@@ -276,6 +278,24 @@ test('320px viewport keeps all six action-row buttons on one row, truncates long
   ]);
   assert(pickerBox && pickerIconBox && scaledCollapseBox);
   expect(scaledOverflow).toBe(false);
+  const list = await page.getByRole('button', { name: 'Sentence list', exact: true }).boundingBox();
+  const descriptions = await page.getByText('Tag descriptions', { exact: true }).boundingBox();
+  assert(list && descriptions);
+  expect(list.y).toBeGreaterThanOrEqual(descriptions.y + descriptions.height - 1);
+  const apply = toolbar.getByRole('button', { name: 'Apply', exact: true });
+  const clear = toolbar.getByRole('button', { name: 'Done', exact: true });
+  const deleteTag = rowButtons[0];
+  const [applyBox, clearBox, deleteBox] = await Promise.all([
+    apply.boundingBox(),
+    clear.boundingBox(),
+    deleteTag.boundingBox(),
+  ]);
+  assert(applyBox && clearBox && deleteBox);
+  expect(deleteBox.y).toBeGreaterThanOrEqual(
+    Math.max(applyBox.y + applyBox.height, clearBox.y + clearBox.height) - 1,
+  );
+  await collapseButton.tap();
+  await expect(expandButton).toBeInViewport({ ratio: 1 });
   expect(pickerBox.width).toBeGreaterThanOrEqual(200);
   expect(pickerIconBox.x + pickerIconBox.width).toBeLessThanOrEqual(pickerBox.x + pickerBox.width);
   expect(Math.abs(scaledCollapseBox.width - scaledCollapseBox.height)).toBeLessThanOrEqual(2);
