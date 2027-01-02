@@ -15,13 +15,8 @@ import { NavLink, useLocation } from 'react-router';
 
 import { changeLanguage, getActiveLanguage } from '@/i18n';
 import { ALL_LANGUAGES, LANGUAGES, localizePath } from '@/i18n/languages';
-import ScrollDownButton from './scroll-down-button';
 
-interface FaqShowcaseProps extends FlexProps {
-  onScrollDown?: () => void;
-}
-
-export default function FaqShowcase({ onScrollDown, ...flexProps }: FaqShowcaseProps) {
+export default function FaqShowcase(flexProps: FlexProps) {
   const { t, i18n } = useTranslation();
   const { pathname } = useLocation();
   const activeLanguage = getActiveLanguage(i18n);
@@ -35,7 +30,7 @@ export default function FaqShowcase({ onScrollDown, ...flexProps }: FaqShowcaseP
   return (
     <Flex
       as="section"
-      aria-labelledby="home-faq-heading"
+      aria-labelledby="faq-showcase-heading"
       direction="column"
       align="center"
       justify="flex-start"
@@ -51,7 +46,8 @@ export default function FaqShowcase({ onScrollDown, ...flexProps }: FaqShowcaseP
       >
         <Heading
           as="h2"
-          id="home-faq-heading"
+          id="faq-showcase-heading"
+          tabIndex={-1}
           fontSize={{ base: '1.75rem', lg: '4xl' }}
           lineHeight={{ base: 1.33, md: 1.2 }}
           textStyle="showcaseGradient"
@@ -91,10 +87,11 @@ export default function FaqShowcase({ onScrollDown, ...flexProps }: FaqShowcaseP
               _motionReduce={{ transition: 'none' }}
             >
               <Accordion.ItemTrigger
-                px={{ base: 4, md: 6 }}
+                px={{ base: 'min(1rem, 4vw)', md: 6 }}
                 py={{ base: 4, md: 5 }}
-                gap={4}
+                gap="min(1rem, 3vw)"
                 justifyContent="space-between"
+                _focusVisible={{ outlineOffset: '-3px' }}
                 fontWeight="semibold"
                 fontSize={{ base: 'md', lg: 'lg' }}
                 lineHeight="base"
@@ -105,7 +102,7 @@ export default function FaqShowcase({ onScrollDown, ...flexProps }: FaqShowcaseP
                   _dark: { bg: 'whiteAlpha.100' },
                 }}
               >
-                <Box as="span" flex="1">
+                <Box as="span" flex="1" minW={0}>
                   {question}
                 </Box>
                 <Accordion.ItemIndicator
@@ -118,7 +115,11 @@ export default function FaqShowcase({ onScrollDown, ...flexProps }: FaqShowcaseP
               </Accordion.ItemTrigger>
 
               <Accordion.ItemContent>
-                <Accordion.ItemBody px={{ base: 4, md: 6 }} pt={0} pb={{ base: 5, md: 6 }}>
+                <Accordion.ItemBody
+                  px={{ base: 'min(1rem, 4vw)', md: 6 }}
+                  pt={0}
+                  pb={{ base: 5, md: 6 }}
+                >
                   <Text
                     maxW="65ch"
                     color="fg.muted"
@@ -146,7 +147,7 @@ export default function FaqShowcase({ onScrollDown, ...flexProps }: FaqShowcaseP
                     asChild
                     display="inline-flex"
                     alignItems="center"
-                    minH={{ base: '44px', lg: '32px' }}
+                    minH="44px"
                     px={3}
                     borderRadius="full"
                     fontSize="sm"
@@ -181,7 +182,6 @@ export default function FaqShowcase({ onScrollDown, ...flexProps }: FaqShowcaseP
           </HStack>
         </Box>
       </Stack>
-      <ScrollDownButton onClick={onScrollDown} hidden={!onScrollDown} />
     </Flex>
   );
 }

@@ -1,50 +1,36 @@
-import { IconButton, type IconButtonProps } from '@chakra-ui/react';
-import { motion, type Variants } from 'framer-motion';
+import { IconButton } from '@chakra-ui/react';
 import { ChevronsDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 import { usePrefersReducedMotion } from '@/base';
 
-const MotionIconButton = motion.create(IconButton);
-
-type ScrollDownButtonProps = Pick<IconButtonProps, 'hidden' | 'onClick'>;
-
-const motionVariants: Variants = {
-  initial: { y: '0%' },
-  bounce: {
-    y: ['0%', '50%', '0%'],
-    transition: {
-      y: {
-        duration: 0.7,
-        repeat: Infinity,
-        ease: 'linear',
-      },
-    },
-  },
-};
-
-export default function ScrollDownButton(buttonProps: ScrollDownButtonProps) {
+export default function ScrollDownButton({ nextId }: { nextId?: string }) {
   const { t } = useTranslation();
-  const prefersReducedMotion = usePrefersReducedMotion();
+  const reducedMotion = usePrefersReducedMotion();
+  if (!nextId) return null;
+  const headingId = `${nextId}-heading`;
 
   return (
-    <MotionIconButton
+    <IconButton
       borderRadius="full"
       position="absolute"
-      alignSelf="center"
       left="50%"
-      bottom={{ base: 'calc(48px + env(safe-area-inset-bottom, 0px))', lg: '6%' }}
-      minW={{ base: '44px', lg: 10 }}
-      minH={{ base: '44px', lg: 10 }}
+      bottom="calc(1.5rem + env(safe-area-inset-bottom, 0px))"
+      boxSize="44px"
+      minW="44px"
       aria-label={t('home.scrollDown')}
       variant="subtle"
       css={{ translate: '-50% 0' }}
-      variants={motionVariants}
-      initial="initial"
-      animate={prefersReducedMotion ? 'initial' : 'bounce'}
-      {...buttonProps}
+      _motionReduce={{ transition: 'none' }}
+      aria-describedby={headingId}
+      onClick={() => {
+        document.getElementById(headingId)?.focus({ preventScroll: true });
+        document
+          .getElementById(nextId)
+          ?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth' });
+      }}
     >
-      <ChevronsDown />
-    </MotionIconButton>
+      <ChevronsDown aria-hidden />
+    </IconButton>
   );
 }

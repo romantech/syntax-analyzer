@@ -1,6 +1,7 @@
 import { Stack } from '@chakra-ui/react';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
+import { useLocation } from 'react-router';
 
 import { Layout, usePrefersReducedMotion } from '@/base';
 import {
@@ -30,7 +31,11 @@ const showCases = [
   { id: ShowCaseID.FAQ, Component: FaqShowcase },
 ];
 
+// Keep only the most recent home entry. A fresh visit gets a new router key.
+let lastVisit: { key: string; scrollTop: number; sectionId?: string } | undefined;
+
 export default function Home() {
+  const { key } = useLocation();
   const prefersReducedMotion = usePrefersReducedMotion();
   const [particlesReady, setParticlesReady] = useState(false);
   const scrollRootRef = useRef<HTMLDivElement>(null);
@@ -46,22 +51,34 @@ export default function Home() {
   }, [prefersReducedMotion]);
 
   useLayoutEffect(() => {
-    if (!scrollRootRef.current) return;
-    return registerScrollRoot(scrollRootRef.current);
-  }, []);
+    const root = scrollRootRef.current;
+    if (!root) return;
+    if (lastVisit?.key === key) {
+      root.scrollTop = lastVisit.scrollTop;
+      if (lastVisit.sectionId) {
+        document
+          .getElementById(lastVisit.sectionId)
+          ?.querySelector('a')
+          ?.focus({ preventScroll: true });
+      }
+    }
+    const unregister = registerScrollRoot(root);
+    return () => {
+      const link = root.querySelector('section:not(#faq-showcase) a:focus');
+      lastVisit = { key, scrollTop: root.scrollTop, sectionId: link?.closest('section')?.id };
+      unregister();
+    };
+  }, [key]);
 
   return (
     <Layout
       ref={scrollRootRef}
       position="relative"
       maxW="full"
+      px="min(1rem, 5vw)"
       minH={0}
       overflowY="auto"
-      scrollSnapType="y mandatory"
-      css={{
-        '&::-webkit-scrollbar': { display: 'none' },
-        scrollbarWidth: 'none',
-      }}
+      scrollSnapType={prefersReducedMotion ? 'none' : 'y proximity'}
     >
       {!prefersReducedMotion && particlesReady && (
         <ErrorBoundary fallback={null}>
@@ -73,12 +90,6 @@ export default function Home() {
       <Stack h="full" maxW="8xl" mx="auto" gap={0}>
         {showCases.map(({ id, Component }, i) => {
           const nextId = showCases[i + 1]?.id;
-          const onScrollDown = nextId
-            ? () =>
-                document
-                  .getElementById(nextId)
-                  ?.scrollIntoView({ behavior: prefersReducedMotion ? 'instant' : 'smooth' })
-            : undefined;
           return (
             <Component
               key={id}
@@ -86,9 +97,13 @@ export default function Home() {
               position="relative"
               minH="full"
               flexShrink={0}
-              pt={{ base: 4, lg: 0 }}
-              pb={{ base: 'calc(100px + env(safe-area-inset-bottom, 0px))', lg: 0 }}
-              onScrollDown={onScrollDown}
+              pt={6}
+              pb={
+                nextId
+                  ? 'calc(44px + 3rem + env(safe-area-inset-bottom, 0px))'
+                  : 'env(safe-area-inset-bottom, 0px)'
+              }
+              {...(nextId && { nextId })}
             />
           );
         })}

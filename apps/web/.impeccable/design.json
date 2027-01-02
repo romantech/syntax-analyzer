@@ -310,6 +310,11 @@
     ],
     "motion": [
       {
+        "name": "showcase-navigation",
+        "value": "scroll-snap-type: y proximity",
+        "purpose": "Stationary 44px next buttons announce the destination heading and move focus there. Back restores the previous scroll position and focused link. Reduced motion disables snapping, smooth scrolling and particles. Localized LazyImage previews show the full dark UI capture in both themes. Example captions remain readable when images fail."
+      },
+      {
         "name": "elastic-leading",
         "value": "250ms cubic-bezier(0.2, 0.7, 0.35, 1)",
         "purpose": "Leading edge of the GPU-composited ElasticIndicator pill/underline when switching navigation tabs."
@@ -359,7 +364,7 @@
       "name": "Primary Action Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Primary teal CTA used for submitting an English sentence for AI syntax analysis.",
+      "description": "Primary teal CTA for opening the localized analyzer from the hero and submitting a sentence for analysis.",
       "html": "<button class=\"ds-btn-primary\" type=\"button\">분석하기</button>",
       "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 24px; border: 0; border-radius: 6px; background: #5eead4; color: #042f2e; font-family: \"Pretendard Variable\", system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; line-height: 1.2; cursor: pointer; transition: background-color 160ms ease-out; } .ds-btn-primary:hover { background: #2dd4bf; } .ds-btn-primary:active { background: #14b8a6; } .ds-btn-primary:focus-visible { outline: 2px solid #71717a; outline-offset: 2px; }"
     },
