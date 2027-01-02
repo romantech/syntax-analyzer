@@ -303,21 +303,21 @@
     },
     "shadows": [
       {
-        "name": "header-bar",
+        "name": "overlay-surface",
         "value": "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
-        "purpose": "Subtle bottom separation on the sticky frosted-glass top navigation bar."
+        "purpose": "Subtle elevation paired with bg.overlayPanel and 1px border on floating dialogs, menus, popovers, tooltips, toasts, and consent banners."
       }
     ],
     "motion": [
       {
         "name": "elastic-leading",
         "value": "250ms cubic-bezier(0.2, 0.7, 0.35, 1)",
-        "purpose": "Leading edge of the ElasticIndicator pill/underline when switching navigation tabs."
+        "purpose": "Leading edge of the GPU-composited ElasticIndicator pill/underline when switching navigation tabs."
       },
       {
         "name": "elastic-trailing",
         "value": "250ms cubic-bezier(0.26, 0.48, 0.4, 1)",
-        "purpose": "Trailing edge of the ElasticIndicator catching up to the destination tab."
+        "purpose": "Trailing edge of the GPU-composited ElasticIndicator catching up to the destination tab."
       },
       {
         "name": "disclosure-ease",
@@ -383,9 +383,9 @@
       "name": "Navigation Pill Bar",
       "kind": "nav",
       "refersTo": "nav-pill-active",
-      "description": "Sticky frosted-glass navigation links with an active muted pill indicator.",
-      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a class=\"ds-nav-link\" href=\"#\">홈</a><a class=\"ds-nav-link ds-nav-active\" href=\"#\" aria-current=\"page\">구문 분석</a><a class=\"ds-nav-link\" href=\"#\">구문 편집기</a></nav>",
-      "css": ".ds-nav { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(17, 17, 17, 0.85); box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); font-family: \"Pretendard Variable\", system-ui, sans-serif; } .ds-nav-link { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 8px 16px; border-radius: 12px; color: #a1a1aa; font-size: 1rem; font-weight: 600; text-decoration: none; transition: color 300ms ease, background-color 160ms ease-out; } .ds-nav-link:hover { color: #fafafa; } .ds-nav-link:focus-visible { outline: 2px solid #71717a; outline-offset: 2px; } .ds-nav-active { background: #27272a; color: #fafafa; }"
+      "description": "Sticky frosted-glass header with 1px bottom border, blueprint brand mark, and active muted pill indicator.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Main\"><a class=\"ds-nav-link\" href=\"#\">홈</a><a class=\"ds-nav-link ds-nav-active\" href=\"#\" aria-current=\"page\">분석</a><a class=\"ds-nav-link\" href=\"#\">편집기</a></nav>",
+      "css": ".ds-nav { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(17, 17, 17, 0.85); border-bottom: 1px solid #363739; font-family: \"Pretendard Variable\", system-ui, sans-serif; } .ds-nav-link { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 8px 16px; border-radius: 12px; color: #a1a1aa; font-size: 1rem; font-weight: 600; text-decoration: none; transition: color 300ms ease, background-color 160ms ease-out; } .ds-nav-link:hover { color: #fafafa; } .ds-nav-link:focus-visible { outline: 2px solid #71717a; outline-offset: 2px; } .ds-nav-active { background: #27272a; color: #fafafa; }"
     },
     {
       "name": "Sentence Input Composer",
@@ -455,6 +455,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "6a5b0eeefb977049d0806da3c9808e3682d2b137463809a9a37acdd415b6ab3f"
+    "digest": "63d23d5d828d3a827c4a408327a3780bd13f091418b704261193d30485e76fa9"
   }
 }

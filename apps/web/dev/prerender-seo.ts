@@ -205,7 +205,7 @@ function renderMainContent(page: SeoPageKey | 'notFound', language: Language): s
 
   return [
     '<main class="seo-main">',
-    `<section><h1>${escapeHtml(t.common.errorHeading)}</h1><p>${escapeHtml(seo.notFoundDescription)}</p><a href="${escapeHtml(localizePath('/', language))}">${escapeHtml(t.common.goBack)}</a></section>`,
+    `<section><h1>${escapeHtml(t.common.notFoundHeading)}</h1><p>${escapeHtml(seo.notFoundDescription)}</p><a href="${escapeHtml(localizePath('/', language))}">${escapeHtml(t.common.goHome)}</a></section>`,
     '</main>',
   ].join('');
 }

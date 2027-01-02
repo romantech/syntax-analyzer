@@ -24,7 +24,7 @@ export const App = () => {
   return (
     <LazyMotion features={domAnimation}>
       <AppLayout fitViewport={home || (isTapMode && edit)}>
-        <ErrorBoundary FallbackComponent={ErrorComponent} onReset={reset}>
+        <ErrorBoundary FallbackComponent={ErrorComponent} onReset={reset} resetKeys={[pathname]}>
           <QuotaSharingProvider>
             <Suspense fallback={<PageLoading />}>{outlet ?? <PageLoading />}</Suspense>
           </QuotaSharingProvider>

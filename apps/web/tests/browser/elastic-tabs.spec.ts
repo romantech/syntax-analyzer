@@ -112,7 +112,7 @@ test('navigation and sentence tabs stretch toward their destination', async ({
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   const editor = nav.getByRole('link', { name: 'Editor' });
-  const sentences = nav.getByRole('link', { name: 'Sentences' });
+  const sentences = nav.getByRole('link', { name: 'Analyze' });
   await expect(sentences).toHaveAttribute('aria-current', 'page');
   expectElasticMotion(await switchTab(editor), true);
   await expect(page).toHaveURL(/\/en\/editor\/sample\//);

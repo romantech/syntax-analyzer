@@ -8,8 +8,14 @@ import {
 import {
   accordionAnatomy,
   cardAnatomy,
+  checkboxAnatomy,
+  dialogAnatomy,
+  menuAnatomy,
+  popoverAnatomy,
   switchAnatomy,
   tabsAnatomy,
+  toastAnatomy,
+  tooltipAnatomy,
 } from '@chakra-ui/react/anatomy';
 
 const pretendardFontFamily =
@@ -54,7 +60,8 @@ const config = defineConfig({
             value: { _light: 'color-mix(in srgb, {colors.teal.600} 70%, {colors.teal.700})' },
           },
           border: { value: { _light: '{colors.teal.action}' } },
-          solid: { value: { _light: '{colors.teal.action}' } },
+          solid: { value: { _light: '{colors.teal.action}', _dark: '{colors.teal.accent}' } },
+          contrast: { value: { _light: '{colors.white}', _dark: '{colors.teal.950}' } },
           subtle: {
             value: { _light: 'color-mix(in srgb, {colors.teal.action} 8%, {colors.white})' },
           },
@@ -270,6 +277,103 @@ const config = defineConfig({
                 _checked: { _dark: { bg: 'black' } },
               },
             },
+          },
+        },
+      }),
+      checkbox: defineSlotRecipe({
+        slots: checkboxAnatomy.keys(),
+        variants: {
+          variant: {
+            solid: {
+              control: {
+                borderColor: { _light: 'gray.500', _dark: 'gray.400' },
+                '&:is([data-state=checked], [data-state=indeterminate])': {
+                  bg: 'colorPalette.solid',
+                  color: 'colorPalette.contrast',
+                  borderColor: 'colorPalette.solid',
+                },
+              },
+            },
+          },
+        },
+      }),
+      dialog: defineSlotRecipe({
+        slots: dialogAnatomy.keys(),
+        base: {
+          backdrop: {
+            _motionReduce: { animation: 'none' },
+          },
+          content: {
+            bg: 'bg.overlayPanel',
+            borderWidth: '1px',
+            borderColor: 'border',
+            borderRadius: 'md',
+            boxShadow: 'sm',
+            _motionReduce: { animation: 'none' },
+          },
+        },
+      }),
+      menu: defineSlotRecipe({
+        slots: menuAnatomy.keys(),
+        base: {
+          content: {
+            '--menu-bg': 'colors.bg.overlayPanel',
+            bg: 'var(--menu-bg)',
+            borderWidth: '1px',
+            borderColor: 'border',
+            borderRadius: 'md',
+            boxShadow: 'sm',
+            _motionReduce: { animation: 'none' },
+          },
+          item: {
+            cursor: 'pointer',
+            borderRadius: 'sm',
+          },
+          itemIndicator: {
+            color: 'teal.accent',
+          },
+        },
+      }),
+      popover: defineSlotRecipe({
+        slots: popoverAnatomy.keys(),
+        base: {
+          content: {
+            '--popover-bg': 'colors.bg.overlayPanel',
+            bg: 'var(--popover-bg)',
+            borderWidth: '1px',
+            borderColor: 'border',
+            borderRadius: 'md',
+            boxShadow: 'sm',
+            _motionReduce: { animation: 'none' },
+          },
+          arrowTip: {
+            borderColor: 'border',
+          },
+        },
+      }),
+      tooltip: defineSlotRecipe({
+        slots: tooltipAnatomy.keys(),
+        base: {
+          content: {
+            '--tooltip-bg': 'colors.bg.overlayPanel',
+            bg: 'var(--tooltip-bg)',
+            color: 'fg',
+            borderWidth: '1px',
+            borderColor: 'border',
+            borderRadius: 'md',
+            boxShadow: 'sm',
+            _motionReduce: { animation: 'none' },
+          },
+          arrowTip: {
+            borderColor: 'border',
+          },
+        },
+      }),
+      toast: defineSlotRecipe({
+        slots: toastAnatomy.keys(),
+        base: {
+          root: {
+            _motionReduce: { transition: 'none' },
           },
         },
       }),

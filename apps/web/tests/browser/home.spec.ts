@@ -113,9 +113,11 @@ test('unknown localized routes render the 404 screen instead of redirecting to t
 }) => {
   await page.goto('/zh-Hans/does-not-exist');
   await expect(page).toHaveURL('/zh-Hans/does-not-exist');
-  await expect(page.getByText('404 | Not Found')).toBeVisible();
+  await expect(page.getByText('404', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '找不到此页面' })).toBeVisible();
 
   await page.goto('/zh-hans/does-not-exist');
   await expect(page).toHaveURL('/zh-Hans/does-not-exist');
-  await expect(page.getByText('404 | Not Found')).toBeVisible();
+  await expect(page.getByText('404', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: '找不到此页面' })).toBeVisible();
 });

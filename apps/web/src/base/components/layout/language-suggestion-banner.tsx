@@ -57,74 +57,84 @@ export function LanguageSuggestionBanner({ hidden }: { hidden?: boolean }) {
       lang={suggestedLanguage}
       aria-label={t('nav.languageSuggestionLabel', { lng: suggestedLanguage })}
       flexShrink={0}
-      align="center"
-      justify="space-between"
-      gap={3}
-      w="calc(100% - 24px)"
-      maxW="xl"
-      mt="12px"
-      mb="var(--banner-bottom)"
-      px={4}
-      py={2.5}
+      w="full"
       bg="bg.overlayPanel"
-      borderWidth="1px"
-      borderRadius="xl"
-      boxShadow="lg"
-      css={{
-        '--banner-bottom': {
-          base: import.meta.env.DEV ? '64px' : 'calc(12px + env(safe-area-inset-bottom, 0px))',
-          md: 'calc(12px + env(safe-area-inset-bottom, 0px))',
-        },
-        '&:lang(ko)': { wordBreak: 'keep-all' },
-      }}
+      borderBottomWidth="1px"
+      borderColor="border"
+      px={{ base: 3, lg: 4 }}
+      py={{ base: 1.5, lg: 2 }}
+      css={{ '&:lang(ko)': { wordBreak: 'keep-all' } }}
     >
-      <Flex align="center" gap={2.5} flex={1} minW={0} flexWrap="wrap">
-        <Icon as={Languages} color="teal.fg" boxSize={4} flexShrink={0} aria-hidden />
-        <Text fontSize="sm" lineHeight="short">
-          {t('nav.languageSuggestionMessage', { lng: suggestedLanguage })}
-        </Text>
-        <Link
-          asChild
-          color="teal.fg"
-          fontSize="sm"
-          fontWeight="semibold"
-          whiteSpace="nowrap"
-          _hover={{ textDecoration: 'underline' }}
+      <Flex maxW="8xl" w="full" mx="auto" align="center" justify="center" gap={{ base: 2, sm: 3 }}>
+        <Flex
+          align="center"
+          justify="center"
+          gap={{ base: 2, sm: 2.5 }}
+          flex={1}
+          minW={0}
+          flexWrap="wrap"
         >
-          <RouterLink
-            to={targetUrl}
-            state={{ persistLanguage: true }}
-            hrefLang={suggestedLanguage}
-            onClick={targetPath === pathname ? () => changeLanguage(suggestedLanguage) : undefined}
+          <Icon as={Languages} color="teal.fg" boxSize={4} flexShrink={0} aria-hidden />
+          <Text fontSize="sm" lineHeight="short">
+            {t('nav.languageSuggestionMessage', { lng: suggestedLanguage })}
+          </Text>
+          <Link
+            asChild
+            color="teal.fg"
+            fontSize="sm"
+            fontWeight="semibold"
+            whiteSpace="nowrap"
+            display="inline-flex"
+            alignItems="center"
+            borderRadius="md"
+            px={{ base: 2, lg: 1 }}
+            minH={{ base: '44px', lg: 8 }}
+            my={{ base: -1.5, lg: -1 }}
+            _hover={{ textDecoration: 'underline' }}
+            css={{
+              [TAP_MODE_QUERY]: {
+                minH: '44px',
+                px: 2,
+                my: '-6px',
+              },
+            }}
           >
-            {t('nav.languageSuggestionSwitch', { lng: suggestedLanguage })}
-          </RouterLink>
-        </Link>
+            <RouterLink
+              to={targetUrl}
+              state={{ persistLanguage: true }}
+              hrefLang={suggestedLanguage}
+              onClick={
+                targetPath === pathname ? () => changeLanguage(suggestedLanguage) : undefined
+              }
+            >
+              {t('nav.languageSuggestionSwitch', { lng: suggestedLanguage })}
+            </RouterLink>
+          </Link>
+        </Flex>
+        <CloseButton
+          size="sm"
+          flexShrink={0}
+          my={-1}
+          me={{ base: -1, lg: 0 }}
+          color="fg"
+          _hover={{ bg: 'blackAlpha.100', _dark: { bg: 'whiteAlpha.100' } }}
+          _active={{ bg: 'blackAlpha.200', _dark: { bg: 'whiteAlpha.200' } }}
+          _icon={{ boxSize: 4 }}
+          css={{
+            [TAP_MODE_QUERY]: {
+              boxSize: '44px',
+              minW: '44px',
+              minH: '44px',
+              my: '-6px',
+              me: '-8px',
+            },
+          }}
+          aria-label={t('nav.languageSuggestionDismiss', { lng: suggestedLanguage })}
+          onClick={dismiss}
+        >
+          <X aria-hidden />
+        </CloseButton>
       </Flex>
-      <CloseButton
-        size="sm"
-        flexShrink={0}
-        my={-1}
-        me={-1.5}
-        color="fg"
-        _hover={{ bg: 'blackAlpha.100', _dark: { bg: 'whiteAlpha.100' } }}
-        _active={{ bg: 'blackAlpha.200', _dark: { bg: 'whiteAlpha.200' } }}
-        _icon={{ boxSize: 4 }}
-        css={{
-          [TAP_MODE_QUERY]: {
-            boxSize: '44px',
-            minW: '44px',
-            minH: '44px',
-            my: '-10px',
-            me: '-12px',
-            ms: '-6px',
-          },
-        }}
-        aria-label={t('nav.languageSuggestionDismiss', { lng: suggestedLanguage })}
-        onClick={dismiss}
-      >
-        <X aria-hidden />
-      </CloseButton>
     </Flex>
   );
 }

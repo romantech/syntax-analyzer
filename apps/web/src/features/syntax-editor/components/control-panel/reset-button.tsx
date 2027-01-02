@@ -22,6 +22,7 @@ export default function ResetButton() {
       confirmLabel={t('common.reset')}
       tooltipLabel={t('editor.reset')}
       tooltipDelay={CONTROL_OPEN_POPUP_DELAY}
+      destructive
     >
       <IconButton variant="subtle" aria-label={t('editor.reset')} disabled={!isTouched}>
         <History />

@@ -22,65 +22,74 @@ export function SharingBanner({
   if (!visible) return null;
 
   return (
-    <Flex
-      direction="column"
+    <Box
       as="section"
       aria-label={t('analytics.bannerTitle')}
       visibility={settingsOpen ? 'hidden' : 'visible'}
+      pointerEvents={settingsOpen ? 'none' : 'auto'}
+      h={settingsOpen ? 0 : undefined}
       flexShrink={0}
-      w="calc(100% - 24px)"
-      maxW="lg"
-      mt="12px"
-      mb="var(--banner-bottom)"
-      maxH={fitViewport ? 'calc(44dvh - var(--banner-bottom))' : undefined}
-      overflowY="auto"
+      w="full"
+      maxH={settingsOpen ? 0 : fitViewport ? '34dvh' : undefined}
+      overflow="hidden"
       bg="bg.overlayPanel"
-      borderWidth="1px"
-      borderRadius="xl"
-      boxShadow="lg"
-      scrollPaddingBlock="6px"
+      borderBottomWidth={settingsOpen ? 0 : '1px'}
+      borderColor="border"
       overflowWrap="anywhere"
       css={{
-        '--banner-bottom': {
-          base: import.meta.env.DEV ? '64px' : 'calc(12px + env(safe-area-inset-bottom, 0px))',
-          md: 'calc(12px + env(safe-area-inset-bottom, 0px))',
-        },
-        '& button': { minH: '44px', h: 'auto', maxW: 'full', whiteSpace: 'normal', py: 2, px: 2 },
+        '& button': { minH: '44px', h: 'auto', maxW: 'full', whiteSpace: 'normal', py: 2, px: 3 },
         '&:lang(ko)': { wordBreak: 'keep-all' },
       }}
     >
-      <Box overflowY="auto" minH="7rem" px="16px" pt="16px">
-        <Flex align="center" gap={2} mb={2}>
-          <Icon as={ShieldCheck} color="teal.fg" boxSize={5} aria-hidden />
-          <Text fontWeight="semibold">{t('analytics.bannerTitle')}</Text>
-        </Flex>
-        <Text fontSize="sm" color="fg.muted" mb={3}>
-          {t('analytics.notice')}
-        </Text>
-        <Text fontSize="sm">{t('analytics.statisticsQuota')}</Text>
-      </Box>
       <Flex
-        mt={3}
-        px="16px"
-        pb="16px"
-        flexShrink={0}
-        gap={2}
-        wrap="wrap"
-        justify="end"
-        css={{
-          '& button': {
-            flex: { base: '1 0 7rem', md: '0 0 10rem' },
-            borderColor: 'border.emphasized',
-          },
-        }}
+        direction={{ base: 'column', md: 'row' }}
+        align={{ md: 'center' }}
+        justify="space-between"
+        gap={{ base: 2.5, md: 4 }}
+        maxW="8xl"
+        w="full"
+        h={fitViewport ? 'full' : undefined}
+        maxH={fitViewport ? '34dvh' : undefined}
+        mx="auto"
+        px={{ base: 3, lg: 4 }}
+        py={{ base: 2.5, md: 3 }}
       >
-        <Button variant="outline" onClick={onDecline}>
-          {t('analytics.rejectAll')}
-        </Button>
-        <Button variant="outline" onClick={(event) => onSettings(event.currentTarget)}>
-          {t('analytics.customize')}
-        </Button>
+        <Box overflowY="auto" flex="1 1 auto" minH={0} scrollPaddingBlock="6px">
+          <Flex align="center" gap={2} mb={1}>
+            <Icon as={ShieldCheck} color="teal.fg" boxSize={4} flexShrink={0} aria-hidden />
+            <Text fontSize="sm" fontWeight="semibold">
+              {t('analytics.bannerTitle')}
+            </Text>
+          </Flex>
+          <Text fontSize="sm" color="fg.muted" mb={1}>
+            {t('analytics.notice')}
+          </Text>
+          <Text fontSize="sm">{t('analytics.statisticsQuota')}</Text>
+        </Box>
+        <Flex
+          flexShrink={0}
+          gap={2}
+          wrap="wrap"
+          justify="end"
+          css={{
+            '& button': {
+              flex: { base: '1 0 7rem', md: '0 0 auto' },
+              minW: { md: '7.5rem' },
+              borderWidth: '1px',
+              borderColor: 'gray.500',
+              _light: { borderColor: 'gray.400' },
+              '--subtle-button-bg': 'colors.bg.overlayButton',
+            },
+          }}
+        >
+          <Button variant="subtle" onClick={onDecline}>
+            {t('analytics.rejectAll')}
+          </Button>
+          <Button variant="subtle" onClick={(event) => onSettings(event.currentTarget)}>
+            {t('analytics.customize')}
+          </Button>
+        </Flex>
       </Flex>
-    </Flex>
+    </Box>
   );
 }

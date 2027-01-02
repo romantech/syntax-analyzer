@@ -100,7 +100,7 @@ test('mobile toolbar starts expanded, collapses to a full-width slim bar keeping
   await collapseButton.tap();
   await expect(expandButton).toBeVisible();
   const nav = page.getByRole('navigation', { name: '주 메뉴' });
-  await nav.getByRole('link', { name: '문장', exact: true }).tap();
+  await nav.getByRole('link', { name: '분석', exact: true }).tap();
   await expect(page).toHaveURL('/analyzer');
   await nav.getByRole('link', { name: '편집기', exact: true }).tap();
   await expect(page).toHaveURL(SAMPLE_PATH);

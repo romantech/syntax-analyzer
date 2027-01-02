@@ -249,7 +249,7 @@ test('editor analysis shows the banner once after 5s and leaving within 5s cance
   await expect(banner).toBeHidden();
   await page
     .getByRole('navigation', { name: 'Main navigation' })
-    .getByRole('link', { name: 'Sentences', exact: true })
+    .getByRole('link', { name: 'Analyze', exact: true })
     .click();
   await expect(page).toHaveURL(/\/analyzer/);
   await page.clock.fastForward(5000);
@@ -652,7 +652,7 @@ test('statistics follow consent, route history, pagehide and restoration without
   }
   await choose(page, 'Stop sharing');
   const count = events().length;
-  await nav.getByRole('link', { name: 'Sentences', exact: true }).click();
+  await nav.getByRole('link', { name: 'Analyze', exact: true }).click();
   await expect(page).toHaveURL(/analyzer/);
   await page.reload();
   await expect(nav).toBeVisible();
@@ -742,7 +742,7 @@ test('an undecided visitor can use the home and analyzer controls on a narrow sc
   await expect(down).toBeInViewport({ ratio: 1 });
   await down.click({ trial: true });
 
-  await nav.getByRole('link', { name: 'Sentences' }).click();
+  await nav.getByRole('link', { name: 'Analyze' }).click();
   await page.getByRole('textbox', { name: 'English sentence' }).fill('We stayed.');
   // WebKit skips ordinary buttons with Tab unless full keyboard access is enabled.
   const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
@@ -1313,7 +1313,7 @@ test('scroll depth tracks home main container, analyzer window, and mobile edito
   await expect(page.getByRole('button', { name: 'Scroll down' }).first()).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   let before = pageleaves.length;
-  await nav.getByRole('link', { name: 'Sentences', exact: true }).click();
+  await nav.getByRole('link', { name: 'Analyze', exact: true }).click();
   await expect(page).toHaveURL(/\/analyzer/);
   await expect(page.getByRole('textbox', { name: 'English sentence' })).toBeVisible();
   await expect.poll(() => pageleaves.length).toBeGreaterThan(before);
@@ -1340,7 +1340,7 @@ test('scroll depth tracks home main container, analyzer window, and mobile edito
   });
   expect(homeScrollTop).toBeGreaterThan(0);
   before = pageleaves.length;
-  await nav.getByRole('link', { name: 'Sentences', exact: true }).click();
+  await nav.getByRole('link', { name: 'Analyze', exact: true }).click();
   await expect(page).toHaveURL(/\/analyzer/);
   await expect.poll(() => pageleaves.length).toBeGreaterThan(before);
   expect(pageleaves.at(-1)?.$prev_pageview_pathname).toBe('/');
@@ -1384,7 +1384,7 @@ test('scroll depth tracks home main container, analyzer window, and mobile edito
   expect(regionMetrics.scrollable).toBeGreaterThan(50);
   expect(regionMetrics.scrollTop).toBe(0);
   before = pageleaves.length;
-  await nav.getByRole('link', { name: 'Sentences', exact: true }).click();
+  await nav.getByRole('link', { name: 'Analyze', exact: true }).click();
   await expect(page).toHaveURL(/\/analyzer/);
   await expect(page.getByRole('textbox', { name: 'English sentence' })).toBeVisible();
   await expect.poll(() => pageleaves.length).toBeGreaterThan(before);

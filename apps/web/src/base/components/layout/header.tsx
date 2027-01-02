@@ -1,27 +1,59 @@
-import {
-  Box,
-  Button,
-  Flex,
-  HStack,
-  Icon,
-  IconButton,
-  Menu,
-  Portal,
-  Spinner,
-} from '@chakra-ui/react';
+import { Box, Flex, HStack, Icon, IconButton, Menu, Portal, Spinner, Text } from '@chakra-ui/react';
 import { Coffee, Ellipsis, Moon, ShieldCheck, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BsGithub } from 'react-icons/bs';
-import { matchPath, NavLink, useLocation, useNavigation } from 'react-router';
+import { matchPath, NavLink, Link as RouterLink, useLocation, useNavigation } from 'react-router';
 
 import { getLanguageFromPathname, localizePath, stripLanguagePrefix } from '@/i18n/languages';
 import { analyticsEnabled } from '@/lib/product-analytics';
 import { SITE_URLS } from '@/routes/paths';
 
 import { ElasticIndicator } from '../ui/elastic-indicator';
+import Tooltip from '../ui/tooltip';
 import { LanguageMenu } from './language-menu';
+
+function GithubLineIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
+      <path d="M9 18c-4.51 2-5-2-7-2" />
+    </svg>
+  );
+}
+
+function BlueprintMark() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path
+        d="M3 4v8.5a2.5 2.5 0 0 0 2.5 2.5H14.5a2.5 2.5 0 0 0 2.5-2.5V4"
+        strokeDasharray="3 2.2"
+      />
+      <path d="M7.2 7.5h5.6" />
+      <path d="M10 15v2.2" />
+    </svg>
+  );
+}
 
 function EditorTabSpinner() {
   const [visible, setVisible] = useState(false);
@@ -47,8 +79,10 @@ function EditorTabSpinner() {
 
 export function Header({
   onSettings,
+  onRegisterSettingsFallback,
 }: {
   onSettings: (trigger: HTMLButtonElement | null) => void;
+  onRegisterSettingsFallback?: (resolver: () => HTMLElement | null) => void;
 }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
@@ -72,11 +106,12 @@ export function Header({
       : editorMatch
         ? SITE_URLS.EDITOR.ROOT
         : null;
+  const homePath = localizePath(SITE_URLS.ROOT, routeLanguage);
   const navLinks = [
     {
       label: t('nav.home'),
       basePath: SITE_URLS.ROOT,
-      path: localizePath(SITE_URLS.ROOT, routeLanguage),
+      path: homePath,
     },
     {
       label: t('nav.analyzer'),
@@ -99,19 +134,33 @@ export function Header({
     {
       label: t('nav.github'),
       href: 'https://github.com/romantech/syntax-analyzer',
-      icon: BsGithub,
+      icon: GithubLineIcon,
     },
   ] as const;
   const { theme, setTheme } = useTheme();
+  const settingsRef = useRef<HTMLButtonElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
 
-  const ToggleIcon = theme === 'light' ? Moon : Sun;
+  useEffect(() => {
+    onRegisterSettingsFallback?.(() => {
+      if (settingsRef.current && settingsRef.current.offsetParent !== null) {
+        return settingsRef.current;
+      }
+      if (moreRef.current && moreRef.current.offsetParent !== null) {
+        return moreRef.current;
+      }
+      return null;
+    });
+  }, [onRegisterSettingsFallback]);
+
+  const isLight = theme === 'light';
+  const ToggleIcon = isLight ? Moon : Sun;
+  const themeLabel = isLight ? t('nav.switchToDark') : t('nav.switchToLight');
 
   return (
     <Box
-      as="nav"
-      aria-label={t('nav.main')}
-      position={{ base: 'sticky', lg: homeMatch ? 'fixed' : 'sticky' }}
+      as="header"
+      position="sticky"
       w="full"
       flexShrink={0}
       top={0}
@@ -120,16 +169,54 @@ export function Header({
         base: 'calc(var(--chakra-spacing-2) + env(safe-area-inset-top, 0px))',
         lg: 'calc(var(--chakra-spacing-4) + env(safe-area-inset-top, 0px))',
       }}
-      zIndex={10}
+      zIndex="banner"
       backdropFilter="blur(10px)"
       bg={{ base: 'bg', lg: 'bg/80' }}
-      boxShadow="sm"
+      borderBottomWidth="1px"
+      borderColor="border"
     >
-      <HStack maxW="8xl" mx="auto" gap={{ base: 0, sm: 2 }} flexWrap="wrap">
+      <HStack maxW="8xl" mx="auto" gap={{ base: 0, sm: 1, md: 2 }} flexWrap="wrap">
+        <Flex
+          asChild
+          display={{ base: 'none', md: 'inline-flex' }}
+          align="center"
+          gap={2}
+          ms={{ md: -2 }}
+          me={2}
+          px={2}
+          minH={{ base: '44px', lg: 10 }}
+          borderRadius="md"
+          color="fg"
+          _hover={{ color: 'teal.fg' }}
+          transitionProperty="color"
+          transitionDuration="150ms"
+          _motionReduce={{ transition: 'none' }}
+        >
+          <RouterLink to={homePath}>
+            <Box color="teal.accent" display="inline-flex" alignItems="center">
+              <BlueprintMark />
+            </Box>
+            <Text
+              as="span"
+              lang="en"
+              fontFamily="brand"
+              fontSize="xs"
+              fontWeight="extrabold"
+              letterSpacing="0.06em"
+              textTransform="uppercase"
+              lineHeight={1}
+              whiteSpace="nowrap"
+            >
+              Syntax Analyzer
+            </Text>
+          </RouterLink>
+        </Flex>
         <HStack
+          as="nav"
+          aria-label={t('nav.main')}
           flexWrap="wrap"
           maxW="full"
-          gap={{ base: 'clamp(0px, calc(8vw - 26px), 4px)', sm: 2 }}
+          gap={{ base: 'clamp(0px, calc(8vw - 26px), 4px)', sm: 1, md: 2 }}
           position="relative"
           isolation="isolate"
         >
@@ -142,12 +229,13 @@ export function Header({
               justify="center"
               transitionProperty="color"
               transitionDuration="0.3s"
+              _motionReduce={{ transition: 'none' }}
               color="fg.muted"
               minW={{ base: '44px', lg: 'auto' }}
               minH={{ base: '44px', lg: 10 }}
               borderRadius="xl"
               fontWeight="semibold"
-              fontSize={{ base: '0.875rem', sm: '0.9375rem', lg: 'md' }}
+              fontSize={{ base: '0.875rem', md: '0.9375rem', lg: 'md' }}
               lineHeight={{ base: '1.25rem', lg: 'base' }}
               _hover={{
                 '&:not([aria-current=page], [aria-busy=true])': { color: 'fg' },
@@ -171,7 +259,7 @@ export function Header({
                   justifyContent="center"
                   minW={{ base: '44px', lg: 'auto' }}
                   minH={{ base: '40px', lg: 10 }}
-                  px={{ base: 'clamp(4px, calc(8vw - 22px), 12px)', sm: 4 }}
+                  px={{ base: 'clamp(4px, calc(8vw - 22px), 10px)', sm: 2.5, md: 4 }}
                   py={{ base: '4px', lg: 2 }}
                   borderRadius="xl"
                 >
@@ -187,40 +275,61 @@ export function Header({
         <Flex
           ms="auto"
           align="center"
-          gap={0}
+          gap={{ base: 0, md: 0.5 }}
           flexShrink={0}
           css={{ _dark: { '& :is(a, button)': { _hover: { bg: 'bg.muted' } } } }}
         >
-          <Flex display={{ base: 'none', sm: 'flex' }}>
-            {analyticsEnabled && (
+          <HStack display={{ base: 'none', sm: 'flex' }} gap={{ sm: 0, md: 0.5 }}>
+            {externalLinks.map(({ label, href, icon: LinkIcon }) => (
+              <Tooltip key={href} label={label} openDelay={300}>
+                <IconButton
+                  asChild
+                  variant="ghost"
+                  boxSize={{ base: '44px', lg: 10 }}
+                  minW={{ base: '44px', lg: 10 }}
+                >
+                  <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
+                    <LinkIcon aria-hidden />
+                  </a>
+                </IconButton>
+              </Tooltip>
+            ))}
+          </HStack>
+          <Box
+            display={{ base: 'none', sm: 'block' }}
+            w="1px"
+            h={4}
+            bg="border"
+            mx={{ sm: 0.5, md: 1 }}
+            aria-hidden
+          />
+          {analyticsEnabled && (
+            <Tooltip label={t('analytics.settings')} openDelay={300}>
               <IconButton
+                ref={settingsRef}
+                display={{ base: 'none', sm: 'inline-flex' }}
                 aria-label={t('analytics.settings')}
-                title={t('analytics.settings')}
                 variant="ghost"
+                boxSize={{ base: '44px', lg: 10 }}
+                minW={{ base: '44px', lg: 10 }}
                 onClick={(event) => onSettings(event.currentTarget)}
               >
-                <ShieldCheck />
+                <ShieldCheck aria-hidden />
               </IconButton>
-            )}
-            {externalLinks.map(({ label, href, icon }) => (
-              <Button key={href} asChild variant="ghost">
-                <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
-                  <Icon as={icon} boxSize={icon === BsGithub ? '1.2rem' : 5} aria-hidden />
-                </a>
-              </Button>
-            ))}
-          </Flex>
+            </Tooltip>
+          )}
           <LanguageMenu />
-          <Button
-            onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-            variant="ghost"
-            aria-label={t('nav.toggleTheme')}
-            minW={{ base: '44px', lg: 10 }}
-            minH={{ base: '44px', lg: 10 }}
-            px={{ base: 0, sm: 4 }}
-          >
-            <ToggleIcon />
-          </Button>
+          <Tooltip label={themeLabel} openDelay={300}>
+            <IconButton
+              onClick={() => setTheme(isLight ? 'dark' : 'light')}
+              variant="ghost"
+              aria-label={themeLabel}
+              boxSize={{ base: '44px', lg: 10 }}
+              minW={{ base: '44px', lg: 10 }}
+            >
+              <ToggleIcon aria-hidden />
+            </IconButton>
+          </Tooltip>
           <Menu.Root positioning={{ placement: 'bottom-end' }} lazyMount>
             <Menu.Trigger asChild>
               <IconButton
@@ -229,15 +338,16 @@ export function Header({
                 aria-label={t('nav.moreLinks')}
                 variant="ghost"
                 boxSize="44px"
+                minW="44px"
               >
-                <Ellipsis />
+                <Ellipsis aria-hidden />
               </IconButton>
             </Menu.Trigger>
             <Portal>
               <Menu.Positioner>
                 <Menu.Content
                   _focusVisible={{
-                    '& [data-highlighted]': {
+                    '& [data-part="item"][data-highlighted]': {
                       outline: '2px solid',
                       outlineColor: 'colorPalette.focusRing',
                       outlineOffset: '-2px',

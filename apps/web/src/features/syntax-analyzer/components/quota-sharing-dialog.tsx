@@ -108,6 +108,7 @@ export default function QuotaSharingDialog({
 
   return (
     <ConfirmModal
+      role="dialog"
       isOpen={state === 'open' && available}
       onClose={close}
       headerContent={title}
@@ -115,7 +116,6 @@ export default function QuotaSharingDialog({
         <Stack gap={3}>
           <Text>{t('quotaPrompt.limits')}</Text>
           <Stack gap={1} fontSize="sm" color="fg.muted">
-            {!transferAgreed && <Text color="teal.fg">{t('analytics.transferHint')}</Text>}
             <Text>{t('analytics.purpose')}</Text>
             <Text>{t('analytics.statsRetention')}</Text>
             <Text>{t('quotaPrompt.optional')}</Text>

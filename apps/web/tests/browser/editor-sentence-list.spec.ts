@@ -29,7 +29,7 @@ for (const via of ['the Sentences link', 'browser back'] as const) {
 
     const nav = page.getByRole('navigation', { name: 'Main navigation' });
     const editor = nav.getByRole('link', { name: 'Editor', exact: true });
-    const sentences = nav.getByRole('link', { name: 'Sentences', exact: true });
+    const sentences = nav.getByRole('link', { name: 'Analyze', exact: true });
     const save = page.getByRole('button', { name: 'Save tags', exact: true });
     const structure = page.getByRole('region', { name: 'Sentence structure' });
     const subjects = structure.locator('[data-constituent-label="subject"]');
@@ -155,7 +155,7 @@ test('the Editor link reopens saved user tags and falls back after deletion', as
   const sentence = 'Global warming is a significant issue that needs our immediate attention.';
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
   const editor = nav.getByRole('link', { name: 'Editor', exact: true });
-  const sentences = nav.getByRole('link', { name: 'Sentences', exact: true });
+  const sentences = nav.getByRole('link', { name: 'Analyze', exact: true });
   const structure = page.getByRole('region', { name: 'Sentence structure' });
   const subjects = structure.locator('[data-constituent-label="subject"]');
   const save = page.getByRole('button', { name: 'Save tags', exact: true });
@@ -211,7 +211,7 @@ test('sample URLs keep their original identity after the list changes', async ({
   const structure = page.getByRole('region', { name: 'Sentence structure' });
   await expect(structure.getByText('Global', { exact: true })).toBeVisible();
   const nav = page.getByRole('navigation', { name: 'Main navigation' });
-  await nav.getByRole('link', { name: 'Sentences' }).click();
+  await nav.getByRole('link', { name: 'Analyze' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Editor' })).toHaveAttribute('href', '/editor');
   const refresh = Promise.withResolvers<void>();
@@ -243,7 +243,7 @@ test('a failed refresh on editor re-entry offers a retry instead of opening a ca
   await page.goto(`/editor/sample/${first.id}`);
   const structure = page.getByRole('region', { name: 'Sentence structure' });
   await expect(structure.getByText('Global', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Sentences', exact: true }).click();
+  await page.getByRole('link', { name: 'Analyze', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Editor', exact: true })).toHaveAttribute(
     'href',
     '/editor',

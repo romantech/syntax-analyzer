@@ -1,7 +1,9 @@
-import { Button, CloseButton, Dialog, Portal } from '@chakra-ui/react';
+import { Box, Button, CloseButton, Dialog, Portal } from '@chakra-ui/react';
 import { X } from 'lucide-react';
 import { type ReactNode, useId, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+
+const TAP_MODE_QUERY = '@media (max-width: 61.99em), (pointer: coarse)';
 
 interface ConfirmModalProps {
   onConfirm: () => void;
@@ -10,6 +12,7 @@ interface ConfirmModalProps {
   confirmLabel: string;
   confirmDisabled?: boolean;
   cancelLabel?: string;
+  footerNotice?: ReactNode;
   destructive?: boolean;
   isOpen: boolean;
   onClose: () => void;
@@ -27,6 +30,7 @@ export default function ConfirmModal({
   confirmLabel,
   confirmDisabled,
   cancelLabel,
+  footerNotice,
   destructive = false,
   role = 'alertdialog',
   initialFocusEl,
@@ -55,12 +59,9 @@ export default function ConfirmModal({
           <Dialog.Content
             aria-describedby={role === 'alertdialog' ? descriptionId : undefined}
             maxH="calc(100% - 32px)"
-            overflowY="auto"
             overflowWrap="anywhere"
             css={{ '--dialog-padding': 'min(1.5rem, 6vw)' }}
             textStyle="md"
-            borderRadius="md"
-            bg="bg.overlayPanel"
           >
             <Dialog.Header pt={4} ps="var(--dialog-padding)" pe={14}>
               <Dialog.Title
@@ -78,25 +79,38 @@ export default function ConfirmModal({
             <Dialog.CloseTrigger asChild>
               <CloseButton
                 size="sm"
+                top={3}
                 insetEnd={3}
                 aria-label={t('common.close')}
                 _icon={{ boxSize: 5 }}
+                css={{
+                  [TAP_MODE_QUERY]: {
+                    boxSize: '44px',
+                    minW: '44px',
+                    minH: '44px',
+                    top: '6px',
+                    insetEnd: '6px',
+                  },
+                }}
               >
-                <X />
+                <X aria-hidden />
               </CloseButton>
             </Dialog.CloseTrigger>
             <Dialog.Body
               id={descriptionId}
               px="var(--dialog-padding)"
               minH={role === 'dialog' ? '4rem' : undefined}
-              pb={2}
-              wordBreak="keep-all"
+              pb={role === 'dialog' ? 4 : 2}
+              css={{ '&:lang(ko)': { wordBreak: 'keep-all' } }}
             >
               {bodyContent}
             </Dialog.Body>
             <Dialog.Footer
               px="var(--dialog-padding)"
-              pt={4}
+              pt={role === 'dialog' ? 3 : 4}
+              pb={4}
+              borderTopWidth={role === 'dialog' ? '1px' : undefined}
+              borderColor="border"
               flexWrap="wrap"
               css={{
                 '& > button': {
@@ -104,11 +118,17 @@ export default function ConfirmModal({
                   maxW: 'full',
                   whiteSpace: 'normal',
                   h: 'auto',
-                  minH: 10,
+                  minH: { base: '44px', lg: 10 },
                   py: 2,
+                  [TAP_MODE_QUERY]: { minH: '44px' },
                 },
               }}
             >
+              {footerNotice && (
+                <Box w="full" flexBasis="100%" css={{ '&:lang(ko)': { wordBreak: 'keep-all' } }}>
+                  {footerNotice}
+                </Box>
+              )}
               <Button
                 ref={cancelRef}
                 variant="subtle"
@@ -118,19 +138,29 @@ export default function ConfirmModal({
                 {cancelLabel ?? t('common.cancel')}
               </Button>
               <Button
-                variant="outline"
+                variant="solid"
                 colorPalette={destructive ? 'red' : 'teal'}
-                _light={
-                  destructive
-                    ? {
-                        color: 'red.700',
-                        borderColor: 'red.600',
+                {...(destructive
+                  ? {
+                      bg: 'red.600',
+                      color: 'white',
+                      _hover: { bg: 'red.700', _disabled: { bg: 'red.600' } },
+                    }
+                  : {
+                      _light: {
+                        bg: 'teal.action',
+                        color: 'white',
                         _hover: {
-                          bg: 'color-mix(in srgb, {colors.red.600} 8%, {colors.white})',
+                          bg: 'color-mix(in srgb, {colors.teal.action} 80%, {colors.teal.700})',
+                          _disabled: { bg: 'teal.action' },
                         },
-                      }
-                    : { color: 'teal.fg' }
-                }
+                      },
+                      _dark: {
+                        bg: 'teal.accent',
+                        color: 'teal.950',
+                        _hover: { bg: 'teal.400', _disabled: { bg: 'teal.accent' } },
+                      },
+                    })}
                 onClick={onConfirm}
                 disabled={confirmDisabled}
               >

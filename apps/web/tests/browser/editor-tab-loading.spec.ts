@@ -110,7 +110,7 @@ test('choosing another tab cancels the pending editor transition', async ({ page
   await openPageWithPausedClock(page, '/analyzer');
   const nav = page.getByRole('navigation');
   const editor = nav.getByRole('link', { name: 'Editor', exact: true });
-  const sentences = nav.getByRole('link', { name: 'Sentences', exact: true });
+  const sentences = nav.getByRole('link', { name: 'Analyze', exact: true });
   const spinner = editor.getByTestId('editor-tab-spinner');
 
   await editor.press('Enter');

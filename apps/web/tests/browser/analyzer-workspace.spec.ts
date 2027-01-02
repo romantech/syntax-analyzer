@@ -438,12 +438,12 @@ for (const scenario of [
   test(`a delayed analysis saves its result when users ${scenario.name}`, async ({ page }) => {
     const { sentence, progress, respond } = await startDelayedAnalysis(page);
     const navigation = page.getByRole('navigation', { name: 'Main navigation' });
-    const sentences = navigation.getByRole('link', { name: 'Sentences', exact: true });
+    const sentences = navigation.getByRole('link', { name: 'Analyze', exact: true });
     const structure = page.getByRole('region', { name: 'Sentence structure' });
     const editSentence = page.getByRole('link', { name: `Edit sentence: ${sentence}` });
 
     if (!scenario.leave) {
-      const header = await visibleBounds(navigation);
+      const header = await visibleBounds(page.getByRole('banner'));
       const viewport = page.viewportSize();
       assert(viewport);
       await expect

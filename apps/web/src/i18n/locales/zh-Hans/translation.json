@@ -54,8 +54,11 @@
     "delete": "删除",
     "edit": "编辑",
     "errorHeading": "出了点问题",
-    "genericError": "发生了错误。",
-    "goBack": "返回",
+    "genericError": "发生了意外错误，请重试或返回首页。",
+    "goHome": "返回首页",
+    "loading": "正在加载",
+    "notFoundDescription": "你访问的页面不存在或可能已被移动。",
+    "notFoundHeading": "找不到此页面",
     "notifications": "通知",
     "reload": "刷新",
     "reloadError": "无法加载此页面，请刷新后重试。",
@@ -227,7 +230,7 @@
     "scrollDown": "向下滚动"
   },
   "nav": {
-    "analyzer": "句子",
+    "analyzer": "分析",
     "donate": "请我喝杯咖啡",
     "editor": "编辑器",
     "github": "GitHub 仓库",
@@ -240,7 +243,9 @@
     "languageSuggestionSwitch": "切换为简体中文",
     "main": "主导航",
     "moreLinks": "更多选项",
-    "toggleTheme": "切换配色模式"
+    "skipToContent": "跳至主要内容",
+    "switchToDark": "切换到深色模式",
+    "switchToLight": "切换到浅色模式"
   },
   "quotaPrompt": {
     "analysis": "分析次数已用完",

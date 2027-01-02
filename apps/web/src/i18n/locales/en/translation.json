@@ -54,8 +54,11 @@
     "delete": "Delete",
     "edit": "Edit",
     "errorHeading": "Something went wrong",
-    "genericError": "An error occurred.",
-    "goBack": "Go back",
+    "genericError": "An unexpected error occurred. Try again or go back to the home page.",
+    "goHome": "Go to home",
+    "loading": "Loading",
+    "notFoundDescription": "The page you're looking for doesn't exist or may have moved.",
+    "notFoundHeading": "Page not found",
     "notifications": "Notifications",
     "reload": "Reload",
     "reloadError": "Couldn't load this page. Please reload and try again.",
@@ -228,7 +231,7 @@
     "scrollDown": "Scroll down"
   },
   "nav": {
-    "analyzer": "Sentences",
+    "analyzer": "Analyze",
     "donate": "Buy me a coffee",
     "editor": "Editor",
     "github": "GitHub repository",
@@ -241,7 +244,9 @@
     "languageSuggestionSwitch": "View in English",
     "main": "Main navigation",
     "moreLinks": "More options",
-    "toggleTheme": "Toggle color mode"
+    "skipToContent": "Skip to main content",
+    "switchToDark": "Switch to dark mode",
+    "switchToLight": "Switch to light mode"
   },
   "quotaPrompt": {
     "analysis": "You’ve used all your analyses",
