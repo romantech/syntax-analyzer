@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.27.0](https://github.com/romantech/syntax-analyzer/compare/v1.26.0...v1.27.0) (2027-01-02)
+
+
+### Features
+
+* **web:** add search to sentence list in analyzer and editor ([#566](https://github.com/romantech/syntax-analyzer/issues/566)) ([91cc5df](https://github.com/romantech/syntax-analyzer/commit/91cc5df99faf97e920599e25b4f30f87499f3da9))
+* **web:** show the mobile header icon when space allows ([#582](https://github.com/romantech/syntax-analyzer/issues/582)) ([82b621b](https://github.com/romantech/syntax-analyzer/commit/82b621be7f277727e395cf7a3bab6dfaf44b6ff7))
+
+
+### Bug Fixes
+
+* **web:** align the analyzer action buttons ([#583](https://github.com/romantech/syntax-analyzer/issues/583)) ([f03bbac](https://github.com/romantech/syntax-analyzer/commit/f03bbac60f87bd4123fb9cfda8611fd21e6a0461))
+* **web:** improve keyboard and touch tagging in the editor ([#584](https://github.com/romantech/syntax-analyzer/issues/584)) ([aee0ba6](https://github.com/romantech/syntax-analyzer/commit/aee0ba6e6c4962c8ead778fd65fb718eed8c399c))
+* **web:** polish analyzer UI/UX, accessibility, and error recovery ([#579](https://github.com/romantech/syntax-analyzer/issues/579)) ([bdc14ac](https://github.com/romantech/syntax-analyzer/commit/bdc14ac2cfb7dccd0fea84bd41ecf75f2742a7f5))
+* **web:** polish home FAQ accordion UI and transitions ([#569](https://github.com/romantech/syntax-analyzer/issues/569)) ([7816b4c](https://github.com/romantech/syntax-analyzer/commit/7816b4cc5711b8879008c7104abbe942dd170105))
+* **web:** polish shared shell and global overlays ([#578](https://github.com/romantech/syntax-analyzer/issues/578)) ([1acef70](https://github.com/romantech/syntax-analyzer/commit/1acef706e72c16ab568beea3f0274503bf391cff))
+* **web:** refine mobile tagging toolbar collapse UI and 200% scaling ([#568](https://github.com/romantech/syntax-analyzer/issues/568)) ([d905a71](https://github.com/romantech/syntax-analyzer/commit/d905a713e1ad257ed04e8b6628de3f7b274db11e))
+* **web:** schedule editor tab spinner timer in useLayoutEffect ([#570](https://github.com/romantech/syntax-analyzer/issues/570)) ([2435a19](https://github.com/romantech/syntax-analyzer/commit/2435a19fa579cf3ad058971edef001802d5c3612))
+* **web:** use the app icon and refine the desktop header wordmark ([#580](https://github.com/romantech/syntax-analyzer/issues/580)) ([9a12397](https://github.com/romantech/syntax-analyzer/commit/9a123973a69c8d887ffae38c884818b366983834))
+
 ## [1.26.0](https://github.com/romantech/syntax-analyzer/compare/v1.25.0...v1.26.0) (2027-01-01)
 
 
